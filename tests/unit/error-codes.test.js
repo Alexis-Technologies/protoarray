@@ -7,11 +7,16 @@ const ROOT = path.join(__dirname, '..', '..');
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
+// The text of every .js file under `dir`: walked by hand, since readdirSync
+// takes `recursive` only from Node.js 18.17 and CI runs 18.12.
 const sources = (dir) =>
   fs
-    .readdirSync(path.join(ROOT, dir), { recursive: true })
-    .filter((name) => name.endsWith('.js'))
-    .map((name) => read(path.join(dir, name)))
+    .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+    .map((entry) => {
+      const name = path.join(dir, entry.name);
+      if (entry.isDirectory()) return sources(name);
+      return entry.name.endsWith('.js') ? read(name) : '';
+    })
     .join('\n');
 
 const matches = (text, pattern) => new Set([...text.matchAll(pattern)].map((match) => match[1]));
@@ -83,6 +88,9 @@ describe('Error codes', () => {
 
   it('should find the codes it holds the docs to', () => {
     assert.ok(THROWN.schema.has('ERR_INVALID_SNAPSHOT'));
+    // Thrown only under src/binary/: the walk reaches the directories in src/.
+    assert.ok(THROWN.schema.has('ERR_NO_BINARY_FORM'));
+    assert.ok(THROWN.encode.has('required'));
     assert.ok(THROWN.encode.has('object'));
     assert.ok(THROWN.decode.has('structure'));
     assert.ok(NODE_CODES.has('enum'));

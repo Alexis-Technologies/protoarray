@@ -497,9 +497,17 @@ or does otherwise, and it wins.
     one with `slot: undefined` instead of deleting the key.
   - **Node 18 is the floor** (`engines` `>=18.0.0`), so `toSorted`, `toReversed` and `with` are
     not used: a fresh array is sorted in a statement of its own, which `no-array-sort` accepts.
-    alexiskills 1.1 asks CI to run the exact floor, but pnpm 10 needs Node 18.12, so the matrix
-    keeps `18` (the newest 18.x) and `engines` stays as it is until the maintainer decides (raise
-    it to `>=18.12.0` and test that, or keep it): an open question since 2026-11-25.
+  - **CI tests 18.12.0, not the floor itself.** alexiskills 1.1 asks CI to run the exact floor
+    of `engines`, but the toolchain cannot install on 18.0.0: pnpm 10 runs from 18.12. The
+    maintainer kept `engines` at `>=18.0.0` (2026-11-25), so the matrix runs `'18.12.0'`, the
+    lowest exact version pnpm installs on, then `18` (the newest 18.x), 20, 22 and 24. The gap
+    is 18.0.0 to 18.11.x: every 18.x has the same V8 (10.2), so the language is the same, but
+    an API that Node added between 18.1 and 18.12 and that `src/` came to use would break those
+    versions with no test to say so, and so would a bug of their own. `src/` uses only what
+    18.0 has (`Buffer`'s string methods, the globals `TextDecoder`, `TransformStream` and
+    `ReadableStream`); keep it so, and check a new Node API against its "Added in" line. The
+    tests keep to 18.12 too: `tests/unit/error-codes.test.js` walks `src/` by hand, since
+    `readdirSync` takes `recursive` only from 18.17, and no test uses `mock` (18.13).
   - **The error codes keep their 2.x format** (below).
 - Built-ins with the `node:` prefix; relative requires always end in `.js`.
 - Self-descriptive code; comments explain *why*, not what.
@@ -507,9 +515,12 @@ or does otherwise, and it wins.
 - Bundle budget: 24 KB min+gzip for either entry (`pnpm size --max-gzip 24` in CI). Size does not
   limit features: when a change needs more, raise the gate to the next whole KB above the measured
   size, in the same commit. Measure after any change to `src/`. The gate was 23 KB until
-  2026-11-25, when the conventions of alexiskills 1.1 (loops in one pass instead of array
-  methods, chiefly) took the Node entry from 23285 to 24136 bytes and the browser one from
-  23080 to 23937 (23.6 KB, 23.4 KB).
+  2026-11-25, when the conventions of alexiskills 1.1 took the Node entry from 23285 to 24136
+  bytes and the browser one from 23080 to 23937 (23.6 KB, 23.4 KB): about 850 bytes, nearly all
+  of them the loops in one pass that replaced about 100 array iteration methods, for no change
+  of speed (`pnpm bench` against 2.1.0, three runs in turns, moved its 146 rows by −0.4% at the
+  median, within the noise of its reference rows). The maintainer accepted the 24 KB gate for
+  that.
 
 ### Error codes
 
@@ -530,8 +541,9 @@ in 3.0 (the names after the arrow are a proposal, not decided):
   (`ALX_ERR_INVALID_SNAPSHOT`).
   Seven of them (`ERR_INVALID_SNAPSHOT`, `ERR_INVALID_DEFINITION`, `ERR_UNKNOWN_TYPE`,
   `ERR_INVALID_ENUM`, `ERR_INVALID_UNION`, `ERR_RESERVED_KEY`, `ERR_INVALID_OPTIONS`) are
-  metaschema's codes too: rename them in step with metaschema, so that a definition error reads
-  the same from either library (`docs/guide/errors.md` tells the two classes apart by `name`).
+  metaschema's codes too, and metaschema 4.0 moves to `ALX_ERR_` codes: protoarray 3.0 takes
+  the names metaschema 4.0 gives those seven, so that a definition error reads the same from
+  either library (`docs/guide/errors.md` tells the two classes apart by `name`).
 - `EncodeError`: `object`, `array`, `set`, `map`, `iterable`, `depth`, `type`, `union`,
   `required` → `ALX_ERR_ENCODE_OBJECT` and so on;
 - `DecodeError`: `structure`, `required`, `type`, `enum`, `union`, `extra`, `json`, `schema` →

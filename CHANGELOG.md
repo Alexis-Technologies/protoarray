@@ -28,7 +28,7 @@ by about 850 bytes min+gzip.
 
 ### Tooling
 
-- **The skills come from `@alexify/metaskills` 1.1** (a devDependency), linked into
+- **The skills come from `@alexify/metaskills` 1.1.2** (a devDependency), linked into
   `.claude/skills` by the `prepare` script in place of the seven copies of metarhia/metaskills
   1.0.5; what two of them said of protoarray alone is in CLAUDE.md.
 - **The lint of alexiskills 1.1:** strict comparisons with `null` included, `func-style`,
@@ -37,8 +37,11 @@ by about 850 bytes min+gzip.
   error. `src/` and `bin/` follow it with no behaviour change: about 100 array iteration
   methods became loops in one pass, 51 loose comparisons strict ones, 39 `let`s without a value
   bound ones, 12 nested ternaries `if`s, and the generated code of both backends is the same
-  text as before. The loops cost the core about 850 bytes: the Node.js entry is 23.6 KB
-  min+gzip (22.7 before), the browser one 23.4 KB (22.6), so the size gate of CI is 24 KB.
+  text as before. A loop in place of `every` passes over a hole as `every` did (alexiskills
+  1.1.2), so a sparse array decoded in process, the words of a flags mask or the string table
+  of an interned payload, reads as in 2.1. The loops cost the core about 850 bytes: the
+  Node.js entry is 23.6 KB min+gzip (22.7 before), the browser one 23.4 KB (22.6), so the size
+  gate of CI is 24 KB.
 - **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
   `test()` calls, 566 tests before and after.
 - **`bench/arrays.js`** measures every array a codec fills by index, one case per process, and

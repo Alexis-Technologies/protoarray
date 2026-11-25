@@ -122,6 +122,15 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(W.decode([1]).p.n0, true);
       assert.equal(W.decode([1]).p.n31, false);
       assert.equal(W.decode([[0, 1]]).p.n31, true);
+      // A hole in the words (a sparse array decoded in process) is a word of no bits.
+      const holed = [1];
+      holed[2] = 128;
+      const set = W.decode([holed]).p;
+      assert.deepEqual(
+        names.filter((name) => set[name]),
+        ['n0', 'n69'],
+      );
+      assert.equal(W.decode([new Array(2)]).p.n0, false);
       // Without validation a stray value stays as it is and a stray word counts as 0.
       const Loose = Schema.from(W, { ...options, validate: false });
       assert.equal(Loose.decode(['x']).p, 'x');

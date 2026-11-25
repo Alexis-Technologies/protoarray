@@ -245,6 +245,15 @@ for (const [backend, options] of BACKENDS) {
         });
       }
       assert.throws(() => User.decode([[1], ['A', 0, [0, 'x'], null, []]]), { code: 'structure' });
+      // A hole in the table (a sparse array decoded in process) is passed over; an index
+      // that points at it reads no string.
+      const holed = ['admin'];
+      holed[2] = 'Kyiv';
+      assert.deepEqual(User.decode([holed, ['A', 0, [2, 'x'], null, []]]).home.city, 'Kyiv');
+      assert.throws(() => User.decode([holed, ['A', 1, [2, 'x'], null, []]]), {
+        code: 'type',
+        path: 'role',
+      });
       for (const index of [5, -1, 0.5, 'admin']) {
         assert.throws(() => User.decode([['admin'], ['A', index, [0, 'x'], null, []]]), {
           code: 'type',

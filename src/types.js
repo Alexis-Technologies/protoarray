@@ -260,9 +260,14 @@ const kernel = (base64) => {
 
   const isWord = (v) => typeof v === 'number' && (v | 0) === v && v >= 0;
 
+  // A hole in the words is passed over, as `every` passed over it, and the
+  // word reads as 0 (a sparse array decoded in process).
   const isWords = (v) => {
     if (!Array.isArray(v) || v.length === 0) return false;
-    for (let i = 0; i < v.length; i++) if (!isWord(v[i])) return false;
+    for (let i = 0; i < v.length; i++) {
+      if (!(i in v)) continue;
+      if (!isWord(v[i])) return false;
+    }
     return true;
   };
 

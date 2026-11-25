@@ -434,8 +434,6 @@ or does otherwise, and it wins.
 - Code style, on top of `js-conventions`:
   - `Object.create(null)` for dictionaries and tables keyed by the payload;
   - per-call code uses index loops over arrays and allocates nothing it can make at build time;
-    a `for...of` over an array stays where it runs once per schema (building a plan, a codec,
-    a module), and `for...of` is how a `Map`, a `Set` and an iterator are walked everywhere;
   - a `let` starts with a value of its kind (`null` for a reference, `''`, `0`, `false`), or is
     a `const` bound once; "null or undefined" is `x === undefined || x === null` on a local
     name (esbuild folds it back into `x == null`, so the bundle does not grow; on `a[i]` it does
@@ -497,13 +495,13 @@ or does otherwise, and it wins.
     one with `slot: undefined` instead of deleting the key.
   - **Node 18 is the floor** (`engines` `>=18.0.0`), so `toSorted`, `toReversed` and `with` are
     not used: a fresh array is sorted in a statement of its own, which `no-array-sort` accepts.
-  - **CI tests 18.12.0, not the floor itself.** alexiskills 1.1 asks CI to run the exact floor
-    of `engines`, but the toolchain cannot install on 18.0.0: pnpm 10 runs from 18.12. The
-    maintainer kept `engines` at `>=18.0.0` (2026-11-25), so the matrix runs `'18.12.0'`, the
-    lowest exact version pnpm installs on, then `18` (the newest 18.x), 20, 22 and 24. The gap
-    is 18.0.0 to 18.11.x: every 18.x has the same V8 (10.2), so the language is the same, but
-    an API that Node added between 18.1 and 18.12 and that `src/` came to use would break those
-    versions with no test to say so, and so would a bug of their own. `src/` uses only what
+  - **CI starts at 18.12.0, not at the floor.** pnpm 10 does not run on 18.0.0, so the matrix
+    starts at the lowest version it runs on and this file records the gap, as alexiskills
+    1.1.1 asks; the maintainer kept `engines` at `>=18.0.0` (2026-11-25). The matrix runs
+    `'18.12.0'`, then `18` (the newest 18.x), 20, 22 and 24. The gap is 18.0.0 to 18.11.x:
+    every 18.x has the same V8 (10.2), so the language is the same, but an API that Node added
+    between 18.1 and 18.12 and that `src/` came to use would break those versions with no test
+    to say so, and so would a bug of their own. `src/` uses only what
     18.0 has (`Buffer`'s string methods, the globals `TextDecoder`, `TransformStream` and
     `ReadableStream`); keep it so, and check a new Node API against its "Added in" line. The
     tests keep to 18.12 too: `tests/unit/error-codes.test.js` walks `src/` by hand, since

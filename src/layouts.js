@@ -165,15 +165,20 @@ const kernel = (errors, types) => {
     };
   };
 
+  // A hole in the table is passed over, as `every` passed over it: an index
+  // that points at it fails as a value that is no string.
+  const isStrings = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      if (!(i in list)) continue;
+      if (typeof list[i] !== 'string') return false;
+    }
+    return true;
+  };
+
   // The root codec of an interned schema: the message's string table is set
   // for the length of one call, and the payload carries it. A codec called
   // inside one (an embedded schema, a record of a layout) finds it set and
   // uses it.
-  const isStrings = (list) => {
-    for (let i = 0; i < list.length; i++) if (typeof list[i] !== 'string') return false;
-    return true;
-  };
-
   const withTable = (codec, validate) => ({
     encode: (value) => {
       if (INTERN.table !== null) return codec.encode(value);

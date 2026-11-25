@@ -145,10 +145,7 @@ const USER = {
 const sparseValue = { f0: 'value', f7: 42, f14: true };
 const SPARSE = {
   definition: Object.fromEntries(
-    Array.from({ length: 20 }, (_, i) => [
-      `f${i}`,
-      i % 3 === 0 ? '?string' : i % 3 === 1 ? '?number' : '?boolean',
-    ]),
+    Array.from({ length: 20 }, (_, i) => [`f${i}`, ['?string', '?number', '?boolean'][i % 3]]),
   ),
   options: { sparse: true },
   proto: {
@@ -158,7 +155,7 @@ const SPARSE = {
           Array.from({ length: 20 }, (_, i) => [
             `f${i}`,
             {
-              type: i % 3 === 0 ? 'string' : i % 3 === 1 ? 'int32' : 'bool',
+              type: ['string', 'int32', 'bool'][i % 3],
               id: i + 1,
               options: { proto3_optional: true },
             },
@@ -175,7 +172,7 @@ const SPARSE = {
     name: 'Sparse',
     fields: Array.from({ length: 20 }, (_, i) => ({
       name: `f${i}`,
-      type: ['null', i % 3 === 0 ? 'string' : i % 3 === 1 ? 'int' : 'boolean'],
+      type: ['null', ['string', 'int', 'boolean'][i % 3]],
       default: null,
     })),
   },
@@ -184,7 +181,7 @@ const SPARSE = {
     properties: Object.fromEntries(
       Array.from({ length: 20 }, (_, i) => [
         `f${i}`,
-        { type: i % 3 === 0 ? 'string' : i % 3 === 1 ? 'integer' : 'boolean' },
+        { type: ['string', 'integer', 'boolean'][i % 3] },
       ]),
     ),
   },
@@ -382,7 +379,9 @@ const PACKETS = {
   },
   toProto: ({ type, ...rest }) => ({ [type]: rest }),
   fromProto: (message) => {
-    const type = Object.keys(RECORDS).find((name) => message[name] != null);
+    const type = Object.keys(RECORDS).find(
+      (name) => message[name] !== undefined && message[name] !== null,
+    );
     return { type, ...message[type] };
   },
   avro: [

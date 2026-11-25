@@ -123,7 +123,8 @@ jobs:
     needs: [lint, types, test, coverage, docs]
     if: always()
     steps:
-      - name: Fail when any needed job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      # A skipped job is not a passed one.
+      - name: Fail when any needed job failed, was cancelled or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
       - run: echo "All CI jobs passed"

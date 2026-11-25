@@ -32,7 +32,9 @@ const plain = (value) => {
   if (Array.isArray(value)) return value.map(plain);
   if (value !== null && typeof value === 'object') {
     const out = {};
-    for (const key of Object.keys(value)) if (value[key] != null) out[key] = plain(value[key]);
+    for (const key of Object.keys(value)) {
+      if (value[key] !== undefined && value[key] !== null) out[key] = plain(value[key]);
+    }
     return out;
   }
   return value;
@@ -130,22 +132,18 @@ const protobufEsCodec = (pb, desc) => {
   };
   const fieldIn = (field) => {
     const kind = field.fieldKind === 'list' ? field.listKind : field.fieldKind;
-    const one =
-      kind === 'message'
-        ? (v) => buildIn(field.message)(v)
-        : kind === 'enum'
-          ? enumIn(field.enum)
-          : scalarIn(field.scalar);
+    let one = null;
+    if (kind === 'message') one = (v) => buildIn(field.message)(v);
+    else if (kind === 'enum') one = enumIn(field.enum);
+    else one = scalarIn(field.scalar);
     return field.fieldKind === 'list' ? (v) => v.map(one) : one;
   };
   const fieldOut = (field) => {
     const kind = field.fieldKind === 'list' ? field.listKind : field.fieldKind;
-    const one =
-      kind === 'message'
-        ? (v) => buildOut(field.message)(v)
-        : kind === 'enum'
-          ? enumOut(field.enum)
-          : scalarOut(field.scalar);
+    let one = null;
+    if (kind === 'message') one = (v) => buildOut(field.message)(v);
+    else if (kind === 'enum') one = enumOut(field.enum);
+    else one = scalarOut(field.scalar);
     return field.fieldKind === 'list' ? (v) => v.map(one) : one;
   };
   const buildIn = (message) => {
@@ -157,7 +155,7 @@ const protobufEsCodec = (pb, desc) => {
       for (let i = 0; i < fields.length; i++) {
         const field = fields[i];
         const v = value[field.localName];
-        if (v == null) continue;
+        if (v === undefined || v === null) continue;
         const converted = converters[i](v);
         if (field.oneof) init[field.oneof.localName] = { case: field.localName, value: converted };
         else init[field.localName] = converted;
@@ -205,8 +203,10 @@ const ADAPTERS = {
       return {
         encode: (value) => JSON.stringify(value),
         decode: (wire) => JSON.parse(wire),
-        normalize: (value) =>
-          dates.length === 0 ? value : scenario.list ? value.map(revive) : revive(value),
+        normalize: (value) => {
+          if (dates.length === 0) return value;
+          return scenario.list ? value.map(revive) : revive(value);
+        },
       };
     },
   },

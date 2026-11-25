@@ -145,8 +145,8 @@ const WIDE128 = Object.fromEntries(
 );
 const WIDE128_OBJECT = Object.fromEntries(
   Object.keys(WIDE128).map((key, i) => {
-    const type = i % 4;
-    return [key, type === 0 ? `v${i}` : type === 1 ? i : type === 2 ? (i & 1) === 0 : i / 8];
+    const values = [`v${i}`, i, (i & 1) === 0, i / 8];
+    return [key, values[i % 4]];
   }),
 );
 // A record of converted types only: where `stringify: 'auto'` writes the text itself.

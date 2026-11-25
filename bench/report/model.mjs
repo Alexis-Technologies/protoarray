@@ -55,7 +55,7 @@ export const formatValue = (value, unit) => {
 const niceStep = (raw) => {
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const residual = raw / magnitude;
-  const nice = residual <= 1 ? 1 : residual <= 2 ? 2 : residual <= 5 ? 5 : 10;
+  const nice = [1, 2, 5].find((step) => residual <= step) ?? 10;
   return nice * magnitude;
 };
 
@@ -126,8 +126,10 @@ const OWN = '@alexify/protoarray';
 // The variant a chart puts forward: generated code in the speed charts; in
 // the cold start and the bundle size, protoarray alone (a schema from its
 // snapshot), which is what a client loads.
-const toneOf = (library, primary) =>
-  library.id === primary ? 'primary' : library.package === OWN ? 'secondary' : undefined;
+const toneOf = (library, primary) => {
+  if (library.id === primary) return 'primary';
+  return library.package === OWN ? 'secondary' : undefined;
+};
 
 const libraryRow = (library, value, extra, primary = 'protoarray') => ({
   id: library.id,
@@ -140,12 +142,15 @@ const libraryRow = (library, value, extra, primary = 'protoarray') => ({
 
 const CLIENT = 'protoarray-snapshot';
 
-const versionNote = (library) =>
-  library.package === OWN
-    ? `${OWN}@${library.version}${library.commit ? ` (${library.commit})` : ''}`
-    : library.package.includes(' ') || library.package.startsWith('node:')
-      ? `${library.package}, Node ${library.version}`
-      : `${library.package}@${library.version}`;
+const versionNote = (library) => {
+  if (library.package === OWN) {
+    return `${OWN}@${library.version}${library.commit ? ` (${library.commit})` : ''}`;
+  }
+  const runtime = library.package.includes(' ') || library.package.startsWith('node:');
+  return runtime
+    ? `${library.package}, Node ${library.version}`
+    : `${library.package}@${library.version}`;
+};
 
 const FAMILY = { text: 'writes JSON text', binary: 'writes bytes' };
 

@@ -11,6 +11,9 @@ importers:
       '@alexify/metaschema':
         specifier: ^3.4.0
         version: 3.4.0
+      '@alexify/metaskills':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@braintree/sanitize-url':
         specifier: ^7.1.2
         version: 7.1.2
@@ -104,6 +107,11 @@ packages:
   '@alexify/metaschema@3.4.0':
     resolution: {integrity: sha512-SMZZEVW+zzNlGjSQNw+qcOhG+YKVnGfKC7JzCxFbO5qCl0ha9Y43v/rTrYiFEpvuRHZEZEs7P9lYHGwJzBpKiw==}
     engines: {node: '>=18.0.0'}
+
+  '@alexify/metaskills@1.1.0':
+    resolution: {integrity: sha512-DS4dV/NjSs8dm9sbYvULbFulVkUFy+Y6k8GNE1D1qfPCErteLMn0i5t+k5Y3rkX3cZY6cuGh7KRzXK6rZVVOhA==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
 
   '@algolia/abtesting@1.25.0':
     resolution: {integrity: sha512-rSTin9Uta23uaewYVQEp8XI9T3iA/zrg0/1G2vhf8oFFDxFL5vybnZ5IQwsVAg4JpKxPX4/WYNKdcfWrZymk7w==}
@@ -2835,6 +2843,8 @@ packages:
 snapshots:
 
   '@alexify/metaschema@3.4.0': {}
+
+  '@alexify/metaskills@1.1.0': {}
 
   '@algolia/abtesting@1.25.0':
     dependencies:

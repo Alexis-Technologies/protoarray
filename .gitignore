@@ -132,3 +132,5 @@ docs/.vitepress/cache
 examples/**/pnpm-lock.yaml
 examples/**/package-lock.json
 tests/.generated/
+# The alexiskills skills: a symlink into node_modules that `prepare` makes (CLAUDE.md, Skills).
+.claude/skills

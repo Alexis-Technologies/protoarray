@@ -137,9 +137,11 @@ expectType<string>(definitionError.field);
 expectAssignable<SchemaErrorCode>('ERR_INVALID_SNAPSHOT');
 expectAssignable<SchemaErrorCode>('ERR_COMPILED_MISMATCH');
 expectAssignable<SchemaErrorCode>('ERR_ID_COLLISION');
+expectAssignable<SchemaErrorCode>('ERR_NO_BINARY_FORM');
 declare const encodeError: EncodeError;
 expectType<EncodeErrorCode>(encodeError.code);
-expectNotAssignable<EncodeErrorCode>('required');
+// `required` is the binary wire's, for a null root; the text wire has none.
+expectAssignable<EncodeErrorCode>('required');
 expectNotAssignable<EncodeErrorCode>('enum');
 declare const decodeError: DecodeError;
 expectType<DecodeErrorCode>(decodeError.code);

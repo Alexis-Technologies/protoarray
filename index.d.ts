@@ -349,12 +349,14 @@ export type SchemaErrorCode =
   | 'ERR_SCHEMA_EXPECTED'
   | 'ERR_INCOMPATIBLE'
   | 'ERR_ID_COLLISION'
-  | 'ERR_UNKNOWN_SCHEMA';
+  | 'ERR_UNKNOWN_SCHEMA'
+  | 'ERR_NO_BINARY_FORM';
 
 /**
  * `object`/`array`/`set`/`map`/`iterable`: what the value is not; `depth`: a cyclic value or
  * one nested deeper than the call stack; `union`: a discriminator outside the union; `type`: a
- * value a list of differences cannot hold (only integers have exact differences).
+ * value a list of differences cannot hold (only integers have exact differences); `required`:
+ * `null` at the root of the binary wire.
  */
 export type EncodeErrorCode =
   | 'object'
@@ -364,7 +366,8 @@ export type EncodeErrorCode =
   | 'iterable'
   | 'depth'
   | 'type'
-  | 'union';
+  | 'union'
+  | 'required';
 
 export type DecodeErrorCode =
   | 'structure'

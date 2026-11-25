@@ -56,7 +56,8 @@ try {
 | `iterable` | `encodeEach` and the stream helpers got something that is not iterable | `Value is not iterable` |
 | `depth` | a cyclic value, or one nested deeper than the call stack (or than `maxDepth` levels of a recursion) | `Field "next.next…" is nested too deeply` |
 | `union` | a union's discriminator is not one of its values | `Field "type" is not of union: call, event` |
-| `type` | a value a `delta` list or column cannot hold (only integers have exact differences), a `decimals` number that scales past the safe integers | `Field "ids" is not of expected type: [integer]` |
+| `type` | a value a `delta` list or column cannot hold (only integers have exact differences), a `decimals` number that scales past the safe integers; on the [binary wire](/guide/binary#validation-and-errors), a `null` item of a list of required items, a string slot without a string, a `bytes` slot without a `Uint8Array`, an `integer` slot without a safe integer | `Field "ids" is not of expected type: [integer]` |
+| `required` | `null` at the root of the binary wire, which has no form for it | `Value is required` |
 
 ## What is validated
 
@@ -142,3 +143,14 @@ Messages say where: `Unknown type "float" at "price"`.
 | `ERR_INCOMPATIBLE` | `resolve` cannot read the writer as the reader: a narrowing type change, a required reader field the writer lacks, a union split between branches, a chain of references too long for the stack (for `compatible` too) |
 | `ERR_ID_COLLISION` | a registry got two schemas of different signatures with one id: the fingerprint is too narrow for it (`{ fingerprint: 'fnv1a64' }`) |
 | `ERR_UNKNOWN_SCHEMA` | a registry's `encode` got `as` an id it does not know |
+| `ERR_NO_BINARY_FORM` | the [binary wire](/guide/binary) has no form for a place of the schema (`intern`, `delta`, a layout other than `rows`), named by its path |
+
+## Command line
+
+The `protoarray` command reports a failure with the code of the error behind it: one of the codes
+above, a code of Node.js, the name of an error thrown by the module it loads, or one of its own:
+
+| Code | Cause | Exit code |
+| --- | --- | --- |
+| `ERR_USAGE` | a wrong command line: an unknown command or option, a missing value, `--out` naming the module it reads | 2 |
+| `ERR_REFUSED` | a module it cannot use: no schema exported, two exported under one name, a schema `--only` names that it lacks, a baseline it cannot read or that is not JSON | 3 |

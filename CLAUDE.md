@@ -24,19 +24,23 @@ Package manager is **pnpm** (pinned in `packageManager`).
 ## Commands
 
 ```bash
+pnpm install                       # also links the alexiskills skills into .claude/skills (prepare)
 pnpm test                          # node --test tests/unit/*.test.js
 node --test tests/unit/codec.test.js   # a single file
 node --test --test-name-pattern="Layouts" tests/unit/*.test.js   # filter by name
 pnpm run test:coverage             # c8 over src/ and bin/, gated at 100 lines/statements/branches/functions per file
 pnpm run test:types                # tsd: tests/types/*.test-d.ts against index.d.ts and the subpath d.ts files
 pnpm run check:dts                 # tsc --noEmit --strict over every d.ts on its own
-pnpm run lint                      # oxlint src tests scripts bench bin
+pnpm run lint                      # oxlint src tests scripts bench bin, unused disable directives are errors
 pnpm run format                    # oxfmt src tests scripts bench bin (format:check in CI)
-pnpm size [--max-gzip <KB>]        # esbuild bundle sizes of index.js and browser.js, and what each subpath adds; CI gates the core at 23 KB min+gzip
-node bin/protoarray.js compile <module> [--out f] [--format cjs|esm] [--runtime import|inline] [--only A,B]   # the CLI
+pnpm size [--max-gzip <KB>]        # esbuild bundle sizes of index.js and browser.js, and what each subpath adds; CI gates the core at 24 KB min+gzip
+node bin/protoarray.js compile <module> [--out f] [--format cjs|esm] [--runtime import|inline] [--only A,B] [--binary]   # the CLI
+node bin/protoarray.js snapshot <module> [--only A,B] [--out f]   # the baseline of ./evolve
+node bin/protoarray.js check <module> --against <baseline.json> [--only A,B] [--strict] [--json]
 pnpm bench [filter] [--json] [--save] [--compare]   # engine ops/sec of both backends on both wires (median of 5 rounds ± spread), manual only; --save writes bench/baseline.json
 pnpm bench:compare [--scenarios a,b] [--adapters x,y] [--no-cold-start] [--save]   # against JSON and 11 codecs, plus the cold start; --save merges into bench/results/compare.json
 pnpm bench:sweep [--widths 4,8,…] [--standalone] [--json] [--save]   # ns per field by record width, each (backend, width) point in a fresh process; --save writes bench/results/sweep.json
+node bench/arrays.js [filter] [--root <checkout>] [--json]   # the arrays filled by index (`new Array(n)`), one case per process; --root measures another checkout
 pnpm bench:releases [--ref v1.0.0] # a release (a tag, via git archive) or the current tree on the compare scenarios, both backends and the binary wire (2.1 on); merges into bench/results/releases.json
 pnpm size:compare [--save]         # browser bundle of one record's round trip per library, bench/results/size.json
 pnpm bench:report                  # the SVG charts (docs/public/benchmarks/) and the tables of README.md and docs/guide/benchmarks.md
@@ -52,11 +56,14 @@ pre-merge gate. There is no build step.
 - `src/` is plain CommonJS (`require`/`module.exports`) and ships as is. No TypeScript syntax, no
   `import`/`export`, no `'use strict'`.
 - The root `index.js` is a one-line shim over `src/index.js`. `browser.js` intentionally mirrors
-  it. Do not deduplicate the two (see "Platform"). The subpaths `registry.js`, `resolve.js`,
-  `stream.js`, `standalone.js` and `binary.js` are one-line shims over `src/` modules of the same names, each
-  with its own d.ts; they hold what the core does not need, as free functions with the schema
-  first, and `register()` installs the methods (`Schema.prototype`, or `Schema.resolve`,
-  non-enumerable) through `registrar` of `schema.js`, once per process. Their d.ts declare those methods by module augmentation of `Schema`.
+  it. Do not deduplicate the two (see "Platform"). `exports` has seven subpaths: six of code,
+  `./registry`, `./resolve`, `./stream`, `./standalone`, `./evolve` and `./binary`, and
+  `./package.json`. The six are one-line shims (`registry.js`, `resolve.js`, `stream.js`,
+  `standalone.js`, `evolve.js`, `binary.js`) over `src/` modules of the same names, each with its
+  own d.ts; they hold what the core does not need, as free functions with the schema first, and
+  `register()` installs the methods (`Schema.prototype`, or `Schema.resolve` and
+  `Schema.compatible`, non-enumerable) through `registrar` of `schema.js`, once per process. Their
+  d.ts declare those methods by module augmentation of `Schema`.
 - `src/index.js` lists every export **by name** (`module.exports = { Schema, encode, … }`), never by
   spreading module objects. cjs-module-lexer only sees named keys, and ESM
   `import { Schema } from '@alexify/protoarray'` depends on it.
@@ -93,8 +100,8 @@ devDependencies are fine (metaschema for the tests, the comparative benchmark's 
 
 ```
 index.js  browser.js  index.d.ts   root entry shims + hand-written types
-registry.js resolve.js stream.js standalone.js binary.js (+ .d.ts)   subpath shims + types
-bin/protoarray.js   the CLI: `protoarray compile` (Node, outside src/)
+registry.js resolve.js stream.js standalone.js evolve.js binary.js (+ .d.ts)   subpath shims + types
+bin/protoarray.js   the CLI: `protoarray compile`, `snapshot`, `check` (Node, outside src/)
 src/
   index.js          public barrel (explicit named exports)
   schema.js         Schema class: sources (metaschema Schema/Model, snapshot, `{ metaschema }`),
@@ -116,6 +123,9 @@ src/
   stream.js         NDJSON, TransformStreams, stringifyItems/parseItems (./stream)
   standalone.js     toSource (both wires), the import runtime, the inline kernel, register
                     (./standalone)
+  evolve.js         compatible (a newer version against an older one, by the rules of the
+                    evolution guide), baseline/restore (the schemas of a module as JSON, for
+                    `protoarray snapshot` and `check`), register (./evolve)
   binary.js         toBinary/fromBinary/register: the same schema on the binary wire (./binary);
                     the codec kept on the schema (or carried by a standalone module), the backend
                     the schema runs
@@ -135,14 +145,15 @@ tests/
   types/*.test-d.ts tsd assertions
 scripts/size.js     bundle-size report and budget gate (CI smoke)
 scripts/size-compare.js   cross-library bundle sizes; scripts/comparison.js renders the feature matrix
-bench/              engine harness (bench.js), the width sweep (sweep.js), comparison (compare.js +
+bench/              engine harness (bench.js), the arrays filled by index (arrays.js), the width
+                    sweep (sweep.js), comparison (compare.js +
                     compare/: adapters, scenarios, measure, releases-worker), releases.js, report.js
                     + report/ (model.mjs: the chart models, svg.mjs: README images); baseline.json
                     and results/*.json are snapshots (results/binary.json is the run of the spike
                     that decided ./binary, kept as it was for the docs)
 docs/               VitePress site (protoarray.vercel.app), not published; comparison.json is the
                     data of the feature matrix, .vitepress/theme/components/Bench*.vue the charts
-.claude/skills/     metaskills v1.0.5 skills (js-conventions, npm-publish adapted)
+.claude/skills      a symlink to the alexiskills of node_modules (made by prepare, git-ignored)
 ```
 
 ## Architecture
@@ -396,45 +407,171 @@ time.
 
 ## Conventions (oxlint/oxfmt + review)
 
+The style is `js-conventions` of alexiskills, its Library profile (CommonJS, hand-written
+`.d.ts`, `node:test` with c8, no runtime dependency). This section is what protoarray adds to it
+or does otherwise, and it wins.
+
 - Formatting: 2 spaces, single quotes, semicolons, trailing commas, **100 columns**, LF
-  (`.oxfmtrc.json`, `.editorconfig`). Lint: `.oxlintrc.json` (shared with the sibling libraries:
-  the explicit rule list, plus the `correctness` and `suspicious` categories as errors and
-  `no-console` everywhere but `scripts/`, `bench/` and `bin/`). Suppress a rule only for an intentional
-  construct, with a targeted `// oxlint-disable-next-line <rule>`.
-- Code style:
-  - module-level functions are arrow functions assigned to `const`; classes and prototype objects
-    use method shorthand; no `function` declarations;
-  - `Object.create(null)` for dictionaries;
-  - hot loops avoid destructuring and use index loops, not `forEach`;
-  - prefer `const`; no `var`;
+  (`.oxfmtrc.json`, `.editorconfig`). Lint: `.oxlintrc.json`, the reference of alexiskills 1.1
+  (`node-tooling-testing`) on the explicit rule list of the sibling libraries:
+  - the `correctness` and `suspicious` categories as errors; `no-console` everywhere but
+    `scripts/`, `bench/` and `bin/`;
+  - everywhere: `func-style: expression`, `no-nested-ternary`, `max-depth` 4, and `eqeqeq`
+    `always` with `null` included (`===` and `!==` only); `no-void` is off, for
+    `return void fn()`;
+  - in `src/`: every array iteration method (`map`, `filter`, `some`, `every`, `find`,
+    `findIndex`, `findLast`, `findLastIndex`, `reduce`, `reduceRight`, `flatMap`, `forEach`)
+    through `no-restricted-properties`, the unicorn plugin (`no-array-for-each`,
+    `no-array-reduce`, `no-useless-spread`, `prefer-set-has`, and its `suspicious` rules,
+    `consistent-function-scoping`, `no-new-array` and `no-array-sort` among them) and
+    `max-lines-per-function` 80 as a warning. `map` is also the string table of `INTERN`
+    (`types.js`), so the property is allowed on it (`allowObjects`);
+  - `--report-unused-disable-directives-severity=error`: a suppression that suppresses nothing
+    fails the lint.
+
+  Suppress a rule only for an intentional construct, with a targeted
+  `// oxlint-disable-next-line <rule>` and the why on the line above.
+- Code style, on top of `js-conventions`:
+  - `Object.create(null)` for dictionaries and tables keyed by the payload;
+  - per-call code uses index loops over arrays and allocates nothing it can make at build time;
+    a `for...of` over an array stays where it runs once per schema (building a plan, a codec,
+    a module), and `for...of` is how a `Map`, a `Set` and an iterator are walked everywhere;
+  - a `let` starts with a value of its kind (`null` for a reference, `''`, `0`, `false`), or is
+    a `const` bound once; "null or undefined" is `x === undefined || x === null` on a local
+    name (esbuild folds it back into `x == null`, so the bundle does not grow; on `a[i]` it does
+    not fold, so the element goes into a local first), one comparison where the kind is known;
   - private class members with `#`.
+- Where protoarray keeps a way of its own, on purpose:
+  - **The closed kernels** (`errors.js`, `types.js`, `layouts.js`, `runtime/browser.js`,
+    `binary/wire.js`, the `inline` kernel of `standalone.js`) are one function each, whose source
+    a standalone module embeds, comments and disable directives included. Their helpers stay
+    inside them, so `unicorn/consistent-function-scoping` is off for those five files, and so is
+    `unicorn/no-new-array` (each `new Array(n)` there cites its benchmark in a comment, below),
+    rather than a directive inside the kernel; in `standalone.js`, which holds other code too,
+    the inline kernel's one helper that captures nothing is a method of the object it returns
+    (`slot`). Each kernel disables `max-lines-per-function` on the line above it, outside its
+    source.
+  - **The builders** (`generate` of `codegen.js` and of `binary/generate.js`, `build` of
+    `closures.js` and of `binary/closures.js`) are one closure over the build's state (the
+    options, the names `uid` gives, the helper table `H`), so they disable
+    `max-lines-per-function` on their line; the functions inside them stay under 80 lines. So
+    do the walks whose helpers call one another and share their state: `readSnapshot` of
+    `snapshot.js` (the context, the places marked so far), `resolvePlan` of `resolve.js` (the
+    pairs, the codecs), `comparePlans` of `evolve.js` (the problems, the pairs), and `scanner` of
+    `stream.js` (`closing` and `push` share the scanner's state).
+  - **The generated code is text, not source.** The template strings `codegen.js` and
+    `binary/generate.js` write keep `==null`, `new Array(n)` and whatever is fastest there; the
+    rules apply to the generators' own JavaScript. A change of the generators must leave the
+    text byte-identical unless it means to change it: dump `codec.source` of the vectors and
+    random schemas before and after.
+  - **The template spread of a decoded object** (`{ ...template }` in the closures backend and in
+    `flags`) is measured: `pnpm bench:sweep` (the cost per field against keyed stores) and the
+    `wide object (128 fields)` and `wide flags (70 names)` rows of `pnpm bench`; `literal` of
+    `types.js` builds the template with `Object.fromEntries`, which keeps fast properties.
+  - **The binary reader** keeps `f64()` one `getFloat64` (a branch stopped V8 inlining it) and
+    copies a message of up to `COPIED` bytes into a buffer of its own (a view costs about sixteen
+    reads), measured by the `fromBinary` rows of `pnpm bench` and the spike of
+    `bench/results/binary.json`.
+  - **`new Array(n)` filled by index** stays where a codec knows the length before it fills an
+    array and the benchmark says so, each with a comment citing its numbers (and a targeted
+    `unicorn/no-new-array` disable outside the kernels): the list, tuple and record encoders and
+    the tuple decoder of the closures backend, the list and tuple readers of the binary closures,
+    the records, columns and sums of `layouts.js`, the lists of differences of `types.js`, the
+    words of a flags mask (`binary/wire.js`, measured by `wide flags (70 names): fromBinary
+    (codegen)` of `pnpm bench`) and the UTF-16 units of the browser twin. `bench/arrays.js` measures each one in a process of its
+    own; run in turns against a copy of the tree that builds the same arrays with `push`
+    (`--root`), it gave the numbers of the comments (2026-11-25, Node.js 24.14): `push` was 3%
+    to 57% slower there (a list of tuples encoded at 1.26M ops/sec against 2.89M). Where it was
+    not, the array is built with `push`: the list decoder of the text closures, whose items
+    cost more than the array. `flat` builds its one array with
+    `push` (the rows have different lengths), which beat the old `push(...row)` by about 23%.
+  - **`String.fromCharCode.apply(null, chunk)`** of the browser twin spreads data into arguments
+    on purpose, in chunks of `CHUNK` (0x8000) characters, below every engine's limit.
+  - **`String(value)`** stays where the value may be a symbol: the bigint writer of the binary
+    closures (a symbol in a bigint slot is written as `Symbol(x)`, as the generated
+    `String(${x})` writes it; a template literal would throw in one backend only), and what a
+    module throws in `bin/` (`String(error)`).
+  - **`delete`** stays on data whose missing key means something: `trimmed` of `standalone.js`
+    drops `root` from a copy of a snapshot when the module does not reach the root entity (a
+    snapshot without `root` is a Model's). A plan node is a record: `binary/inspect.js` copies
+    one with `slot: undefined` instead of deleting the key.
+  - **Node 18 is the floor** (`engines` `>=18.0.0`), so `toSorted`, `toReversed` and `with` are
+    not used: a fresh array is sorted in a statement of its own, which `no-array-sort` accepts.
+    alexiskills 1.1 asks CI to run the exact floor, but pnpm 10 needs Node 18.12, so the matrix
+    keeps `18` (the newest 18.x) and `engines` stays as it is until the maintainer decides (raise
+    it to `>=18.12.0` and test that, or keep it): an open question since 2026-11-25.
+  - **The error codes keep their 2.x format** (below).
 - Built-ins with the `node:` prefix; relative requires always end in `.js`.
 - Self-descriptive code; comments explain *why*, not what.
 - Conventional Commits (`feat(scope):`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, `refactor!:`).
-- Bundle budget: 23 KB min+gzip for either entry (`pnpm size --max-gzip 23` in CI). Size does not
+- Bundle budget: 24 KB min+gzip for either entry (`pnpm size --max-gzip 24` in CI). Size does not
   limit features: when a change needs more, raise the gate to the next whole KB above the measured
-  size, in the same commit. Measure after any change to `src/`.
+  size, in the same commit. Measure after any change to `src/`. The gate was 23 KB until
+  2026-11-25, when the conventions of alexiskills 1.1 (loops in one pass instead of array
+  methods, chiefly) took the Node entry from 23285 to 24136 bytes and the browser one from
+  23080 to 23937 (23.6 KB, 23.4 KB).
+
+### Error codes
+
+Every error protoarray throws is its own class with a string `code`: `SchemaDefinitionError`,
+`EncodeError` and `DecodeError` extend `TypeError` (so `instanceof TypeError` holds, as in 1.x),
+and every code is in a union of `index.d.ts` (`SchemaErrorCode`, `EncodeErrorCode`,
+`DecodeErrorCode`) and in a table of `docs/guide/errors.md`, the CLI's too
+(`tests/unit/error-codes.test.js` holds the three together). alexiskills 1.1 prefixes a code
+with `ALX_ERR_`; protoarray's codes are part of its API since 1.0 and consumers match on them, so
+they keep their format until the next major, a temporary exception. Two formats, both to rename
+in 3.0 (the names after the arrow are a proposal, not decided):
+
+- `SchemaDefinitionError`: `ERR_INVALID_SNAPSHOT`, `ERR_INVALID_DEFINITION`, `ERR_UNKNOWN_TYPE`,
+  `ERR_INVALID_ENUM`, `ERR_INVALID_FLAGS`, `ERR_INVALID_UNION`, `ERR_UNKNOWN_REFERENCE`,
+  `ERR_RESERVED_KEY`, `ERR_INTEGER_KEY`, `ERR_INVALID_OPTIONS`, `ERR_CODEGEN_UNAVAILABLE`,
+  `ERR_COMPILED_MISMATCH`, `ERR_SCHEMA_EXPECTED`, `ERR_INCOMPATIBLE`, `ERR_ID_COLLISION`,
+  `ERR_UNKNOWN_SCHEMA`, `ERR_NO_BINARY_FORM` → the same name after `ALX_`
+  (`ALX_ERR_INVALID_SNAPSHOT`).
+  Seven of them (`ERR_INVALID_SNAPSHOT`, `ERR_INVALID_DEFINITION`, `ERR_UNKNOWN_TYPE`,
+  `ERR_INVALID_ENUM`, `ERR_INVALID_UNION`, `ERR_RESERVED_KEY`, `ERR_INVALID_OPTIONS`) are
+  metaschema's codes too: rename them in step with metaschema, so that a definition error reads
+  the same from either library (`docs/guide/errors.md` tells the two classes apart by `name`).
+- `EncodeError`: `object`, `array`, `set`, `map`, `iterable`, `depth`, `type`, `union`,
+  `required` → `ALX_ERR_ENCODE_OBJECT` and so on;
+- `DecodeError`: `structure`, `required`, `type`, `enum`, `union`, `extra`, `json`, `schema` →
+  `ALX_ERR_DECODE_STRUCTURE` and so on (the `detail` of `structure`, `array`, `mask`, `depth`, is
+  not a code and stays);
+- the CLI: `ERR_USAGE`, `ERR_REFUSED` → `ALX_ERR_USAGE`, `ALX_ERR_REFUSED`.
+
+A new code takes the prefix from the start. protoarray never logs: it has no logger and prints
+nothing outside `bin/`.
 
 ## Skills
 
-`.claude/skills/` holds the seven [metaskills](https://github.com/metarhia/metaskills) v1.0.5
-skills: `js-conventions`, `js-data-structures`, `data-structures`, `metautil-data-structures`,
-`js-gof`, `error-handling` and `npm-publish`.
+The skills are [alexiskills](https://alexiskills.vercel.app), `@alexify/metaskills` 1.1, a
+devDependency: the skills of the Alexis libraries, forked from
+[metarhia/metaskills](https://github.com/metarhia/metaskills). All 37 of them are linked.
+`.claude/skills` is one symlink to `node_modules/@alexify/metaskills/skills`, made by the
+`prepare` script (`alexiskills claude`) on every `pnpm install`, a worktree's included, and left
+out by `.gitignore`; a skill a `pnpm update` brings appears without a relink. Until 2026-11-25
+the directory held seven skills of metarhia/metaskills 1.0.5, `js-conventions` and `npm-publish`
+adapted to this repository; what they said of protoarray alone is in this file now.
 
-- **`js-conventions` is adapted to this toolchain:** oxlint/oxfmt instead of ESLint/Prettier,
-  pnpm, 100 columns, plus a Modules section (CommonJS, no `'use strict'`, `node:` prefix, `.js` in
-  relative requires). Its naming, best-practice and optimization rules are upstream's.
-- **`npm-publish` is adapted to the release process below:** pnpm commands, the `prepublishOnly`
-  gates, this CHANGELOG's format, docs and `pnpm pack` checks, and `pnpm run release`.
-- **The other five are verbatim copies.**
+- **The skills are not edited here.** A change to one goes to `Alexis-Technologies/metaskills`
+  and comes back with a release of the package. A skill of this repository's own beside them
+  would turn the symlink into a directory of links (the pack mode of the CLI, with a block of its
+  own in `.gitignore`), and one named like a skill of the package hides that skill.
+- **`js-conventions` and `npm-publish` are the Alexis ones, for every library.** What protoarray
+  does differently or adds is here: "Conventions" for the style, "Release process" for the
+  release.
+- `npm-publish` runs only as `/npm-publish`; the agent does not call it on its own
+  (`disable-model-invocation: true`).
 
-Keep the two adapted skills in sync with this file when conventions or the release process
-change. **This file wins** if they ever disagree.
+**This file wins** if a skill and this file ever disagree.
 
 ## Testing notes
 
-- Runner: Node's built-in `node:test` + `node:assert`. Suites use flat
-  `test('Area: description', …)`; keep that style.
+- Runner: Node's built-in `node:test` with `describe`/`it` and `node:assert/strict` (`equal`,
+  `deepEqual`: strict). `describe` names the area, with the backend in a loop over `BACKENDS`
+  (`` describe(`Codec (${backend})`) ``), so `--test-name-pattern="Codec"` still picks an area;
+  every `it` title starts with `should`. No flat `test()` calls (2026-11-25: the 302 of them were
+  rewritten, and the 566 tests counted the same before and after).
 - Behavioural suites loop over `BACKENDS` from `tests/support/backends.js` so codegen and closures
   are tested with the same cases; `normalize` from the same file turns Dates, BigInts,
   `Uint8Array`s, Sets and Maps into comparable objects and keeps a `__proto__` key an own one.
@@ -507,6 +644,10 @@ change. **This file wins** if they ever disagree.
   as well, which Node does not have yet; the missing-`atob` test deletes the native method too.
 - `tests/unit/scripts.test.js` runs `scripts/size.js` with a budget it always meets and one it
   never can.
+- `tests/unit/error-codes.test.js` reads the codes `src/` throws (the `ERR_*` strings, the first
+  argument of `fail`/`F`/`refuse`/`E` and of the error constructors, the type nodes' `code`) and
+  the CLI's, and holds them to the unions of `index.d.ts` and the tables of
+  `docs/guide/errors.md`: a new code fails it until it is declared and documented.
 - New behavior needs a test that fails without the change. Coverage is 100% and there are no
   `c8 ignore` comments in `src/`: an unreachable branch is removed, not ignored.
 
@@ -545,11 +686,56 @@ published to npm, and lint/format do not cover it.
 
 ## Release process
 
-Manual, as in the sibling repositories. The `npm-publish` skill walks through it step by step:
+Manual, as in the sibling repositories. The `npm-publish` skill of alexiskills walks through it
+step by step; it runs only as `/npm-publish` (its frontmatter has `disable-model-invocation:
+true`), and this section wins where the two differ:
 
 1. Bump `version` in `package.json` and `VERSION` in `src/version.js` (a test holds them together).
 2. Turn `## [Unreleased]` in CHANGELOG.md into `## [X.Y.Z] - YYYY-MM-DD` and add its link
    reference.
-3. Commit, then tag `vX.Y.Z`.
-4. Run `pnpm run release` (`pnpm publish`, gated by `prepublishOnly`; `publishConfig.access` is
-   public).
+3. Commit as `chore(release): X.Y.Z`, merge into `main`, then tag `vX.Y.Z` on it.
+4. Run `pnpm publish` from it (gated by `prepublishOnly`; `publishConfig.access` is public), never
+   `npm publish` or a script around it.
+
+What protoarray adds to the steps of the skill:
+
+- **Gates (its step 1).** `prepublishOnly`, then the two gates CI runs and `prepublishOnly` does
+  not: `pnpm size --max-gzip 24` and `pnpm docs:build`. `pnpm outdated` and `pnpm audit` are
+  about the devDependencies only: the package has no runtime dependency.
+- **Version (step 2).** `VERSION` in `src/version.js` changes with `package.json`
+  (`tests/unit/platform.test.js` holds the two together; it is what a baseline's `generator`
+  names).
+- **CHANGELOG (step 3).** A major release has `Upgrading from X.Y`, and its docs twin
+  `docs/guide/migrating-from-<major>.md`; the two change together.
+- **Typings (step 4).** `index.d.ts` and the d.ts of the six code subpaths pass `check:dts` and
+  `test:types`, and `tests/unit/export-parity.test.js` holds the runtime exports of `index.js`,
+  `browser.js` and the six subpaths to the declared ones, and every subpath to `exports` and
+  `files`. The methods a `register()` installs are declared by module augmentation in the
+  subpath's d.ts. Every error code is in its union and in `docs/guide/errors.md`
+  (`tests/unit/error-codes.test.js`).
+- **Docs (step 5).**
+  - **SECURITY.md:** the supported versions on a major release, and the threat model whenever a
+    release changes what `encode`, `decode`, the stream parsers, the registry or a generated
+    module guarantee (what is checked by default, which errors can escape, what a message may
+    quote, what is bounded).
+  - **CONTRIBUTING.md:** the commands and gates it quotes (`pnpm size --max-gzip <KB>`, the
+    coverage thresholds) match `package.json` and `.github/workflows/ci.yml`.
+  - **`docs/public/llms.txt`:** the key facts (exports, Node.js version, size).
+  - **Benchmarks:** when `src/` changed, `pnpm bench --compare` against `bench/baseline.json` (a
+    change inside the spread is noise; more than ±10% needs an explanation or a fix). Then, after
+    the version bump (the tables label protoarray's rows with `package.json`'s version) and on
+    an otherwise idle machine: `pnpm bench --save`, `pnpm bench:compare --save`,
+    `pnpm size:compare --save`, `pnpm bench:releases` (the tree being released) and
+    `pnpm bench:report`, so the charts in `docs/public/benchmarks/` and the tables of README and
+    `docs/guide/benchmarks.md` describe the code being released. Check the prose around them (×N
+    claims, on the home page `docs/index.md` too) against the regenerated numbers.
+  - **Feature matrix:** when a feature changes a row, edit `docs/comparison.json` and run
+    `pnpm docs:comparison`.
+- **Package (step 6).** `exports` lists `types` first for `.` and every subpath; the `browser`
+  map covers the root entry and `src/runtime/node.js`; `bin/protoarray.js` is executable and
+  starts with a shebang; there is no `dependencies` key and no `.npmignore` (the `files`
+  allowlist decides), so `pnpm pack --dry-run` ships `src/`, `bin/`, the root shims and their
+  d.ts, never `.claude`, tests, docs, bench or scripts. The report gives the file count and the
+  rows of `pnpm size`. The smoke test of the tarball reaches the root and the six code subpaths
+  by `require` and by named `import`; the CLI has no `--version` yet, so it runs
+  `npx protoarray --help` instead.

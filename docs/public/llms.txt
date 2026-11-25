@@ -12,9 +12,9 @@ Key facts:
 - Node.js >= 18 and browsers; CommonJS with ESM named-import interop; hand-written `index.d.ts`;
   a schema is typed by the metaschema Schema it is built from (`Schema<Output, Input>`,
   `Decoded<T>`)
-- Zero runtime dependencies, no build step, about 23 KB min+gzip for the core (22.7 KB the
-  Node.js entry, 22.6 KB the browser one); the subpaths `/resolve`, `/registry` and `/stream` add
-  1.7–2.6 KB each, `/evolve` 3.8 KB, `/standalone` 8.8 KB and `/binary` 9.1 KB. protoarray never
+- Zero runtime dependencies, no build step, about 23.5 KB min+gzip for the core (23.6 KB the
+  Node.js entry, 23.4 KB the browser one); the subpaths `/resolve`, `/registry` and `/stream` add
+  1.8–2.8 KB each, `/evolve` 3.9 KB, `/standalone` 9.2 KB and `/binary` 9.5 KB. protoarray never
   requires metaschema: it recognises metaschema objects by their brand, reads snapshots as plain
   JSON, and reads a raw definition only with metaschema injected (`{ metaschema }`)
 - The payload is plain JSON: about half the bytes of keyed objects before compression, and faster

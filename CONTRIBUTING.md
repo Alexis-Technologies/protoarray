@@ -10,7 +10,10 @@ pnpm install
 pnpm test
 ```
 
-There is no build step. What you edit in `src/` is what ships.
+There is no build step. What you edit in `src/` is what ships. `pnpm install` also links the
+[alexiskills](https://alexiskills.vercel.app) skills into `.claude/skills` (the `prepare`
+script); the code style is their `js-conventions`, with what protoarray does otherwise in the
+"Conventions" of [CLAUDE.md](CLAUDE.md).
 
 ## The rules that are not negotiable
 
@@ -31,7 +34,8 @@ the runtime exports and the declarations drift apart.
 
 ## Tests
 
-Node's built-in `node:test`, no external framework.
+Node's built-in `node:test`, no external framework: `describe` for the area, `it('should …')`
+for each case, assertions from `node:assert/strict`.
 
 - `tests/unit/*.test.js`: one file per area. Run one with `node --test tests/unit/codec.test.js`.
 - `tests/types/*.test-d.ts`: `tsd` assertions against `index.d.ts`.
@@ -50,11 +54,12 @@ pnpm run format
 pnpm run test:coverage
 pnpm run test:types
 pnpm run check:dts
-pnpm size --max-gzip 23
+pnpm size --max-gzip 24
 ```
 
+`pnpm run lint` reports a `// oxlint-disable-next-line` that suppresses nothing as an error.
 `prepublishOnly` runs lint, format check, coverage, tsd and `check:dts`; CI adds the bundle-size
-gate (23 KB min+gzip for either entry) and the docs build. Treat that as the merge gate. Coverage
+gate (24 KB min+gzip for either entry) and the docs build. Treat that as the merge gate. Coverage
 of `src/` and `bin/` is 100% with no `c8 ignore` comments: an unreachable branch is removed, not
 ignored.
 Measure with `pnpm size` after any change to `src/`; when a change needs more than the gate, raise

@@ -115,12 +115,12 @@ backend always does.
 
 | Entry | min+gzip |
 | --- | ---: |
-| `@alexify/protoarray` (Node.js and browser entries) | 22.7 KB, 22.6 KB |
-| `@alexify/protoarray/registry`, over the core (it brings `resolve`) | +2.5 KB |
-| `@alexify/protoarray/resolve`, over the core | +1.9 KB |
+| `@alexify/protoarray` (Node.js and browser entries) | 23.6 KB, 23.4 KB |
+| `@alexify/protoarray/registry`, over the core (it brings `resolve`) | +2.8 KB |
+| `@alexify/protoarray/resolve`, over the core | +2.1 KB |
 | `@alexify/protoarray/stream`, over the core | +1.8 KB |
-| `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +8.2 KB |
-| `@alexify/protoarray/binary`, over the core | +8.6 KB |
+| `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +9.2 KB |
+| `@alexify/protoarray/binary`, over the core | +9.5 KB |
 
 metaschema is not part of any of them: protoarray never requires it. A program that defines its
 schemas brings metaschema itself, the core or the 10.3 KB `./definition` entry that builds schemas

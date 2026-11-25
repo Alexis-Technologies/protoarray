@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The repository moves to alexiskills 1.1, the agent skills of the Alexis stack: its lint, its code
+conventions and its test style. Nothing a consumer sees changes but the typings of two error
+codes, which were missing, and the size of the bundle, which the loops of the conventions grow
+by about 850 bytes min+gzip.
+
+### Fixed
+
+- **Every error code is declared.** `SchemaErrorCode` lacked `ERR_NO_BINARY_FORM`, which the
+  binary wire and `toSource(…, { binary: true })` throw for a place with no binary form, and
+  `EncodeErrorCode` lacked `required`, which `toBinary` throws for a `null` root (a test of the
+  types held it out since 2.0, when the text wire stopped throwing it). Both are in the unions
+  and in the tables of the [errors guide](https://protoarray.vercel.app/guide/errors) now, and
+  a test holds the codes `src/` throws, the unions and the tables to one set.
+
+### Documentation
+
+- **The errors guide** has the two codes above and a table of the codes of the command line
+  (`ERR_USAGE`, exit code 2, and `ERR_REFUSED`, exit code 3).
+
+### Tooling
+
+- **The skills come from `@alexify/metaskills` 1.1** (a devDependency), linked into
+  `.claude/skills` by the `prepare` script in place of the seven copies of metarhia/metaskills
+  1.0.5; what two of them said of protoarray alone is in CLAUDE.md.
+- **The lint of alexiskills 1.1:** strict comparisons with `null` included, `func-style`,
+  `no-nested-ternary` and `max-depth` everywhere, and in `src/` no array iteration method, the
+  unicorn rules and `max-lines-per-function`; a disable directive that suppresses nothing is an
+  error. `src/` and `bin/` follow it with no behaviour change: about 100 array iteration
+  methods became loops in one pass, 51 loose comparisons strict ones, 39 `let`s without a value
+  bound ones, 12 nested ternaries `if`s, and the generated code of both backends is the same
+  text as before. The loops cost the core about 850 bytes: the Node.js entry is 23.6 KB
+  min+gzip (22.7 before), the browser one 23.4 KB (22.6), so the size gate of CI is 24 KB.
+- **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
+  `test()` calls, 566 tests before and after.
+- **`bench/arrays.js`** measures every array a codec fills by index, one case per process, and
+  `--root` another checkout with the same cases: it is what the comments citing their numbers
+  at those `new Array(n)` come from. `pnpm bench` of this tree against 2.1.0's, three runs in
+  turns, moved its 146 rows by −0.4% at the median, within the noise of the reference rows.
+- **A release is `pnpm publish`**: the `release` script is gone.
+- **CI** fails its aggregate job on a skipped job too.
+
 ## [2.1.0] - 2026-10-21
 
 2.1 puts the same schema on a binary wire (`@alexify/protoarray/binary`), checks the versions of a

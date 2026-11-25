@@ -98,7 +98,7 @@ const entryOf = (schema) => {
     slot: (slot) => (slot.schema === undefined ? innerOf(slot) : entryOf(slot.schema)),
   };
   try {
-    let fns;
+    let fns = null;
     try {
       fns = backend.build(plan, context);
     } catch (error) {
@@ -133,7 +133,7 @@ const entryOf = (schema) => {
 // own; `busy` is restored, not cleared, so the outer call keeps its claim.
 const toBinary = (schema, value) => {
   const entry = entryOf(expect(schema));
-  let w;
+  let w = null;
   if (entry.busy) w = new Writer();
   else {
     if (entry.writer === null) entry.writer = new Writer();
@@ -141,7 +141,7 @@ const toBinary = (schema, value) => {
   }
   const was = entry.busy;
   entry.busy = true;
-  let bytes;
+  let bytes = null;
   try {
     w.reset();
     entry.write(w, value);
@@ -163,7 +163,7 @@ const fromBinary = (schema, bytes) => {
     throw boundary(new DecodeError('structure', '', 'bytes'), schema.name, true);
   }
   const entry = entryOf(target);
-  let r;
+  let r = null;
   if (entry.busy) r = new Reader();
   else {
     if (entry.reader === null) entry.reader = new Reader();
@@ -171,7 +171,7 @@ const fromBinary = (schema, bytes) => {
   }
   const was = entry.busy;
   entry.busy = true;
-  let value;
+  let value = undefined;
   try {
     value = entry.read(r.reset(bytes, entry.numbers));
     // Nothing follows a message: bytes past it are another schema's, or garbage.

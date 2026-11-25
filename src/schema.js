@@ -93,8 +93,8 @@ const isCompiled = (value) =>
   isCodec(value.codec) &&
   (value.items === undefined || isCodec(value.items)) &&
   (value.binary === undefined || isBinaryCodec(value.binary));
-const STRINGIFY = ['auto', 'builder', 'native'];
-const REFERENCES = ['kind', 'embed', 'id'];
+const STRINGIFY = new Set(['auto', 'builder', 'native']);
+const REFERENCES = new Set(['kind', 'embed', 'id']);
 const isBoolean = (value) => typeof value === 'boolean';
 
 // What a caller injects to build from a definition: metaschema itself, or
@@ -105,11 +105,23 @@ const isMetaschema = (value) =>
   typeof value.Schema === 'function';
 
 // The wire types a custom type of metaschema with a check of its own may take.
-const isWireTypes = (value) =>
-  isObject(value) &&
-  Object.keys(value).every(
-    (name) => typeof value[name] === 'string' && SCALARS[value[name]] !== undefined,
-  );
+const isWireTypes = (value) => {
+  if (!isObject(value)) return false;
+  const names = Object.keys(value);
+  for (let i = 0; i < names.length; i++) {
+    const type = value[names[i]];
+    if (typeof type !== 'string' || SCALARS[type] === undefined) return false;
+  }
+  return true;
+};
+
+// A record of records: the options of each entity, by its name.
+const isRecords = (value) => {
+  if (!isObject(value)) return false;
+  const names = Object.keys(value);
+  for (let i = 0; i < names.length; i++) if (!isObject(value[names[i]])) return false;
+  return true;
+};
 
 // What each option accepts; a key not in the table is not an option.
 const VALID = Object.assign(Object.create(null), {
@@ -118,30 +130,37 @@ const VALID = Object.assign(Object.create(null), {
   sparse: (value) => isBoolean(value) || isPaths(value),
   intern: (value) => isBoolean(value) || isPaths(value),
   delta: isPaths,
-  stringify: (value) => STRINGIFY.includes(value),
+  stringify: (value) => STRINGIFY.has(value),
   compiled: isCompiled,
   layout: isLayouts,
   fingerprint: (value) =>
     typeof value === 'function' || (typeof value === 'string' && FINGERPRINTS[value] !== undefined),
   maxDepth: (value) => value === Infinity || (Number.isSafeInteger(value) && value > 0),
-  references: (value) => REFERENCES.includes(value),
+  references: (value) => REFERENCES.has(value),
   types: isWireTypes,
   entity: (value) => typeof value === 'string',
-  entities: (value) => isObject(value) && Object.values(value).every(isObject),
+  entities: isRecords,
   metaschema: isMetaschema,
 });
 
 // The options that are lists or records, copied: a schema keeps what it was
 // built with, whatever the caller does with its objects afterwards. A record
 // is a dictionary, never read from a prototype.
-const LISTS = ['sparse', 'intern', 'delta'];
-const RECORDS = ['layout', 'types', 'entities'];
+const LISTS = new Set(['sparse', 'intern', 'delta']);
+const RECORDS = new Set(['layout', 'types', 'entities']);
+
+// The first place a record of layouts names wrongly.
+const invalidPlace = (value) => {
+  const places = Object.keys(value);
+  for (let i = 0; i < places.length; i++) if (!isLayouts(value[places[i]])) return places[i];
+  return undefined;
+};
 
 // What is wrong with an option: its name, and the place a record of places
 // names wrongly.
 const invalidOption = (key, value) => {
   if (key === 'layout' && isObject(value)) {
-    const path = Object.keys(value).find((place) => !isLayouts(value[place]));
+    const path = invalidPlace(value);
     return `Invalid option "layout" at "${path}": rows, flat or columns`;
   }
   if (key === 'fingerprint') return 'Invalid option "fingerprint": fnv1a32, fnv1a64 or a function';
@@ -165,7 +184,7 @@ const readOptions = (options, name) => {
     entities: Object.create(null),
     metaschema: undefined,
   };
-  const source = options == null ? {} : options;
+  const source = options === undefined || options === null ? {} : options;
   if (typeof source !== 'object') {
     throw new SchemaDefinitionError(
       'ERR_INVALID_OPTIONS',
@@ -173,15 +192,17 @@ const readOptions = (options, name) => {
       name,
     );
   }
-  for (const key of Object.keys(source)) {
+  const keys = Object.keys(source);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     const value = source[key];
     const valid = VALID[key];
     if (value === undefined && valid !== undefined) continue;
     if (valid === undefined || !valid(value)) {
       throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', invalidOption(key, value), name);
     }
-    if (LISTS.includes(key) && Array.isArray(value)) settings[key] = value.slice();
-    else if (RECORDS.includes(key) && isObject(value)) {
+    if (LISTS.has(key) && Array.isArray(value)) settings[key] = value.slice();
+    else if (RECORDS.has(key) && isObject(value)) {
       settings[key] = Object.assign(Object.create(null), value);
     } else settings[key] = value;
   }
@@ -205,7 +226,10 @@ const converted = (node) => {
   if (node === null) return true;
   if (node.kind === 'scalar') return CONVERTED.test(node.type) || node.decimals !== undefined;
   if (node.slot !== undefined) return false;
-  return (node.kind === 'struct' || node.kind === 'union') && children(node).every(converted);
+  if (node.kind !== 'struct' && node.kind !== 'union') return false;
+  const nodes = children(node);
+  for (let i = 0; i < nodes.length; i++) if (!converted(nodes[i])) return false;
+  return true;
 };
 
 // Whether a plan holds an interned string, in the schemas it calls too: its
@@ -221,7 +245,9 @@ const internedIn = (node, seen) => {
     if (node.kind === 'ref' || seen.has(slot)) return false;
     seen.add(slot);
   }
-  return children(node).some((child) => internedIn(child, seen));
+  const nodes = children(node);
+  for (let i = 0; i < nodes.length; i++) if (internedIn(nodes[i], seen)) return true;
+  return false;
 };
 
 // What a backend compiles for a plan, and with which options: the record of
@@ -251,7 +277,7 @@ const build = (plan, backend, settings) => {
   const { validate } = options;
   const { compiled } = settings;
   let codec = null;
-  let fallback;
+  let fallback = null;
   // A generated module's codec, where it has the one asked for.
   if (compiled !== undefined) codec = compiled.codec;
   if (codec !== null || target.slot !== undefined) {
@@ -278,7 +304,8 @@ const build = (plan, backend, settings) => {
 // An iterable of values, or an async one; a string is iterable and surely a
 // mistake.
 const iterable = (values) =>
-  values != null &&
+  values !== undefined &&
+  values !== null &&
   typeof values !== 'string' &&
   (typeof values[Symbol.iterator] === 'function' ||
     typeof values[Symbol.asyncIterator] === 'function');
@@ -289,7 +316,7 @@ const iterable = (values) =>
 const eachSync = function* (values, convert, name, decoding) {
   let index = 0;
   for (const value of values) {
-    let result;
+    let result = undefined;
     try {
       result = convert(value);
     } catch (error) {
@@ -303,7 +330,7 @@ const eachSync = function* (values, convert, name, decoding) {
 const eachAsync = async function* (values, convert, name, decoding) {
   let index = 0;
   for await (const value of values) {
-    let result;
+    let result = undefined;
     try {
       result = convert(value);
     } catch (error) {
@@ -357,7 +384,7 @@ const itemCodec = (plan, backend, settings, name) => {
   const encode = (value, index) => {
     try {
       if (size !== 0) return layouts.padded(codec, value, size, index);
-      return value == null ? null : codec.encode(value);
+      return value === undefined || value === null ? null : codec.encode(value);
     } catch (error) {
       throw boundary(size === 0 ? nest(error, `[${index}]`) : error, name, false);
     }
@@ -367,7 +394,7 @@ const itemCodec = (plan, backend, settings, name) => {
     encode,
     // The text of one item: the record's codec writes it where it can.
     text: (value, index) => {
-      if (size !== 0 || value == null || codec.stringify === undefined) {
+      if (size !== 0 || value === undefined || value === null || codec.stringify === undefined) {
         return JSON.stringify(encode(value, index));
       }
       try {
@@ -378,7 +405,7 @@ const itemCodec = (plan, backend, settings, name) => {
     },
     decode: (wire, index, strict) => {
       try {
-        if (wire != null || size !== 0) return codec.decode(wire, strict);
+        if (wire !== null || size !== 0) return codec.decode(wire, strict);
         if (required && validate.decode) throw new DecodeError('type', '', expected);
         return null;
       } catch (error) {
@@ -412,17 +439,26 @@ const OWN = ['entity', 'entities', 'metaschema'];
 // nested in a layout of its own, the list of a schema's records, a resolved
 // schema (the reader's, with the writer's fingerprint).
 const INHERITED = ['codegen', 'validate', 'stringify', 'fingerprint', 'maxDepth'];
+// The options that shape one schema, which Schema.fromModel takes by entity.
+const SINGLE = ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema'];
+// What a generated module's collection nested in a layout of its own fills
+// in its slot on first read.
+const FILLED = ['codec', 'schema'];
 
 const inherited = (settings) => {
   const out = {};
-  for (const key of INHERITED) out[key] = settings[key];
+  for (let i = 0; i < INHERITED.length; i++) out[INHERITED[i]] = settings[INHERITED[i]];
   return out;
 };
 
 // The shared options, then an entity's own, where it gives one.
 const merged = (shared, own) => {
   const out = { ...shared };
-  for (const key of Object.keys(own)) if (own[key] !== undefined) out[key] = own[key];
+  const keys = Object.keys(own);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (own[key] !== undefined) out[key] = own[key];
+  }
   return out;
 };
 
@@ -434,12 +470,15 @@ const merged = (shared, own) => {
 // alias after the entity it stands for (see assemble).
 const assemblyOf = (snapshot, settings, name) => {
   const shared = {};
-  for (const key of SHARED) shared[key] = settings[key];
+  for (let i = 0; i < SHARED.length; i++) shared[SHARED[i]] = settings[SHARED[i]];
   const { entities } = settings;
   const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
-  for (const key of Object.keys(entities)) {
+  const keys = Object.keys(entities);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     const own = entities[key];
-    for (const option of OWN) {
+    for (let j = 0; j < OWN.length; j++) {
+      const option = OWN[j];
       if (own[option] !== undefined) throw invalid(`Option "${option}" is no option of an entity`);
     }
     readOptions(own, key);
@@ -509,7 +548,8 @@ const scan = (node, slots) => {
   }
   // Every child, the ones after an interned string too: all slots count.
   let found = false;
-  for (const child of children(node)) found = scan(child, slots) || found;
+  const nodes = children(node);
+  for (let i = 0; i < nodes.length; i++) found = scan(nodes[i], slots) || found;
   return found;
 };
 
@@ -529,7 +569,8 @@ const cyclic = (all, callees) => {
     open.add(unit);
     frames.push({ unit, next: 0 });
   };
-  for (const root of all) {
+  for (let i = 0; i < all.length; i++) {
+    const root = all[i];
     if (index.has(root)) continue;
     const frames = [];
     enter(root, frames);
@@ -550,13 +591,15 @@ const cyclic = (all, callees) => {
       }
       if (low.get(unit) !== index.get(unit)) continue;
       const component = [];
-      let member;
+      let member = null;
       do {
         member = stack.pop();
         open.delete(member);
         component.push(member);
       } while (member !== unit);
-      if (component.length > 1 || next.includes(unit)) for (const one of component) out.add(one);
+      if (component.length > 1 || next.includes(unit)) {
+        for (let k = 0; k < component.length; k++) out.add(component[k]);
+      }
     }
   }
   return out;
@@ -567,18 +610,19 @@ const cyclic = (all, callees) => {
 // one marks every caller, and their callers in turn. And whether a recursion
 // goes through each entity, which then counts its levels.
 const analyse = (assembly) => {
-  const all = [...assembly.units.values(), ...assembly.nested];
+  const all = Array.from(assembly.units.values()).concat(assembly.nested);
   const bySlot = new Map();
-  for (const unit of all) bySlot.set(unit.slot, unit);
+  for (let i = 0; i < all.length; i++) bySlot.set(all[i].slot, all[i]);
   const callers = new Map();
   const callees = new Map();
   const found = [];
-  for (const unit of all) {
+  for (let i = 0; i < all.length; i++) {
+    const unit = all[i];
     const slots = [];
     unit.interned = scan(unit.plan, slots);
     callees.set(unit, []);
-    for (const slot of slots) {
-      const callee = bySlot.get(slot);
+    for (let j = 0; j < slots.length; j++) {
+      const callee = bySlot.get(slots[j]);
       callees.get(unit).push(callee);
       const list = callers.get(callee);
       if (list === undefined) callers.set(callee, [unit]);
@@ -591,13 +635,14 @@ const analyse = (assembly) => {
   for (let i = 0; i < found.length; i++) {
     const list = callers.get(found[i]);
     if (list === undefined) continue;
-    for (const caller of list) {
+    for (let j = 0; j < list.length; j++) {
+      const caller = list[j];
       if (caller.interned) continue;
       caller.interned = true;
       found.push(caller);
     }
   }
-  for (const unit of all) unit.slot.interned = unit.interned;
+  for (let i = 0; i < all.length; i++) all[i].slot.interned = all[i].interned;
 };
 
 // The units in the order they are compiled: an alias (an entity whose root is
@@ -640,7 +685,8 @@ const compileNested = (nested) => {
   const make = () => new Schema(nested.name, null, own);
   if (owner.settings.compiled === undefined) return make();
   const data = { value: null, writable: true, configurable: true, enumerable: true };
-  for (const key of ['codec', 'schema']) {
+  for (let i = 0; i < FILLED.length; i++) {
+    const key = FILLED[i];
     Object.defineProperty(slot, key, {
       configurable: true,
       enumerable: true,
@@ -677,8 +723,10 @@ const assemble = (assembly, compile) => {
     throw failed;
   }
   analyse(assembly);
-  for (const entry of ordered(assembly)) compile(entry);
-  for (const nested of assembly.nested) {
+  const units = ordered(assembly);
+  for (let i = 0; i < units.length; i++) compile(units[i]);
+  for (let i = 0; i < assembly.nested.length; i++) {
+    const nested = assembly.nested[i];
     // A collection that fell back to closures is the fallback of its schema.
     const schema = compileNested(nested);
     const owner = nested.owner.slot.schema;
@@ -690,6 +738,23 @@ const assemble = (assembly, compile) => {
 
 const brandOf = (value) =>
   value !== null && typeof value === 'object' ? value[FOREIGN] : undefined;
+
+// An option of the constructor's, where the caller gave options at all.
+const optionOf = (options, key) =>
+  options === undefined || options === null ? undefined : options[key];
+
+// What `schema.backend` says: the backend that compiled the codec, or the
+// generated module that carries it.
+const backendOf = (compiled, backend) => {
+  if (compiled !== undefined) return 'standalone';
+  return backend === codegen ? 'codegen' : 'closures';
+};
+
+// What `schema.layout` says of the shape of its values.
+const layoutOf = (shape) => {
+  if (shape.kind === 'array') return shape.layout;
+  return shape.sparse === true ? 'sparse' : 'dense';
+};
 
 // The snapshot a metaschema object writes (`toSnapshot()`, `toJSON()`): an
 // object with the brand but not the method, or one that writes no snapshot,
@@ -725,7 +790,7 @@ const rooted = (snapshot, entity, name) => {
 // read, so it needs metaschema injected: `{ metaschema }`.
 const sourceOf = (source, settings, name) => {
   let origin = null;
-  let snapshot;
+  let snapshot = null;
   let entity = settings.entity;
   if (brandOf(source) === 'Schema') {
     origin = source;
@@ -759,7 +824,7 @@ const sourceOf = (source, settings, name) => {
 };
 
 class Schema {
-  #settings;
+  #settings = null;
   #entity = null;
   #interned = false;
   #items = null;
@@ -781,20 +846,16 @@ class Schema {
       source = name;
       name = '';
     }
-    const unit = options == null ? undefined : options[UNIT];
+    const unit = optionOf(options, UNIT);
     if (unit !== undefined) {
       const input = { snapshot: unit.snapshot, entity: unit.entity, origin: unit.origin };
       const place = { input, slot: unit.slot, recursive: unit.recursive };
-      this.#init(unit.name, unit.plan, unit.settings, place);
-      return;
+      return void this.#init(unit.name, unit.plan, unit.settings, place);
     }
     const settings = readOptions(options, name);
-    const planned = options == null ? undefined : options[PLANNED];
-    if (planned !== undefined) {
-      this.#init(name, planned.plan, settings, planned);
-      return;
-    }
-    const internal = options == null ? undefined : options[INTERNAL];
+    const planned = optionOf(options, PLANNED);
+    if (planned !== undefined) return void this.#init(name, planned.plan, settings, planned);
+    const internal = optionOf(options, INTERNAL);
     if (internal !== undefined) {
       // A resolved plan prints as the writer's canonical form: its wire, its
       // id. A recursion back to the root calls this schema's codec through
@@ -803,8 +864,7 @@ class Schema {
       this.#writer = internal.writer;
       this.#id = internal.id;
       const place = { internal, slot, recursive: slot !== undefined };
-      this.#init(name, { ...rest, text: internal.text }, settings, place);
-      return;
+      return void this.#init(name, { ...rest, text: internal.text }, settings, place);
     }
     const input = sourceOf(source, settings, name);
     if (name === '') name = input.entity;
@@ -848,7 +908,8 @@ class Schema {
     // The codecs a resolved plan calls for its inner recursions, compiled
     // first: a collection layout reads its record's codec as it is built.
     if (internal !== undefined) {
-      for (const entry of internal.compiled) {
+      for (let i = 0; i < internal.compiled.length; i++) {
+        const entry = internal.compiled[i];
         if (entry.slot === slot) continue;
         const target = useCodegen ? codegen : closures;
         entry.slot.codec = limited(build(entry.plan, target, settings).codec, settings);
@@ -859,25 +920,23 @@ class Schema {
     const codec = recursive ? limited(built.codec, settings) : built.codec;
     if (slot !== undefined) slot.codec = codec;
     // An alias is compiled after what it stands for (see ordered).
-    const shape = plan.kind === 'ref' && plan.slot.schema != null ? plan.slot.schema[SHAPE] : plan;
+    const shape = plan.kind === 'ref' && plan.slot.schema !== null ? plan.slot.schema[SHAPE] : plan;
     Object.defineProperty(this, BRAND, { value: true });
-    if (fallback !== undefined) Object.defineProperty(this, FALLBACK, { value: fallback });
+    if (fallback !== null) Object.defineProperty(this, FALLBACK, { value: fallback });
     Object.defineProperty(this, PLAN, { value: plan });
     Object.defineProperty(this, CODEC, { value: codec });
     this.name = name;
     this.snapshot = input === null ? null : input.snapshot;
     this.source = input === null ? null : input.origin;
     this.keys = Object.freeze(shape.kind === 'struct' ? shape.keys.slice() : []);
-    this.backend =
-      compiled !== undefined ? 'standalone' : backend === codegen ? 'codegen' : 'closures';
+    this.backend = backendOf(compiled, backend);
     if (compiled !== undefined && typeof compiled.id === 'string') this.#id = compiled.id;
-    this.layout =
-      shape.kind === 'array' ? shape.layout : shape.sparse === true ? 'sparse' : 'dense';
+    this.layout = layoutOf(shape);
     this.#settings = settings;
     this.#interned = internedIn(plan, new Set());
     this.#entity = input === null ? null : input.entity;
     this.#shape = shape;
-    this.#selves = selves === undefined ? [this] : [this, ...selves];
+    this.#selves = selves === undefined ? [this] : [this].concat(selves);
     this.#recursive = recursive;
     this.#builder = codec.stringify !== undefined;
   }
@@ -890,8 +949,9 @@ class Schema {
   // with the shared options and its own from `entities`.
   static fromModel(source, options) {
     const settings = readOptions(options, '');
-    for (const key of ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema']) {
-      if (options != null && options[key] !== undefined) {
+    for (let i = 0; i < SINGLE.length; i++) {
+      const key = SINGLE[i];
+      if (optionOf(options, key) !== undefined) {
         const text = `Option "${key}" names one schema: give it in "entities"`;
         throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text);
       }
@@ -903,12 +963,15 @@ class Schema {
     }
     const assembly = assemblyOf(snapshot, settings, '');
     const names = Object.keys(snapshot.entities);
-    for (const entity of names) unitOf(assembly, entity);
+    for (let i = 0; i < names.length; i++) unitOf(assembly, names[i]);
     assemble(assembly, (entry) => {
       entry.slot.schema = new Schema(entry.name, null, { [UNIT]: entry });
     });
     const out = Object.create(null);
-    for (const entity of names) out[entity] = assembly.units.get(entity).slot.schema;
+    for (let i = 0; i < names.length; i++) {
+      const entity = names[i];
+      out[entity] = assembly.units.get(entity).slot.schema;
+    }
     return out;
   }
 
@@ -943,7 +1006,7 @@ class Schema {
     const theirs = other.#reached();
     if (mine.length !== theirs.length) return false;
     for (let i = 0; i < mine.length; i++) {
-      if (mine[i][0] !== theirs[i][0] || String(mine[i][1]) !== String(theirs[i][1])) return false;
+      if (mine[i][0] !== theirs[i][0] || `${mine[i][1]}` !== `${theirs[i][1]}`) return false;
     }
     return true;
   }
@@ -970,7 +1033,7 @@ class Schema {
   get list() {
     if (this.#list === null) {
       const plan = this[PLAN];
-      let item;
+      let item = null;
       let itemRequired = true;
       if (plan.kind === 'scalar') {
         const { required, ...plain } = plan;
@@ -1028,7 +1091,7 @@ class Schema {
   }
 
   decode(array, options) {
-    const strict = options != null && options.strict === true;
+    const strict = options !== undefined && options !== null && options.strict === true;
     const codec = this[CODEC];
     try {
       return this.#interned
@@ -1061,7 +1124,7 @@ class Schema {
   }
 
   parse(text, options) {
-    let array;
+    let array = undefined;
     try {
       array = JSON.parse(text);
     } catch (error) {
@@ -1085,7 +1148,9 @@ const registrar = (target, members) => {
     if (done) return;
     done = true;
     const descriptors = Object.getOwnPropertyDescriptors(members);
-    for (const name of Object.keys(descriptors)) {
+    const names = Object.keys(descriptors);
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
       descriptors[name].enumerable = false;
       Object.defineProperty(target, name, descriptors[name]);
     }

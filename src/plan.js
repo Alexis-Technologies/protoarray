@@ -103,9 +103,29 @@ const slotOf = (schema) => ({ codec: schema[CODEC], schema, interned: schema[INT
 const UNSAFE = /[:,{}[\]()|?=@;*~<>]|^"|^$/;
 const print = (text) => (UNSAFE.test(text) ? JSON.stringify(text) : text);
 const enumValue = (item) =>
-  typeof item === 'string' && String(Number(item)) === item
-    ? JSON.stringify(item)
-    : print(`${item}`);
+  typeof item === 'string' && `${Number(item)}` === item ? JSON.stringify(item) : print(`${item}`);
+
+// The texts of a list's items in their order, between separators.
+const joined = (list, format, separator) => {
+  let out = '';
+  for (let i = 0; i < list.length; i++) {
+    if (i > 0) out += separator;
+    out += format(list[i]);
+  }
+  return out;
+};
+
+const printField = (field) => {
+  const def = field.def === null ? '' : `=${JSON.stringify(field.def)}`;
+  return `${print(field.key)}:${field.required ? '' : '?'}${canonical(field.node)}${def}`;
+};
+
+const printItem = (item) => {
+  const def = item.def === null ? '' : `=${JSON.stringify(item.def)}`;
+  return (item.required ? '' : '?') + canonical(item.node) + def;
+};
+
+const printBranch = (branch) => canonical(branch.source);
 
 // The canonical form names every position and type, so two definitions that
 // put the same values in the same slots print the same and share a fingerprint.
@@ -113,11 +133,7 @@ const canonical = (node) => {
   // A plan from Schema.resolve prints as its writer: the wire it reads.
   if (node.text !== undefined) return node.text;
   if (node.kind === 'struct') {
-    const fields = node.fields.map((field) => {
-      const def = field.def === null ? '' : `=${JSON.stringify(field.def)}`;
-      return `${print(field.key)}:${field.required ? '' : '?'}${canonical(field.node)}${def}`;
-    });
-    return `${node.sparse ? 'sparse' : ''}{${fields.join(',')}}`;
+    return `${node.sparse ? 'sparse' : ''}{${joined(node.fields, printField, ',')}}`;
   }
   if (node.kind === 'array') {
     const layout = node.layout === 'rows' ? '' : node.layout;
@@ -128,23 +144,16 @@ const canonical = (node) => {
     const value = `${node.valueRequired ? '' : '?'}${canonical(node.value)}`;
     return node.kind === 'map' ? `map<${node.key.type},${value}>` : `object<${value}>`;
   }
-  if (node.kind === 'tuple') {
-    const items = node.items.map((item) => {
-      const def = item.def === null ? '' : `=${JSON.stringify(item.def)}`;
-      return (item.required ? '' : '?') + canonical(item.node) + def;
-    });
-    return `(${items.join(',')})`;
-  }
+  if (node.kind === 'tuple') return `(${joined(node.items, printItem, ',')})`;
   if (node.kind === 'ref') return `@${print(node.name)}`;
   if (node.kind === 'union') {
-    const branches = node.branches.map((branch) => canonical(branch.source)).join('|');
-    return `union(${print(node.key)})[${branches}]`;
+    return `union(${print(node.key)})[${joined(node.branches, printBranch, '|')}]`;
   }
   if (node.type === 'deltas') {
     return `~[${node.itemRequired ? '' : '?'}${canonical(node.item)}]`;
   }
   const values = node.values || node.names;
-  let type = values === undefined ? node.type : `${node.type}(${values.map(enumValue).join('|')})`;
+  let type = values === undefined ? node.type : `${node.type}(${joined(values, enumValue, '|')})`;
   if (node.decimals !== undefined) type = `${type}(${node.decimals})`;
   // An interned string and a number written as differences have their own wire.
   if (node.intern === true) type = `${type}*`;
@@ -153,16 +162,21 @@ const canonical = (node) => {
   return node.required === false ? `?${type}` : type;
 };
 
+// The list of a struct, a union and a tuple: entries that each hold a node.
+const ENTRIES = { struct: 'fields', union: 'branches', tuple: 'items' };
+
 // The nodes a node that is no scalar holds, in their order: what every walk
 // over a plan visits. What a slot calls is its schema's plan, which each walk
 // treats in its own way. A union's branch a resolved reader dropped is null.
 const children = (node) => {
-  if (node.kind === 'struct') return node.fields.map((field) => field.node);
-  if (node.kind === 'union') return node.branches.map((branch) => branch.node);
-  if (node.kind === 'tuple') return node.items.map((item) => item.node);
   if (node.kind === 'array') return [node.item];
+  const key = ENTRIES[node.kind];
   // A map or a dictionary.
-  return [node.value];
+  if (key === undefined) return [node.value];
+  const entries = node[key];
+  const out = [];
+  for (let i = 0; i < entries.length; i++) out.push(entries[i].node);
+  return out;
 };
 
 // The other entities a plan reaches by reference, by name, sorted: what its
@@ -178,16 +192,23 @@ const referenced = (plan, selves) => {
     if (node === null || node.kind === 'scalar') return;
     if (node.kind === 'ref') {
       const { schema } = node.slot;
-      if (schema == null || selves.includes(schema) || entities.has(node.name)) return;
+      // A recursion inside a resolved plan calls a codec with no schema of its own.
+      if (schema === undefined || selves.includes(schema) || entities.has(node.name)) return;
       entities.set(node.name, schema);
-      pending.push(schema[PLAN]);
-      return;
+      return void pending.push(schema[PLAN]);
     }
-    for (const child of children(node)) walk(child);
+    const nodes = children(node);
+    for (let i = 0; i < nodes.length; i++) walk(nodes[i]);
   };
   while (pending.length > 0) walk(pending.pop());
-  const names = Array.from(entities.keys()).sort();
-  return names.map((name) => [name, entities.get(name)]);
+  const names = Array.from(entities.keys());
+  names.sort();
+  const out = [];
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
+    out.push([name, entities.get(name)]);
+  }
+  return out;
 };
 
 // The canonical form, then `;Name=<canonical form>` for every other entity
@@ -195,7 +216,10 @@ const referenced = (plan, selves) => {
 // signs with its canonical form alone.
 const signature = (text, entities) => {
   let out = text;
-  for (const [name, schema] of entities) out += `;${print(name)}=${schema}`;
+  for (let i = 0; i < entities.length; i++) {
+    const entity = entities[i];
+    out += `;${print(entity[0])}=${entity[1]}`;
+  }
   return out;
 };
 
@@ -251,7 +275,9 @@ const HASHES = Object.assign(Object.create(null), {
 
 // The built-in fingerprints, each a function of the whole text.
 const FINGERPRINTS = Object.create(null);
-for (const name of Object.keys(HASHES)) {
+const HASH_NAMES = Object.keys(HASHES);
+for (let i = 0; i < HASH_NAMES.length; i++) {
+  const name = HASH_NAMES[i];
   const { seed, step, digits } = HASHES[name];
   FINGERPRINTS[name] = (text) => digits(step(seed, text));
 }
@@ -264,9 +290,10 @@ const identify = (text, entities, hash) => {
   if (typeof hash === 'function') return hash(signature(text, entities));
   const { seed, step, digits } = HASHES[hash];
   let out = step(seed, text);
-  for (const [name, schema] of entities) {
-    out = step(step(step(out, ';'), print(name)), '=');
-    out = step(out, String(schema));
+  for (let i = 0; i < entities.length; i++) {
+    const entity = entities[i];
+    out = step(step(step(out, ';'), print(entity[0])), '=');
+    out = step(out, `${entity[1]}`);
   }
   return digits(out);
 };

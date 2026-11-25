@@ -48,9 +48,10 @@ const readStream = async function* (stream) {
 const chunksOf = (source, name) => {
   // The whole text, as a string or as bytes (a Uint8Array iterates numbers).
   if (typeof source === 'string' || ArrayBuffer.isView(source)) return [source];
-  if (source != null && typeof source[Symbol.asyncIterator] === 'function') return source;
-  if (source != null && typeof source.getReader === 'function') return readStream(source);
-  if (source != null && typeof source[Symbol.iterator] === 'function') return source;
+  const present = source !== undefined && source !== null;
+  if (present && typeof source[Symbol.asyncIterator] === 'function') return source;
+  if (present && typeof source.getReader === 'function') return readStream(source);
+  if (present && typeof source[Symbol.iterator] === 'function') return source;
   throw boundary(new DecodeError('structure', '', 'iterable'), name, true);
 };
 
@@ -61,7 +62,7 @@ const MAX_LENGTH = 16 * 1024 * 1024;
 const LONGEST = 2 ** 29 - 24;
 
 const limitOf = (options, name) => {
-  const given = options == null ? undefined : options.maxLength;
+  const given = options === undefined || options === null ? undefined : options.maxLength;
   if (given === undefined) return MAX_LENGTH;
   if (
     typeof given !== 'number' ||
@@ -164,12 +165,13 @@ const valuesOf = async function* (schema, chunks, options, max) {
   };
   for await (const chunk of chunks) {
     const found = split.push(decoded(text, chunk, schema.name));
-    for (const line of found) yield parse(line);
+    for (let i = 0; i < found.length; i++) yield parse(found[i]);
     if (found.error !== undefined) throw found.error;
   }
   // What the decoder still holds is a character cut off: an error.
   decoded(text, null, schema.name);
-  for (const line of split.end()) yield parse(line);
+  const last = split.end();
+  for (let i = 0; i < last.length; i++) yield parse(last[i]);
 };
 
 // A chunk as text, or what the decoder still holds at the end (null).
@@ -204,10 +206,10 @@ const parseStream = (schema, options) => {
   const split = lines(limitOf(options, schema.name), schema.name);
   let index = 0;
   const enqueue = (found, controller) => {
-    for (const line of found) {
+    for (let i = 0; i < found.length; i++) {
       const at = index++;
       try {
-        controller.enqueue(schema.parse(line, options));
+        controller.enqueue(schema.parse(found[i], options));
       } catch (error) {
         throw boundary(nest(error, `[${at}]`), schema.name, true);
       }
@@ -271,6 +273,8 @@ const SPACE = (code) => code === 32 || code === 10 || code === 13 || code === 9;
 // names the item an element belongs to, a record of `size` slots in a flat
 // collection; one longer than `max` is measured before it is joined, and the
 // elements before it are still found (`error` says where it is).
+// The scanner's state is shared by `closing` and `push`, a closure per stream.
+// oxlint-disable-next-line max-lines-per-function
 const scanner = (name, size, max) => {
   const item = (n) => (size === 0 ? n : Math.floor(n / size));
   let state = BEFORE;
@@ -372,7 +376,7 @@ const parseItems = (schema, source, options) => {
 };
 
 const itemsOf = async function* (schema, items, chunks, options, max) {
-  const strict = options != null && options.strict === true;
+  const strict = options !== undefined && options !== null && options.strict === true;
   const text = texts();
   const scan = scanner(schema.name, items.size, max);
   let index = 0;
@@ -381,7 +385,7 @@ const itemsOf = async function* (schema, items, chunks, options, max) {
   elements.count = 0;
   // The item an element completes, or NONE while a flat row fills up.
   const take = (element) => {
-    let wire;
+    let wire = undefined;
     try {
       wire = JSON.parse(element);
     } catch (error) {

@@ -113,11 +113,14 @@ const exported = (loaded) => {
     if (Object.hasOwn(out, name)) throw new Refusal(`Two schemas are exported as "${name}"`);
     put(out, name, schema);
   };
-  for (const name of Object.keys(loaded)) {
+  const keys = Object.keys(loaded);
+  for (let i = 0; i < keys.length; i++) {
+    const name = keys[i];
     const value = loaded[name];
     if (isForeign(value, 'Model')) {
       const entities = Schema.fromModel(value);
-      for (const entity of Object.keys(entities)) add(entity, entities[entity]);
+      const entityNames = Object.keys(entities);
+      for (let k = 0; k < entityNames.length; k++) add(entityNames[k], entities[entityNames[k]]);
     } else {
       const schema = schemaOf(value);
       if (schema !== null) add(name, schema);
@@ -128,8 +131,13 @@ const exported = (loaded) => {
 
 // The names `--only` lists, each one a name.
 const names = (only) => {
-  const out = only.split(',').map((name) => name.trim());
-  if (out.includes('')) throw new UsageError(`--only names an empty schema: ${only}`);
+  const parts = only.split(',');
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const name = parts[i].trim();
+    if (name === '') throw new UsageError(`--only names an empty schema: ${only}`);
+    out.push(name);
+  }
   return out;
 };
 
@@ -144,7 +152,8 @@ const schemasOf = (loaded, only) => {
   if (keys.length === 1 && keys[0] === 'default') return all.default;
   const chosen = only === undefined ? keys : names(only);
   const out = {};
-  for (const name of chosen) {
+  for (let i = 0; i < chosen.length; i++) {
+    const name = chosen[i];
     if (!Object.hasOwn(all, name)) throw new Refusal(`The module exports no schema "${name}"`);
     put(out, name, all[name]);
   }
@@ -158,10 +167,7 @@ const record = (schemas) => (isSchema(schemas) ? { default: schemas } : schemas)
 // What a command writes: to stdout, or to the file `--out` names, which is
 // never the module it reads.
 const write = (args, text) => {
-  if (args.out === undefined) {
-    process.stdout.write(text);
-    return;
-  }
+  if (args.out === undefined) return void process.stdout.write(text);
   fs.mkdirSync(path.dirname(path.resolve(args.out)), { recursive: true });
   fs.writeFileSync(args.out, text);
 };
@@ -181,7 +187,7 @@ const snapshot = async (args) => {
 
 // The baseline file as JSON; what is wrong with it is told without a stack.
 const readBaseline = (file) => {
-  let text;
+  let text = '';
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (error) {
@@ -205,7 +211,9 @@ const formatted = (result) => {
   let compared = 0;
   let missing = 0;
   let added = 0;
-  for (const name of Object.keys(result.schemas)) {
+  const keys = Object.keys(result.schemas);
+  for (let i = 0; i < keys.length; i++) {
+    const name = keys[i];
     const entry = result.schemas[name];
     const both = entry.previous !== undefined && entry.next !== undefined;
     if (both) compared += 1;
@@ -214,25 +222,46 @@ const formatted = (result) => {
     if (both && entry.problems.length > 0) {
       lines.push(`${name}: ${entry.previous.id} → ${entry.next.id}`);
     }
-    for (const problem of entry.problems) {
+    for (let k = 0; k < entry.problems.length; k++) {
+      const problem = entry.problems[k];
       counts[problem.severity] += 1;
       const where = join(step(name), problem.path);
       lines.push(`${problem.severity.padEnd(7)}  ${where}: ${problem.message} (${problem.rule})`);
     }
   }
-  const found = SEVERITIES.filter((severity) => counts[severity] > 0).map((severity) => {
+  let found = '';
+  for (let i = 0; i < SEVERITIES.length; i++) {
+    const severity = SEVERITIES[i];
     const count = counts[severity];
-    return `${count} ${severity}${count !== 1 && severity !== 'info' ? 's' : ''}`;
-  });
+    if (count === 0) continue;
+    if (found !== '') found += ', ';
+    found += `${count} ${severity}${count !== 1 && severity !== 'info' ? 's' : ''}`;
+  }
   const parts = [`${compared} schema${compared === 1 ? '' : 's'} compared`];
   if (missing > 0) parts.push(`${missing} missing from the module`);
   if (added > 0) parts.push(`${added} new`);
-  const problems = found.length === 0 ? 'no problems' : found.join(', ');
+  const problems = found === '' ? 'no problems' : found;
   lines.push(`${parts.join(', ')}: ${problems}; ${result.ok ? 'compatible' : 'incompatible'}`);
   if (compared === 0) {
     lines.push('Nothing was compared: no schema is in both the module and the baseline');
   }
   return `${lines.join('\n')}\n`;
+};
+
+// One schema's result: gone from the module, new in it, or the two versions
+// compared.
+const resultOf = (name, was, now, strict) => {
+  if (now === undefined) {
+    const message = `The module no longer exports "${name}"`;
+    const problem = { path: '', rule: 'missing', severity: 'warning', message };
+    return { ok: !strict, problems: [problem], previous: { id: was.id } };
+  }
+  if (was === undefined) {
+    const message = `"${name}" is not in the baseline: nothing to compare`;
+    const problem = { path: '', rule: 'new', severity: 'info', message };
+    return { ok: true, problems: [problem], next: { id: now.id } };
+  }
+  return { ...compatible(was, now, { strict }), previous: { id: was.id }, next: { id: now.id } };
 };
 
 // The schemas of the module against the ones of the baseline, paired by
@@ -245,31 +274,17 @@ const check = async (args, usage) => {
   const strict = args.strict === true;
   const current = record(schemasOf(await load(args.file)));
   const previous = restore(readBaseline(args.against));
-  const all = new Set([...Object.keys(previous), ...Object.keys(current)]);
+  const all = new Set(Object.keys(previous).concat(Object.keys(current)));
   const only = args.only === undefined ? [...all] : names(args.only);
   const result = { ok: true, schemas: {} };
-  for (const name of only) {
+  for (let i = 0; i < only.length; i++) {
+    const name = only[i];
     if (!all.has(name)) {
       throw new Refusal(`Neither the module nor the baseline has a schema "${name}"`);
     }
     const was = Object.hasOwn(previous, name) ? previous[name] : undefined;
     const now = Object.hasOwn(current, name) ? current[name] : undefined;
-    let entry;
-    if (now === undefined) {
-      const message = `The module no longer exports "${name}"`;
-      const problem = { path: '', rule: 'missing', severity: 'warning', message };
-      entry = { ok: !strict, problems: [problem], previous: { id: was.id } };
-    } else if (was === undefined) {
-      const message = `"${name}" is not in the baseline: nothing to compare`;
-      const problem = { path: '', rule: 'new', severity: 'info', message };
-      entry = { ok: true, problems: [problem], next: { id: now.id } };
-    } else {
-      entry = {
-        ...compatible(was, now, { strict }),
-        previous: { id: was.id },
-        next: { id: now.id },
-      };
-    }
+    const entry = resultOf(name, was, now, strict);
     put(result.schemas, name, entry);
     if (!entry.ok) result.ok = false;
   }
@@ -284,50 +299,65 @@ const COMMANDS = {
     usage:
       'protoarray compile <module> [--out <file>] [--format cjs|esm] ' +
       '[--runtime import|inline] [--only <A,B>] [--binary]',
-    valued: ['out', 'format', 'runtime', 'only'],
-    flags: ['binary'],
+    valued: new Set(['out', 'format', 'runtime', 'only']),
+    flags: new Set(['binary']),
     run: compile,
   },
   snapshot: {
     usage: 'protoarray snapshot <module> [--only <A,B>] [--out <file>]',
-    valued: ['only', 'out'],
-    flags: [],
+    valued: new Set(['only', 'out']),
+    flags: new Set(),
     run: snapshot,
   },
   check: {
     usage: 'protoarray check <module> --against <baseline.json> [--only <A,B>] [--strict] [--json]',
-    valued: ['against', 'only'],
-    flags: ['strict', 'json'],
+    valued: new Set(['against', 'only']),
+    flags: new Set(['strict', 'json']),
     run: check,
   },
 };
 
-const USAGE = `Usage: ${Object.values(COMMANDS)
-  .map((command) => command.usage)
-  .join('\n       ')}`;
+const usageOf = (commands) => {
+  const keys = Object.keys(commands);
+  let out = '';
+  for (let i = 0; i < keys.length; i++) {
+    if (i > 0) out += '\n       ';
+    out += commands[keys[i]].usage;
+  }
+  return `Usage: ${out}`;
+};
+
+const USAGE = usageOf(COMMANDS);
+
+const HELP = new Set(['--help', '-h']);
+
+const wantsHelp = (argv) => {
+  for (let i = 0; i < argv.length; i++) if (HELP.has(argv[i])) return true;
+  return false;
+};
 
 // `--option value`, `--option=value`, `--flag`; an option's value is never
 // another option.
 const parseArgs = (argv) => {
-  if (argv.includes('--help') || argv.includes('-h')) return { help: true };
-  const [name, ...rest] = argv;
+  if (wantsHelp(argv)) return { help: true };
+  const name = argv[0];
   if (!Object.hasOwn(COMMANDS, name)) throw new UsageError(USAGE);
   const command = COMMANDS[name];
   const usage = `Usage: ${command.usage}`;
   const options = {};
   const files = [];
-  for (let i = 0; i < rest.length; i++) {
-    const arg = rest[i];
+  for (let i = 1; i < argv.length; i++) {
+    const arg = argv[i];
     if (!arg.startsWith('--')) {
       files.push(arg);
       continue;
     }
     const at = arg.indexOf('=');
     const option = at === -1 ? arg.slice(2) : arg.slice(2, at);
-    if (at === -1 && command.flags.includes(option)) options[option] = true;
-    else if (command.valued.includes(option)) {
+    if (at === -1 && command.flags.has(option)) options[option] = true;
+    else if (command.valued.has(option)) {
       if (at !== -1) options[option] = arg.slice(at + 1);
-      else if (i + 1 < rest.length && !rest[i + 1].startsWith('--')) options[option] = rest[++i];
+      else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) options[option] = argv[++i];
       else throw new UsageError(`Option ${arg} needs a value\n${usage}`);
     } else throw new UsageError(`Unknown or incomplete option ${arg}\n${usage}`);
   }
@@ -347,24 +377,20 @@ const report = (error) => {
     const place = where.length === 0 ? '' : ` (${where.join(', ')})`;
     return `${error.name} ${error.code}: ${error.message}${place}`;
   }
-  return error instanceof Error ? String(error.stack) : String(error);
+  // A module may throw anything, a symbol included, which a template refuses.
+  return error instanceof Error ? `${error.stack}` : String(error);
 };
 
 // The code of a failure: the error's own, or its name (a `TypeError` of the
 // module), or what was thrown when it is no error.
-const codeOf = (error) =>
-  error instanceof Error
-    ? typeof error.code === 'string'
-      ? error.code
-      : error.name
-    : String(error);
+const codeOf = (error) => {
+  if (!(error instanceof Error)) return String(error);
+  return typeof error.code === 'string' ? error.code : error.name;
+};
 
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
-  if (args.help) {
-    process.stdout.write(`${USAGE}\n`);
-    return;
-  }
+  if (args.help) return void process.stdout.write(`${USAGE}\n`);
   if (args.out !== undefined && fileOf(args.out) === fileOf(args.file)) {
     throw new UsageError(`--out names the module it reads: ${args.out}`);
   }

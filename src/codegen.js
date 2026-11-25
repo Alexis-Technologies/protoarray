@@ -29,22 +29,44 @@ const THRESHOLD = 64;
 // that may use generated code is built. A program that never asks (`{ codegen:
 // false }`, the schemas of a generated module) never tries, so a strict CSP
 // never reports it.
-let probed;
+let probed = false;
+let compiles = false;
 const available = () => {
-  if (probed === undefined) {
+  if (!probed) {
+    probed = true;
     try {
       // oxlint-disable-next-line no-new-func
-      probed = new Function('return 1')() === 1;
+      compiles = new Function('return 1')() === 1;
     } catch {
-      probed = false;
+      compiles = false;
     }
   }
-  return probed;
+  return compiles;
+};
+
+// True when `v` is not of an identity scalar's type: typeof, or a call for
+// the one type typeof cannot tell.
+const invalid = (node, v) =>
+  node.type === 'integer' ? `!Number.isInteger(${v})` : `typeof ${v}!==${str(node.type)}`;
+
+// An item or a value that travels as it is.
+const identity = (item) => item.kind === 'scalar' && item.pack === null;
+
+const isRecord = (node) =>
+  node.slot !== undefined || node.kind === 'struct' || node.kind === 'union';
+
+// Whether a union has a branch the reader has no values of (Schema.resolve).
+const dropsBranch = (node) => {
+  const { branches } = node;
+  for (let i = 0; i < branches.length; i++) if (branches[i].node === null) return true;
+  return false;
 };
 
 // The source of a plan's codec and the helpers it reads through `H`. It is
 // deterministic, so the source can be generated again on demand instead of
 // being kept on every codec.
+// One build: every writer reads its names (`uid`), its helpers (`H`) and its functions.
+// oxlint-disable-next-line max-lines-per-function
 const generate = (plan, options) => {
   // Whether the wire is checked on decode. The values given to encode are
   // trusted: checking them is metaschema's (`check`, `parse`).
@@ -74,11 +96,6 @@ const generate = (plan, options) => {
   // table, as closures do.
   const pack = (node, v) => (node.pack === null ? v : `${slot(node)}.pack(${v})`);
   const unpack = (node, v) => (node.unpack === null ? v : `${slot(node)}.unpack(${v})`);
-  // True when `v` is not of an identity scalar's type: typeof, or a call for
-  // the one type typeof cannot tell.
-  const invalid = (node, v) =>
-    node.type === 'integer' ? `!Number.isInteger(${v})` : `typeof ${v}!==${str(node.type)}`;
-
   // The wire check of an identity scalar (json has none).
   const check = (node, v, path) => {
     if (!validate.decode || node.check === null) return '';
@@ -126,7 +143,10 @@ const generate = (plan, options) => {
       );
     }
     if (node.kind === 'map') {
-      const [r, i, e, x] = [uid('r'), uid('i'), uid('e'), uid('x')];
+      const r = uid('r');
+      const i = uid('i');
+      const e = uid('e');
+      const x = uid('x');
       // An entry's path is its index: a key may be anything.
       const at = `${path}+"["+${i}+"]"`;
       return (
@@ -136,10 +156,13 @@ const generate = (plan, options) => {
         `${dst}=${r};}`
       );
     }
-    const identity = (item) => item.kind === 'scalar' && item.pack === null;
     if (node.kind === 'dict') {
       const { value } = node;
-      const [ks, r, i, k, x] = [uid('k'), uid('r'), uid('i'), uid('k'), uid('x')];
+      const ks = uid('k');
+      const r = uid('r');
+      const i = uid('i');
+      const k = uid('k');
+      const x = uid('x');
       const at = `${slot(member)}(${path},${k})`;
       const isObject = `if(typeof ${src}!=='object'||Array.isArray(${src}))E('object',${path});`;
       // Identity values travel in the same object.
@@ -153,17 +176,21 @@ const generate = (plan, options) => {
     }
     const isArray = `if(!Array.isArray(${src}))E('array',${path});`;
     if (node.kind === 'tuple') {
-      const out = [];
-      const parts = node.items.map((item, i) => {
+      let out = '';
+      const parts = [];
+      for (let i = 0; i < node.items.length; i++) {
         const t = uid('t');
         const at = `${path}+${str(`[${i}]`)}`;
-        out.push(`let ${t};${encodeInto(item.node, `${src}[${i}]`, t, at)}`);
-        return t;
-      });
-      return `if(${src}==null)${nil}else{${isArray}${out.join('')}${dst}=[${parts}];}`;
+        out += `let ${t};${encodeInto(node.items[i].node, `${src}[${i}]`, t, at)}`;
+        parts.push(t);
+      }
+      return `if(${src}==null)${nil}else{${isArray}${out}${dst}=[${parts}];}`;
     }
     const { item } = node;
-    const [n, i, r, x] = [uid('n'), uid('i'), uid('r'), uid('x')];
+    const n = uid('n');
+    const i = uid('i');
+    const r = uid('r');
+    const x = uid('x');
     // A Set travels as the array of its elements; an array is taken as it is.
     let list = src;
     let head = isArray;
@@ -183,6 +210,59 @@ const generate = (plan, options) => {
     );
   };
 
+  // The statements of decodeInto for a dictionary.
+  const dictInto = (node, src, dst, path) => {
+    const { value } = node;
+    let out =
+      `if(${src}===null||typeof ${src}!=='object'||Array.isArray(${src}))` +
+      `F('structure',${path},'object');`;
+    const ks = uid('k');
+    const r = uid('r');
+    const i = uid('i');
+    const k = uid('k');
+    const e = uid('e');
+    const x = uid('x');
+    const at = `${slot(member)}(${path},${k})`;
+    const nullCheck =
+      node.valueRequired && validate.decode ? `F('type',${at},${str(expectedOf(value))});` : '';
+    const loop =
+      `const ${ks}=Object.keys(${src});for(let ${i}=0;${i}<${ks}.length;${i}++){` +
+      `const ${k}=${ks}[${i}],${e}=${src}[${k}];`;
+    if (value.kind === 'scalar' && value.pack === null) {
+      const chk = check(value, e, at);
+      if (chk !== '' || nullCheck !== '') out += `${loop}if(${e}==null){${nullCheck}}else{${chk}}}`;
+      return `${out}${dst}=${src};`;
+    }
+    const body = decodeInto(value, e, x, at);
+    return (
+      `${out}const ${r}={};${loop}let ${x}=null;if(${e}==null){${nullCheck}}else{${body}}` +
+      `${assign(r, k, x)}}${dst}=${r};`
+    );
+  };
+
+  // The statements of decodeInto for a tuple, after its array check.
+  const tupleInto = (node, src, dst, path, out) => {
+    const { items } = node;
+    if (validate.decode) {
+      out.push(`if(${src}.length!==${items.length})F('structure',${path},'length');`);
+    }
+    const parts = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      // An element the reader does not have (Schema.resolve) is not read.
+      if (item.skip === true) continue;
+      const v = uid('v');
+      out.push(`const ${v}=${src}[${i}];`);
+      parts.push(slotValue(item.node, item.required, item.def, v, `${path}+${str(`[${i}]`)}`, out));
+    }
+    // The reader's elements the writer does not have.
+    if (node.extras !== undefined) {
+      for (let i = 0; i < node.extras.length; i++) parts.push(str(node.extras[i].def));
+    }
+    out.push(`${dst}=[${parts}];`);
+    return out.join('');
+  };
+
   // Statements that set `dst` from a non-null `src`. `path` is a source
   // expression evaluated only on error branches, relative to the enclosing
   // struct function: the caller prepends its own key through N.
@@ -192,57 +272,16 @@ const generate = (plan, options) => {
       const callee = node.slot !== undefined ? `${slot(node.slot)}.codec.decode` : record(node).d;
       return `try{${dst}=${callee}(${src},strict);}catch(error){throw N(error,${path});}`;
     }
-    if (node.kind === 'dict') {
-      const { value } = node;
-      const out = [
-        `if(${src}===null||typeof ${src}!=='object'||Array.isArray(${src}))` +
-          `F('structure',${path},'object');`,
-      ];
-      const [ks, r, i, k, e, x] = [uid('k'), uid('r'), uid('i'), uid('k'), uid('e'), uid('x')];
-      const at = `${slot(member)}(${path},${k})`;
-      const nullCheck =
-        node.valueRequired && validate.decode ? `F('type',${at},${str(expectedOf(value))});` : '';
-      const loop =
-        `const ${ks}=Object.keys(${src});for(let ${i}=0;${i}<${ks}.length;${i}++){` +
-        `const ${k}=${ks}[${i}],${e}=${src}[${k}];`;
-      if (value.kind === 'scalar' && value.pack === null) {
-        const chk = check(value, e, at);
-        if (chk !== '' || nullCheck !== '') {
-          out.push(`${loop}if(${e}==null){${nullCheck}}else{${chk}}}`);
-        }
-        out.push(`${dst}=${src};`);
-        return out.join('');
-      }
-      const body = decodeInto(value, e, x, at);
-      out.push(
-        `const ${r}={};${loop}let ${x}=null;if(${e}==null){${nullCheck}}else{${body}}` +
-          `${assign(r, k, x)}}${dst}=${r};`,
-      );
-      return out.join('');
-    }
+    if (node.kind === 'dict') return dictInto(node, src, dst, path);
     const out = [`if(!Array.isArray(${src}))F('structure',${path},'array');`];
-    if (node.kind === 'tuple') {
-      const size = node.items.length;
-      if (validate.decode) {
-        out.push(`if(${src}.length!==${size})F('structure',${path},'length');`);
-      }
-      const parts = [];
-      node.items.forEach((item, i) => {
-        // An element the reader does not have (Schema.resolve) is not read.
-        if (item.skip === true) return;
-        const v = uid('v');
-        out.push(`const ${v}=${src}[${i}];`);
-        parts.push(
-          slotValue(item.node, item.required, item.def, v, `${path}+${str(`[${i}]`)}`, out),
-        );
-      });
-      // The reader's elements the writer does not have.
-      if (node.extras !== undefined) for (const extra of node.extras) parts.push(str(extra.def));
-      out.push(`${dst}=[${parts}];`);
-      return out.join('');
-    }
+    if (node.kind === 'tuple') return tupleInto(node, src, dst, path, out);
     if (node.kind === 'map') {
-      const [n, i, k, e, r, x] = [uid('n'), uid('i'), uid('k'), uid('e'), uid('r'), uid('x')];
+      const n = uid('n');
+      const i = uid('i');
+      const k = uid('k');
+      const e = uid('e');
+      const r = uid('r');
+      const x = uid('x');
       const at = `${path}+"["+(${i}/2)+"]"`;
       const nullCheck =
         node.valueRequired && validate.decode
@@ -259,7 +298,11 @@ const generate = (plan, options) => {
     }
     const { item } = node;
     const set = node.container === 'set';
-    const [n, i, e, r, x] = [uid('n'), uid('i'), uid('e'), uid('r'), uid('x')];
+    const n = uid('n');
+    const i = uid('i');
+    const e = uid('e');
+    const r = uid('r');
+    const x = uid('x');
     const at = `${path}+"["+${i}+"]"`;
     const nullCheck =
       node.itemRequired && validate.decode ? `F('type',${at},${str(expectedOf(item))});` : '';
@@ -303,16 +346,12 @@ const generate = (plan, options) => {
     return w;
   };
 
-  const structFns = (node) => {
-    let fns = structs.get(node);
-    if (fns !== undefined) return fns;
-    fns = { e: uid('e'), d: uid('d') };
-    structs.set(node, fns);
+  // The encode function of a struct. A branch of a union: its tag `t` leads
+  // the wire and fills the discriminator; the union function has checked the
+  // value already.
+  const structEncoder = (node, name) => {
     const size = node.fields.length;
-    // A branch of a union: its tag `t` leads the wire and fills the
-    // discriminator; the union function has checked the value already.
-    const { tag } = node;
-    const lead = tag === undefined ? 0 : 1;
+    const lead = node.tag === undefined ? 0 : 1;
     const width = size + lead;
     const tail = node.tail + lead;
     const enc = lead === 0 ? [`if(typeof o!=='object'||Array.isArray(o))E('object','');`] : [];
@@ -355,17 +394,22 @@ const generate = (plan, options) => {
           `if(l<${width})r.length=l;return r;`,
       );
     }
-    functions.push(`function ${fns.e}(o${lead === 0 ? '' : ',t'}){${enc.join('')}}`);
+    functions.push(`function ${name}(o${lead === 0 ? '' : ',t'}){${enc.join('')}}`);
+  };
+
+  // The decode function of a struct, its tag in `t` for a union's branch.
+  const structDecoder = (node, name) => {
+    const size = node.fields.length;
+    const { tag } = node;
+    const lead = tag === undefined ? 0 : 1;
+    const width = size + lead;
     const dec = lead === 0 ? [`if(!Array.isArray(a))F('structure',"",'array');`] : [];
-    let read;
     const mask = `if(typeof m!=='number'||(m|0)!==m||m<0)F('structure',"",'mask');`;
-    if (node.sparse) {
-      dec.push(`${size <= WORD ? 'const' : 'let'} m=a[0];${mask}let p=1;`);
-      read = (i) => `(m&${1 << (i % WORD)})!==0?a[p++]:null`;
-    } else {
-      dec.push(`const n=a.length;if(strict&&n>${width})F('extra',"");`);
-      read = (i) => `n>${i + lead}?a[${i + lead}]:null`;
-    }
+    if (node.sparse) dec.push(`${size <= WORD ? 'const' : 'let'} m=a[0];${mask}let p=1;`);
+    else dec.push(`const n=a.length;if(strict&&n>${width})F('extra',"");`);
+    const read = node.sparse
+      ? (i) => `(m&${1 << (i % WORD)})!==0?a[p++]:null`
+      : (i) => `n>${i + lead}?a[${i + lead}]:null`;
     const parts = [];
     const decoded = new Map();
     for (const field of node.fields) {
@@ -395,7 +439,16 @@ const generate = (plan, options) => {
     if (lead === 1) parts.splice(tag.position, 0, `${str(tag.key)}:${slot(tag.values)}[t]`);
     if (node.sparse) dec.push(`if(strict&&p!==a.length)F('extra',"");`);
     dec.push(`return {${parts}};`);
-    functions.push(`function ${fns.d}(a,strict${lead === 0 ? '' : ',t'}){${dec.join('')}}`);
+    functions.push(`function ${name}(a,strict${lead === 0 ? '' : ',t'}){${dec.join('')}}`);
+  };
+
+  const structFns = (node) => {
+    let fns = structs.get(node);
+    if (fns !== undefined) return fns;
+    fns = { e: uid('e'), d: uid('d') };
+    structs.set(node, fns);
+    structEncoder(node, fns.e);
+    structDecoder(node, fns.d);
     return fns;
   };
 
@@ -422,7 +475,7 @@ const generate = (plan, options) => {
       }
       return out.join('');
     };
-    const dropped = node.branches.some((branch) => branch.node === null);
+    const dropped = dropsBranch(node);
     functions.push(
       `function ${fns.e}(o){if(typeof o!=='object'||Array.isArray(o))E('object','');const v=o[${key}];` +
         `const t=${tag}.checkedPack(v);switch(t){${cases((f) => `${f.e}(o,t)`)}}` +
@@ -445,9 +498,6 @@ const generate = (plan, options) => {
   // the wire and to its text otherwise; `key` is the position the value has in
   // its array, for a toJSON. A record or a collection of records is written by
   // hand; any other value is encoded, then written as JSON.stringify would.
-  const isRecord = (node) =>
-    node.slot !== undefined || node.kind === 'struct' || node.kind === 'union';
-
   const quote = (w) => `${slot(quoted)}(${w})`;
 
   // The text of a scalar's wire `w`, not null: typeof tells a trusted value of
@@ -485,7 +535,7 @@ const generate = (plan, options) => {
       // An embedded schema writes its own text where its codec can; a nested
       // record is written in place.
       const c = node.slot === undefined ? null : `${slot(node.slot)}.codec`;
-      let write;
+      let write = '';
       if (c !== null) {
         write =
           `${dst}=${c}.stringify!==undefined?${c}.stringify(${src}):` +
@@ -494,7 +544,10 @@ const generate = (plan, options) => {
       else write = structText(node, src, dst, null);
       return `if(${src}==null)${nil}else try{${write}}catch(error){throw N(error,${path});}`;
     }
-    const [n, i, x, w] = [uid('n'), uid('i'), uid('x'), uid('w')];
+    const n = uid('n');
+    const i = uid('i');
+    const x = uid('x');
+    const w = uid('w');
     const at = `${path}+"["+${i}+"]"`;
     return (
       `if(${src}==null)${nil}else{if(!Array.isArray(${src}))E('array',${path});` +
@@ -531,7 +584,11 @@ const generate = (plan, options) => {
     const out =
       lead === 0 ? [`if(typeof ${o}!=='object'||Array.isArray(${o}))E('object','');`] : [];
     const texts = lead === 0 ? [] : [`''+${t}`];
-    const [p, r, q, m, s] = [uid('p'), uid('r'), uid('q'), uid('m'), uid('s')];
+    const p = uid('p');
+    const r = uid('r');
+    const q = uid('q');
+    const m = uid('m');
+    const s = uid('s');
     // A sparse record's positions depend on what is present: `p` counts them.
     if (node.sparse) out.push(`let ${p}=1;`);
     for (const field of node.fields) {
@@ -573,12 +630,13 @@ const generate = (plan, options) => {
     }
     // The trailing run of optional fields is trimmed of its nulls: `q` holds
     // the nulls that a value after them would keep.
-    const head = texts.slice(0, tail).map(textAt);
+    let head = '';
+    for (let i = 0; i < tail; i++) head += `${i === 0 ? '' : "+','+"}${textAt(texts[i])}`;
     if (tail === width) {
-      out.push(`${dst}='['+${head.join("+','+")}+']';`);
+      out.push(`${dst}='['+${head}+']';`);
       return out.join('');
     }
-    out.push(`let ${s}='['${head.length === 0 ? '' : `+${head.join("+','+")}`},${q}='';`);
+    out.push(`let ${s}='['${tail === 0 ? '' : `+${head}`},${q}='';`);
     for (let i = tail; i < width; i++) {
       const sep = i === 0 ? '' : ',';
       out.push(
@@ -606,8 +664,8 @@ const generate = (plan, options) => {
     );
   };
 
-  let encodeBody;
-  let decodeBody;
+  let encodeBody = '';
+  let decodeBody = '';
   if (plan.kind === 'struct' || plan.kind === 'union') {
     const fns = record(plan);
     encodeBody = `return v==null?null:${fns.e}(v);`;

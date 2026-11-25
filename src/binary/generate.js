@@ -52,15 +52,79 @@ const { byteTag, wordsOf, inHeader, wireOf, droppedBit } = require('./inspect.js
 
 const str = JSON.stringify;
 
+// A decode check made in every mode, as one of the structure of the wire is;
+// `path` is a source expression.
+const always = (condition, code, path, detail) =>
+  `if(${condition})F(${str(code)},${path},${str(detail)});`;
+const structure = (condition, path, detail) => always(condition, 'structure', path, detail);
+const truncated = (path) => structure('r.pos>r.end', path, 'length');
+
+// Statements that write a string, which must be one: the writer measures it.
+const writeString = (x, path) =>
+  `if(typeof ${x}!=='string')E('type',${path},'string');w.string(${x});`;
+
+// A collection's count: read, then bounded by the bytes left, of which
+// every item takes at least one (a required item does, since a `null` is
+// never required; a map's or a dictionary's key takes a byte) or a bit of
+// the bitmap (a nullable item), so no count allocates past the message.
+const readCount = (c, path, perByte) => {
+  const left = perByte === 1 ? 'r.end-r.pos' : `(r.end-r.pos)*${perByte}`;
+  return `const ${c}=r.uvar();${structure(`r.pos>r.end||${c}>${left}`, path, 'length')}`;
+};
+
+// A bitmap of `count` bits at `s`, which the count's bound made fit; `b` is
+// the bytes.
+const readBitmap = (b, s, count) =>
+  `const ${b}=r.bytes,${s}=r.pos;r.pos=${s}+Math.ceil(${count}/8);`;
+const bit = (b, s, i) => `(${b}[${s}+(${i}>>3)]&(1<<(${i}&7)))!==0`;
+
+// The bytes of a struct's header: a presence bit per field, then a bit per
+// boolean field.
+const headerBytes = (fields) => {
+  let bits = fields.length;
+  for (let i = 0; i < fields.length; i++) if (inHeader(wireOf(fields[i].node))) bits++;
+  return (bits + 7) >> 3;
+};
+
+// Byte `n` of a struct's header is the variable `m<n>` on encode, stored
+// from `s` once every bit is set, and `h<n>` on decode, read from `p`; `mark`
+// is the statement that sets bit `i`, `marked` the test of it.
+const mark = (i) => `m${i >> 3}|=${1 << (i & 7)}`;
+const marked = (i) => `(h${i >> 3}&${1 << (i & 7)})!==0`;
+
+const masksOf = (bytes) => {
+  let out = 'm0=0';
+  for (let i = 1; i < bytes; i++) out += `,m${i}=0`;
+  return out;
+};
+
+const storesOf = (bytes) => {
+  let out = '';
+  for (let i = 0; i < bytes; i++) out += `b[s+${i}]=m${i};`;
+  return out;
+};
+
+const headsOf = (bytes) => {
+  let out = 'h0=b[p+0]';
+  for (let i = 1; i < bytes; i++) out += `,h${i}=b[p+${i}]`;
+  return out;
+};
+
+// A list in source with one more item: `a,b` from `a`.
+const listed = (list, item) => (list === '' ? item : `${list},${item}`);
+
 // The source of a plan's binary codec and the helpers it reads through `H`.
 // `context.validate` says whether decode checks the wire; `context.slot(slot)`
-// gives the `{ write, read }` of the schema a slot calls.
+// gives the `{ write, read }` of the schema a slot calls. The emitters and
+// readers of every kind of node call one another and share the helpers, the
+// names and the functions written so far: one builder, whatever its length.
+// oxlint-disable-next-line max-lines-per-function
 const generate = (plan, context) => {
   const { validate } = context;
   const helpers = [];
   const slots = new Map();
-  const functions = [];
   const structs = new Map();
+  let functions = '';
   let counter = 0;
   const uid = (prefix) => `${prefix}${counter++}`;
 
@@ -74,13 +138,15 @@ const generate = (plan, context) => {
     return `H[${index}]`;
   };
 
-  // A decode check of a value, only with validation, and one of the structure
-  // of the wire, in every mode; `path` is a source expression.
-  const always = (condition, code, path, detail) =>
-    `if(${condition})F(${str(code)},${path},${str(detail)});`;
+  // A function of the codec, appended once its source is whole: the functions
+  // it calls are written while it is generated, so they come first, which a
+  // `functions +=` around a source still being generated would drop.
+  const define = (source) => {
+    functions += `${source}\n`;
+  };
+
+  // A decode check of a value, only with validation.
   const check = validate ? always : () => '';
-  const structure = (condition, path, detail) => always(condition, 'structure', path, detail);
-  const truncated = (path) => structure('r.pos>r.end', path, 'length');
   // The else branch of a presence test where the reader requires a value the
   // writer may omit (Schema.resolve), only with validation.
   const absent = (path, expected) => (validate ? `else{F('type',${path},${str(expected)});}` : '');
@@ -90,23 +156,19 @@ const generate = (plan, context) => {
   // invalid date travel as null, as on the text wire; a decimal past the safe
   // integers is refused, `always`). Gives the statements and the expression.
   const ready = (node, src, path) => {
-    if (node.kind !== 'scalar' || node.pack === null) return ['', src];
-    if (node.type === 'null') return ['', 'null'];
+    if (node.kind !== 'scalar' || node.pack === null) return { pre: '', x: src };
+    if (node.type === 'null') return { pre: '', x: 'null' };
     // A bridge (Schema.resolve) packs the reader's value into the writer's form.
     if (node.writer === undefined && (node.type === 'bigint' || node.type === 'bytes')) {
-      return ['', src];
+      return { pre: '', x: src };
     }
     const x = uid('x');
-    let out = `const ${x}=${src}==null?null:${slot(node)}.pack(${src});`;
+    let pre = `const ${x}=${src}==null?null:${slot(node)}.pack(${src});`;
     if (node.always === true) {
-      out += `if(${x}===undefined)E(${str(node.code)},${path},${str(expectedOf(node))});`;
+      pre += `if(${x}===undefined)E(${str(node.code)},${path},${str(expectedOf(node))});`;
     }
-    return [out, x];
+    return { pre, x };
   };
-
-  // Statements that write a string, which must be one: the writer measures it.
-  const writeString = (x, path) =>
-    `if(typeof ${x}!=='string')E('type',${path},'string');w.string(${x});`;
 
   // Statements that write a ready, present scalar.
   const writeScalar = (node, x, path) => {
@@ -165,14 +227,17 @@ const generate = (plan, context) => {
   // its elements. A null item of a list of required items has no form.
   const emitArray = (node, x, path) => {
     const { item } = node;
-    const [l, n, i, s] = [uid('l'), uid('n'), uid('i'), uid('s')];
+    const l = uid('l');
+    const n = uid('n');
+    const i = uid('i');
+    const s = uid('s');
     const at = `${path}+"["+${i}+"]"`;
     const head =
       node.container === 'set'
         ? `const ${l}=Array.isArray(${x})?${x}:${slot(listOf)}(${x});` +
           `if(${l}===undefined)E('set',${path});`
         : `if(!Array.isArray(${x}))E('array',${path});const ${l}=${x};`;
-    const [pre, y] = ready(item, `${l}[${i}]`, at);
+    const { pre, x: y } = ready(item, `${l}[${i}]`, at);
     const count = `const ${n}=${l}.length;w.uvar(${n});`;
     // The wire's optionality is the writer's (Schema.resolve).
     if (!wireOf(node).itemRequired) {
@@ -189,7 +254,7 @@ const generate = (plan, context) => {
 
   // A nullable value behind a presence byte, a required one as it is.
   const emitValue = (node, required, src, at) => {
-    const [pre, y] = ready(node, src, at);
+    const { pre, x: y } = ready(node, src, at);
     if (required) {
       return `${pre}if(${y}==null)E('type',${at},${str(expectedOf(node))});${emit(node, y, at)}`;
     }
@@ -199,7 +264,8 @@ const generate = (plan, context) => {
   // The count, then each entry: its key (a string or a number) and its value.
   // An entry's path is its index: a key may be anything.
   const emitMap = (node, x, path) => {
-    const [i, e] = [uid('i'), uid('e')];
+    const i = uid('i');
+    const e = uid('e');
     const at = `${path}+"["+${i}+"]"`;
     const key = node.key.type === 'string' ? writeString(`${e}[0]`, at) : `w.f64(${e}[0]);`;
     const value = emitValue(node.value, wireOf(node).valueRequired, `${e}[1]`, at);
@@ -210,7 +276,9 @@ const generate = (plan, context) => {
   };
 
   const emitDict = (node, x, path) => {
-    const [ks, i, k] = [uid('k'), uid('i'), uid('k')];
+    const ks = uid('k');
+    const i = uid('i');
+    const k = uid('k');
     const at = `${slot(member)}(${path},${k})`;
     const value = emitValue(node.value, wireOf(node).valueRequired, `${x}[${k}]`, at);
     return (
@@ -221,16 +289,16 @@ const generate = (plan, context) => {
   };
 
   const emitTuple = (node, x, path) => {
+    const { items } = node;
     const s = uid('s');
-    const out = [
-      `if(!Array.isArray(${x}))E('array',${path});const ${s}=w.bitmap(${node.items.length});`,
-    ];
-    node.items.forEach((item, i) => {
+    let out = `if(!Array.isArray(${x}))E('array',${path});const ${s}=w.bitmap(${items.length});`;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       const at = `${path}+${str(`[${i}]`)}`;
-      const [pre, y] = ready(item.node, `${x}[${i}]`, at);
-      out.push(`${pre}if(${y}!=null){w.mark(${s},${i});${emit(item.node, y, at)}}`);
-    });
-    return out.join('');
+      const { pre, x: y } = ready(item.node, `${x}[${i}]`, at);
+      out += `${pre}if(${y}!=null){w.mark(${s},${i});${emit(item.node, y, at)}}`;
+    }
+    return out;
   };
 
   // The text wire's form of the writer's scalar, set into `t`, for a bridge
@@ -330,21 +398,6 @@ const generate = (plan, context) => {
     }
   };
 
-  // A collection's count: read, then bounded by the bytes left, of which
-  // every item takes at least one (a required item does, since a `null` is
-  // never required; a map's or a dictionary's key takes a byte) or a bit of
-  // the bitmap (a nullable item), so no count allocates past the message.
-  const readCount = (c, path, perByte) => {
-    const left = perByte === 1 ? 'r.end-r.pos' : `(r.end-r.pos)*${perByte}`;
-    return `const ${c}=r.uvar();${structure(`r.pos>r.end||${c}>${left}`, path, 'length')}`;
-  };
-
-  // A bitmap of `count` bits at `s`, which the count's bound made fit; `b` is
-  // the bytes.
-  const readBitmap = (b, s, count) =>
-    `const ${b}=r.bytes,${s}=r.pos;r.pos=${s}+Math.ceil(${count}/8);`;
-  const bit = (b, s, i) => `(${b}[${s}+(${i}>>3)]&(1<<(${i}&7)))!==0`;
-
   // Statements that set `dst` from a present value of any kind.
   const readInto = (node, dst, path) => {
     if (node.kind === 'scalar') return readScalar(node, dst, path);
@@ -354,69 +407,96 @@ const generate = (plan, context) => {
     if (node.kind === 'struct' || node.kind === 'union') {
       return `try{${dst}=${record(node).d}(r);}catch(error){throw N(error,${path});}`;
     }
-    if (node.kind === 'array') {
-      const { item } = node;
-      const [c, i, b, s, o, y] = [uid('c'), uid('c'), uid('b'), uid('s'), uid('o'), uid('y')];
-      const at = `${path}+"["+${i}+"]"`;
-      const done = node.container === 'set' ? `${dst}=new Set(${o});` : `${dst}=${o};`;
-      if (!wireOf(node).itemRequired) {
-        // An absent item where the reader requires one (Schema.resolve) is
-        // refused as a null one is on the text wire.
-        const refused = node.itemRequired ? absent(at, expectedOf(item)) : '';
-        return (
-          `${readCount(c, path, 8)}${readBitmap(b, s, c)}` +
-          `const ${o}=new Array(${c});for(let ${i}=0;${i}<${c};${i}++){let ${y}=null;` +
-          `if(${bit(b, s, i)}){${readInto(item, y, at)}}${refused}${o}[${i}]=${y};}${done}`
-        );
-      }
+    if (node.kind === 'array') return readArray(node, dst, path);
+    if (node.kind === 'map') return readMap(node, dst, path);
+    if (node.kind === 'dict') return readDict(node, dst, path);
+    return readTuple(node, dst, path);
+  };
+
+  const readArray = (node, dst, path) => {
+    const { item } = node;
+    const c = uid('c');
+    const i = uid('c');
+    const b = uid('b');
+    const s = uid('s');
+    const o = uid('o');
+    const y = uid('y');
+    const at = `${path}+"["+${i}+"]"`;
+    const done = node.container === 'set' ? `${dst}=new Set(${o});` : `${dst}=${o};`;
+    if (!wireOf(node).itemRequired) {
+      // An absent item where the reader requires one (Schema.resolve) is
+      // refused as a null one is on the text wire.
+      const refused = node.itemRequired ? absent(at, expectedOf(item)) : '';
       return (
-        `${readCount(c, path, 1)}const ${o}=new Array(${c});` +
-        `for(let ${i}=0;${i}<${c};${i}++){let ${y};${readInto(item, y, at)}${o}[${i}]=${y};}${done}`
+        `${readCount(c, path, 8)}${readBitmap(b, s, c)}` +
+        `const ${o}=new Array(${c});for(let ${i}=0;${i}<${c};${i}++){let ${y}=null;` +
+        `if(${bit(b, s, i)}){${readInto(item, y, at)}}${refused}${o}[${i}]=${y};}${done}`
       );
     }
-    if (node.kind === 'map') {
-      const [c, i, k, o, y] = [uid('c'), uid('c'), uid('k'), uid('o'), uid('y')];
-      const at = `${path}+"["+${i}+"]"`;
-      const key =
-        node.key.type === 'string'
-          ? `const ${k}=r.string();${structure(`${k}===undefined`, at, 'length')}`
-          : `${structure('r.pos+8>r.end', at, 'length')}const ${k}=r.f64();`;
-      const value = readValue(node.value, wireOf(node).valueRequired, node.valueRequired, y, at);
-      return (
-        `${readCount(c, path, 1)}const ${o}=new Map();` +
-        `for(let ${i}=0;${i}<${c};${i}++){${key}let ${y}=null;${value}${o}.set(${k},${y});}` +
-        `${dst}=${o};`
-      );
-    }
-    if (node.kind === 'dict') {
-      const [c, i, k, o, y] = [uid('c'), uid('c'), uid('k'), uid('o'), uid('y')];
-      const at = `${slot(member)}(${path},${k})`;
-      const value = readValue(node.value, wireOf(node).valueRequired, node.valueRequired, y, at);
-      return (
-        `${readCount(c, path, 1)}const ${o}={};` +
-        `for(let ${i}=0;${i}<${c};${i}++){const ${k}=r.string();` +
-        `${structure(`${k}===undefined`, path, 'length')}let ${y}=null;${value}` +
-        `if(${k}==='__proto__')${slot(put)}(${o},${k},${y});else ${o}[${k}]=${y};}${dst}=${o};`
-      );
-    }
-    const [b, s] = [uid('b'), uid('s')];
-    const out = [`${readBitmap(b, s, node.items.length)}${truncated(path)}`];
-    const parts = [];
-    node.items.forEach((item, i) => {
+    return (
+      `${readCount(c, path, 1)}const ${o}=new Array(${c});` +
+      `for(let ${i}=0;${i}<${c};${i}++){let ${y};${readInto(item, y, at)}${o}[${i}]=${y};}${done}`
+    );
+  };
+
+  const readMap = (node, dst, path) => {
+    const c = uid('c');
+    const i = uid('c');
+    const k = uid('k');
+    const o = uid('o');
+    const y = uid('y');
+    const at = `${path}+"["+${i}+"]"`;
+    const key =
+      node.key.type === 'string'
+        ? `const ${k}=r.string();${structure(`${k}===undefined`, at, 'length')}`
+        : `${structure('r.pos+8>r.end', at, 'length')}const ${k}=r.f64();`;
+    const value = readValue(node.value, wireOf(node).valueRequired, node.valueRequired, y, at);
+    return (
+      `${readCount(c, path, 1)}const ${o}=new Map();` +
+      `for(let ${i}=0;${i}<${c};${i}++){${key}let ${y}=null;${value}${o}.set(${k},${y});}` +
+      `${dst}=${o};`
+    );
+  };
+
+  const readDict = (node, dst, path) => {
+    const c = uid('c');
+    const i = uid('c');
+    const k = uid('k');
+    const o = uid('o');
+    const y = uid('y');
+    const at = `${slot(member)}(${path},${k})`;
+    const value = readValue(node.value, wireOf(node).valueRequired, node.valueRequired, y, at);
+    return (
+      `${readCount(c, path, 1)}const ${o}={};` +
+      `for(let ${i}=0;${i}<${c};${i}++){const ${k}=r.string();` +
+      `${structure(`${k}===undefined`, path, 'length')}let ${y}=null;${value}` +
+      `if(${k}==='__proto__')${slot(put)}(${o},${k},${y});else ${o}[${k}]=${y};}${dst}=${o};`
+    );
+  };
+
+  const readTuple = (node, dst, path) => {
+    const { items, extras } = node;
+    const b = uid('b');
+    const s = uid('s');
+    let out = `${readBitmap(b, s, items.length)}${truncated(path)}`;
+    let elements = '';
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
       const y = uid('y');
       const at = `${path}+${str(`[${i}]`)}`;
       // An element the reader does not have (Schema.resolve) is read and dropped.
       if (item.skip === true) {
-        out.push(`if(${bit(b, s, i)}){let ${y};${readInto(item.node, y, at)}}`);
-        return;
+        out += `if(${bit(b, s, i)}){let ${y};${readInto(item.node, y, at)}}`;
+        continue;
       }
-      out.push(slotValue(item.node, item.required, item.def, y, bit(b, s, i), at));
-      parts.push(y);
-    });
+      out += slotValue(item.node, item.required, item.def, y, bit(b, s, i), at);
+      elements = listed(elements, y);
+    }
     // The reader's elements the writer does not have, at their defaults.
-    if (node.extras !== undefined) for (const extra of node.extras) parts.push(str(extra.def));
-    out.push(`${dst}=[${parts}];`);
-    return out.join('');
+    if (extras !== undefined) {
+      for (let i = 0; i < extras.length; i++) elements = listed(elements, str(extras[i].def));
+    }
+    return `${out}${dst}=[${elements}];`;
   };
 
   // A map's or a dictionary's value: behind a presence byte when the writer
@@ -445,75 +525,70 @@ const generate = (plan, context) => {
     if (fns !== undefined) return fns;
     fns = { e: uid('e'), d: uid('d') };
     structs.set(node, fns);
-    const size = node.fields.length;
+    const { fields } = node;
+    const size = fields.length;
     // A branch of a union: its tag `t` fills the discriminator; the union
     // function has checked the value and written the tag already.
     const { tag } = node;
     const lead = tag === undefined ? 0 : 1;
-    // The header: a presence bit per field, then a bit per boolean field.
-    const flags = node.fields.filter((field) => inHeader(wireOf(field.node)));
-    const bits = size + flags.length;
-    const bytes = (bits + 7) >> 3;
-    const masks = Array.from({ length: bytes }, (_, i) => `m${i}`);
-    const at = (i) => [`m${i >> 3}`, 1 << (i & 7)];
-    const enc = lead === 0 ? [`if(typeof o!=='object'||Array.isArray(o))E('object','');`] : [];
+    const bytes = headerBytes(fields);
+    let enc = lead === 0 ? `if(typeof o!=='object'||Array.isArray(o))E('object','');` : '';
     if (bytes > 0) {
-      enc.push(`w.ensure(${bytes});const s=w.pos;w.pos=s+${bytes};let ${masks.join('=0,')}=0;`);
+      enc += `w.ensure(${bytes});const s=w.pos;w.pos=s+${bytes};let ${masksOf(bytes)};`;
     }
     let next = size;
-    for (const field of node.fields) {
-      const [m, mask] = at(field.index);
-      const flag = inHeader(wireOf(field.node)) ? at(next++) : null;
+    for (let f = 0; f < size; f++) {
+      const field = fields[f];
+      const present = mark(field.index);
+      const flag = inHeader(wireOf(field.node)) ? mark(next++) : null;
       // A field only the writer has, or one the reader drops (Schema.resolve),
       // never travels, nor does a null one.
       if (field.key === null || field.node.type === 'null') continue;
       const key = str(field.key);
       const where = str(step(field.key));
       const v = uid('v');
-      enc.push(`const ${v}=o[${key}];`);
+      enc += `const ${v}=o[${key}];`;
       if (flag !== null) {
-        enc.push(`if(${v}!=null){${m}|=${mask};if(${v})${flag[0]}|=${flag[1]};}`);
+        enc += `if(${v}!=null){${present};if(${v})${flag};}`;
         continue;
       }
-      const [pre, x] = ready(field.node, v, where);
-      enc.push(`${pre}if(${x}!=null){${m}|=${mask};${emit(field.node, x, where)}}`);
+      const { pre, x } = ready(field.node, v, where);
+      enc += `${pre}if(${x}!=null){${present};${emit(field.node, x, where)}}`;
     }
+    if (bytes > 0) enc += `const b=w.bytes;${storesOf(bytes)}`;
+    define(`function ${fns.e}(w,o){${enc}}`);
+    let dec = '';
     if (bytes > 0) {
-      enc.push(`const b=w.bytes;${masks.map((m, i) => `b[s+${i}]=${m};`).join('')}`);
-    }
-    functions.push(`function ${fns.e}(w,o){${enc.join('')}}`);
-    const dec = [];
-    const heads = Array.from({ length: bytes }, (_, i) => `h${i}`);
-    const head = (i) => `(h${i >> 3}&${1 << (i & 7)})!==0`;
-    if (bytes > 0) {
-      dec.push(
+      dec +=
         `const b=r.bytes,p=r.pos;${structure(`p+${bytes}>r.end`, '""', 'length')}` +
-          `const ${heads.map((h, i) => `${h}=b[p+${i}]`).join(',')};r.pos=p+${bytes};`,
-      );
+        `const ${headsOf(bytes)};r.pos=p+${bytes};`;
     }
+    // The record's properties; a branch's discriminator goes at its position
+    // once the fields have their helpers.
     const parts = [];
     const decoded = new Map();
     next = size;
-    for (const field of node.fields) {
+    for (let f = 0; f < size; f++) {
+      const field = fields[f];
       // A field only the writer has (Schema.resolve) is read, under the
       // writer's key on an error, and dropped.
       const dropped = field.key === null;
       const where = str(step(dropped ? field.wire : field.key));
       const v = uid('v');
       if (inHeader(wireOf(field.node))) {
-        const flag = head(next++);
+        const flag = marked(next++);
         if (dropped) continue;
-        if (droppedBit(field.node)) dec.push(`const ${v}=null;`);
+        if (droppedBit(field.node)) dec += `const ${v}=null;`;
         else {
           const fallback = field.def === null ? 'null' : str(field.def);
           const missing = field.required && validate ? `else{F('required',${where});}` : '';
-          dec.push(`let ${v}=${fallback};if(${head(field.index)}){${v}=${flag};}${missing}`);
+          dec += `let ${v}=${fallback};if(${marked(field.index)}){${v}=${flag};}${missing}`;
         }
       } else if (dropped) {
-        dec.push(`if(${head(field.index)}){let ${v};${readInto(field.node, v, where)}}`);
+        dec += `if(${marked(field.index)}){let ${v};${readInto(field.node, v, where)}}`;
         continue;
       } else {
-        dec.push(slotValue(field.node, field.required, field.def, v, head(field.index), where));
+        dec += slotValue(field.node, field.required, field.def, v, marked(field.index), where);
       }
       if (node.order === undefined) parts.push(`${str(field.key)}:${v}`);
       else decoded.set(field.key, v);
@@ -521,12 +596,16 @@ const generate = (plan, context) => {
     // A resolved record is built in the reader's key order, with the reader's
     // fields the writer does not have at their defaults.
     if (node.order !== undefined) {
-      for (const extra of node.extras) decoded.set(extra.key, str(extra.def));
-      for (const key of node.order) parts.push(`${str(key)}:${decoded.get(key)}`);
+      const { extras, order } = node;
+      for (let i = 0; i < extras.length; i++) decoded.set(extras[i].key, str(extras[i].def));
+      for (let i = 0; i < order.length; i++) {
+        const key = order[i];
+        parts.push(`${str(key)}:${decoded.get(key)}`);
+      }
     }
     if (lead === 1) parts.splice(tag.position, 0, `${str(tag.key)}:${slot(tag.values)}[t]`);
-    dec.push(`return {${parts}};`);
-    functions.push(`function ${fns.d}(r${lead === 0 ? '' : ',t'}){${dec.join('')}}`);
+    dec += `return {${parts.join(',')}};`;
+    define(`function ${fns.d}(r${lead === 0 ? '' : ',t'}){${dec}}`);
     return fns;
   };
 
@@ -546,54 +625,59 @@ const generate = (plan, context) => {
     // A branch the reader has no values of (Schema.resolve) has no case: its
     // tags fall through to the error.
     const cases = (call) => {
-      const out = [];
-      for (const branch of node.branches) {
+      const { branches } = node;
+      let out = '';
+      for (let b = 0; b < branches.length; b++) {
+        const branch = branches[b];
         if (branch.node === null) continue;
-        for (let i = 0; i < branch.count; i++) out.push(`case ${branch.first + i}:`);
-        out.push(call(structFns(branch.node)));
+        for (let i = 0; i < branch.count; i++) out += `case ${branch.first + i}:`;
+        out += call(structFns(branch.node));
       }
-      return out.join('');
+      return out;
     };
-    functions.push(
+    const encoder =
       `function ${fns.e}(w,o){if(typeof o!=='object'||Array.isArray(o))E('object','');` +
-        `const t=${tag}.checkedPack(o[${key}]);switch(t){` +
-        `${cases((f) => `w.${wide ? 'uvar' : 'u8'}(t);return ${f.e}(w,o);`)}}` +
-        `E('union',${where},${expected});}`,
-    );
-    functions.push(
+      `const t=${tag}.checkedPack(o[${key}]);switch(t){` +
+      `${cases((f) => `w.${wide ? 'uvar' : 'u8'}(t);return ${f.e}(w,o);`)}}` +
+      `E('union',${where},${expected});}`;
+    define(encoder);
+    const decoder =
       `function ${fns.d}(r){const t=r.${wide ? 'uvar' : 'u8'}();${truncated(where)}switch(t){` +
-        `${cases((f) => `return ${f.d}(r,t);`)}}F('union',${where},${expected});}`,
-    );
+      `${cases((f) => `return ${f.d}(r,t);`)}}F('union',${where},${expected});}`;
+    define(decoder);
     return fns;
   };
 
   const record = (node) => (node.kind === 'union' ? unionFns(node) : structFns(node));
 
-  let encodeBody;
-  let decodeBody;
-  if (plan.kind === 'struct' || plan.kind === 'union') {
-    const fns = record(plan);
-    encodeBody = `if(v==null)E('required','');${fns.e}(w,v);`;
-    decodeBody = `return ${fns.d}(r);`;
-  } else if (plan.kind === 'scalar') {
-    // A root scalar travels behind a presence byte.
-    const [pre, x] = ready(plan, 'v', '""');
-    encodeBody = `${pre}if(${x}==null)w.u8(0);else{w.u8(1);${writeScalar(plan, x, '""')}}`;
-    const missing = plan.required && validate ? `else{F('required',"");}` : '';
-    decodeBody =
-      `let x=null;const f=r.u8();${truncated('""')}${structure('!(f<2)', '""', 'presence')}` +
-      `if(f===1){${readScalar(plan, 'x', '""')}}${missing}return x;`;
-  } else {
-    encodeBody = `if(v==null)E('required','');${emit(plan, 'v', '""')}`;
-    decodeBody = `let x;${readInto(plan, 'x', '""')}return x;`;
-  }
-  const body = [
-    '"use strict";',
-    ...functions,
-    `function write(w,v){${encodeBody}}`,
-    `function read(r){${decodeBody}}`,
-    'return {write,read};',
-  ].join('\n');
+  // The bodies of `write(w, v)` and `read(r)`.
+  const bodies = () => {
+    if (plan.kind === 'struct' || plan.kind === 'union') {
+      const fns = record(plan);
+      return {
+        encode: `if(v==null)E('required','');${fns.e}(w,v);`,
+        decode: `return ${fns.d}(r);`,
+      };
+    }
+    if (plan.kind === 'scalar') {
+      // A root scalar travels behind a presence byte.
+      const { pre, x } = ready(plan, 'v', '""');
+      const encode = `${pre}if(${x}==null)w.u8(0);else{w.u8(1);${writeScalar(plan, x, '""')}}`;
+      const missing = plan.required && validate ? `else{F('required',"");}` : '';
+      const decode =
+        `let x=null;const f=r.u8();${truncated('""')}${structure('!(f<2)', '""', 'presence')}` +
+        `if(f===1){${readScalar(plan, 'x', '""')}}${missing}return x;`;
+      return { encode, decode };
+    }
+    const encode = `if(v==null)E('required','');${emit(plan, 'v', '""')}`;
+    const decode = `let x;${readInto(plan, 'x', '""')}return x;`;
+    return { encode, decode };
+  };
+
+  const { encode, decode } = bodies();
+  const body =
+    `"use strict";\n${functions}function write(w,v){${encode}}\n` +
+    `function read(r){${decode}}\nreturn {write,read};`;
   return { body, helpers };
 };
 

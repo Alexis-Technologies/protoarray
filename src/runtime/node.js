@@ -24,7 +24,10 @@ const fromBase64 = (text) => {
 // documentation: a runtime whose Buffer lacks one gets the browser twin's
 // loops instead, decided once here, so the first long string is no surprise.
 const { utf8Slice, ucs2Write, ucs2Slice } = Buffer.prototype;
-const native = [utf8Slice, ucs2Write, ucs2Slice].every((method) => typeof method === 'function');
+const native =
+  typeof utf8Slice === 'function' &&
+  typeof ucs2Write === 'function' &&
+  typeof ucs2Slice === 'function';
 
 const readUtf8 = native
   ? (bytes, start, end) => utf8Slice.call(bytes, start, end)

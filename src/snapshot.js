@@ -20,6 +20,10 @@ const LAYOUTS = /^(rows|flat|columns)$/;
 const INTEGERS = /^(integer|number|date)$/;
 // A default is the decoded value itself, so only primitive-valued types have one.
 const DEFAULTABLE = /^(string|number|integer|boolean|json|enum)$/;
+// Integer-like: a key or a flag name JavaScript may order before the others.
+const INTEGER_KEY = /^\d+$/;
+// The options that name places by path: one that names no place is an error.
+const PLACED = ['intern', 'delta', 'sparse', 'layout'];
 
 // Whether a default is a value of its slot's type: one that is not stays
 // metaschema's, never decoded where the field is missing as a value the
@@ -54,11 +58,13 @@ const isSnapshot = (value) =>
 const listOf = (values, numbers) => {
   if (!Array.isArray(values) || values.length === 0) return null;
   const seen = new Set();
-  for (const value of values) {
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
     const type = typeof value;
     if (type !== 'string' && !(numbers && type === 'number' && Number.isFinite(value))) return null;
-    if (value === '__proto__' || seen.has(String(value))) return null;
-    seen.add(String(value));
+    const key = `${value}`;
+    if (value === '__proto__' || seen.has(key)) return null;
+    seen.add(key);
   }
   return values.slice();
 };
@@ -74,11 +80,27 @@ const tailOf = (fields) => {
 // The place a key holds under its parent, as the errors name it.
 const at = (path, key) => join(path, step(key));
 
+// Whether a reference travels as the record itself (true) or as its id: the
+// call's mode, then the field's `embed`, then the store of the target's kind;
+// undefined where none of them says.
+const embeds = (references, source, target) => {
+  if (references !== 'kind') return references === 'embed';
+  if (typeof source.embed === 'boolean') return source.embed;
+  if (isObject(target)) return target.store !== 'persistent';
+  return undefined;
+};
+
+const isIntegral = (node) =>
+  node.kind === 'scalar' && (INTEGERS.test(node.type) || node.decimals !== undefined);
+
 // `context`: `name` (of the schema, for errors), `entity` (the entity read),
 // `snapshot`, `selfSlot`, `slotOf(name)` (the slot of another entity, built on
 // demand), `references` ('kind', 'embed' or 'id'), `types` (custom type names
 // to wire types) and the options by path: `internAll`, `intern`, `delta`,
 // `sparse` (Sets of paths) and `layout` (a Map of path to layout).
+// One reader of mutually recursive parts that share the context and the
+// places marked so far.
+// oxlint-disable-next-line max-lines-per-function
 const readSnapshot = (context) => {
   const { snapshot } = context;
   const used = new Set();
@@ -133,21 +155,17 @@ const readSnapshot = (context) => {
   };
 
   // A reference by the name of an entity: the record itself or its id, as
-  // metaschema's check reads it (`embeds` there): the call's mode, then the
-  // field's `embed`, then the store of the target's kind.
+  // metaschema's check reads it (`embeds` there).
   const reference = (source, path) => {
     const many = source.many !== undefined;
     const name = many ? source.many : source.one;
     if (typeof name !== 'string' || name === '') throw broken('A reference needs a name', path);
     const target = Object.hasOwn(snapshot.entities, name) ? snapshot.entities[name] : undefined;
-    let embed;
-    if (context.references !== 'kind') embed = context.references === 'embed';
-    else if (typeof source.embed === 'boolean') embed = source.embed;
-    else if (isObject(target)) embed = target.store !== 'persistent';
+    const embed = embeds(context.references, source, target);
     if (embed === undefined || (embed && !isObject(target))) {
       throw error('ERR_UNKNOWN_REFERENCE', `Unknown reference "${name}"`, path);
     }
-    let node;
+    let node = null;
     if (!embed) node = scalar('string', many ? `${path}[]` : path);
     else {
       const slot = name === context.entity ? context.selfSlot : context.slotOf(name, path);
@@ -162,12 +180,10 @@ const readSnapshot = (context) => {
   // option marks its form (and the id) as 1.x marked it, not its wire.
   const differences = (node, path) => {
     if (!marked('delta', path)) return node;
-    const integral = (item) =>
-      item.kind === 'scalar' && (INTEGERS.test(item.type) || item.decimals !== undefined);
-    if (node.kind === 'array' && node.container === undefined && integral(node.item)) {
+    if (node.kind === 'array' && node.container === undefined && isIntegral(node.item)) {
       return deltas(node.item, node.itemRequired);
     }
-    if (!integral(node)) {
+    if (!isIntegral(node)) {
       const text = 'takes an integer, a number, a date or decimals, or a list of them';
       throw misplaced('delta', text, path);
     }
@@ -245,13 +261,18 @@ const readSnapshot = (context) => {
   // The keys a field was known by in older versions, read by Schema.resolve
   // only: they never reach the wire or the fingerprint.
   const aliasesOf = (keys, path) => {
-    // Array.from reads a hole as undefined, which every() would skip.
-    const list = Array.isArray(keys) ? Array.from(keys) : null;
-    const valid =
-      list !== null &&
-      list.every((key) => typeof key === 'string' && key !== '' && key !== '__proto__') &&
-      new Set(list).size === list.length;
-    if (!valid) throw broken('aliases is a list of unique keys', path);
+    const text = 'aliases is a list of unique keys';
+    if (!Array.isArray(keys)) throw broken(text, path);
+    const list = [];
+    const seen = new Set();
+    for (let i = 0; i < keys.length; i++) {
+      // A hole reads as undefined: no key.
+      const key = keys[i];
+      const valid = typeof key === 'string' && key !== '' && key !== '__proto__' && !seen.has(key);
+      if (!valid) throw broken(text, path);
+      seen.add(key);
+      list.push(key);
+    }
     return list;
   };
 
@@ -270,9 +291,9 @@ const readSnapshot = (context) => {
       const names = listOf(source.flags, false);
       if (names === null) throw error('ERR_INVALID_FLAGS', 'Expected unique names', path);
       // The names are the keys of the decoded object, in their order.
-      const integer = names.find((name) => /^\d+$/.test(name));
-      if (integer !== undefined) {
-        const text = `Integer-like flag name "${integer}": JavaScript orders it first`;
+      for (let i = 0; i < names.length; i++) {
+        if (!INTEGER_KEY.test(names[i])) continue;
+        const text = `Integer-like flag name "${names[i]}": JavaScript orders it first`;
         throw error('ERR_INTEGER_KEY', text, path);
       }
       return flags(names);
@@ -320,23 +341,27 @@ const readSnapshot = (context) => {
       throw broken('A tuple needs a list of elements', path);
     }
     // A hole in the list is an element without a type, not one left out.
-    const items = Array.from(elements, (element, i) => {
-      const parsed = field(element, `${path}[${i}]`, depth + 1);
-      return { node: parsed.node, required: parsed.required, def: parsed.def };
-    });
+    const items = [];
+    for (let i = 0; i < elements.length; i++) {
+      const parsed = field(elements[i], `${path}[${i}]`, depth + 1);
+      items.push({ node: parsed.node, required: parsed.required, def: parsed.def });
+    }
     return { kind: 'tuple', items };
   };
 
   const struct = (source, path, depth) => {
     if (!isObject(source)) throw broken('A struct needs its fields', path);
     const fields = [];
-    for (const key of Object.keys(source)) {
+    const keys = [];
+    const names = Object.keys(source);
+    for (let i = 0; i < names.length; i++) {
+      const key = names[i];
       const raw = source[key];
       // A calculated field and the struct's own functions have no position.
       if (isFunction(raw)) continue;
       const place = at(path, key);
       if (key === '__proto__') throw error('ERR_RESERVED_KEY', 'Reserved key "__proto__"', place);
-      if (/^\d+$/.test(key)) {
+      if (INTEGER_KEY.test(key)) {
         const text = `Integer-like key "${key}": JavaScript orders it first`;
         throw error('ERR_INTEGER_KEY', text, place);
       }
@@ -351,9 +376,9 @@ const readSnapshot = (context) => {
       };
       if (parsed.aliases !== undefined) entry.aliases = parsed.aliases;
       fields.push(entry);
+      keys.push(key);
     }
     if (fields.length === 0) throw error('ERR_INVALID_DEFINITION', 'A struct needs fields', path);
-    const keys = fields.map((item) => item.key);
     return { kind: 'struct', fields, keys, sparse: false, tail: tailOf(fields) };
   };
 
@@ -370,9 +395,10 @@ const readSnapshot = (context) => {
       throw error('ERR_INVALID_UNION', 'A union needs at least one branch', path);
     }
     const values = [];
-    const branches = Array.from(source.union, (branch, i) => {
+    const branches = [];
+    for (let i = 0; i < source.union.length; i++) {
       const place = `${path}[${i}]`;
-      const node = field(branch, place, depth + 1).node;
+      const node = field(source.union[i], place, depth + 1).node;
       // The tag leads a branch's wire: a mask cannot.
       if (node.kind === 'struct' && node.sparse) {
         throw misplaced('sparse', 'takes no branch of a union', place);
@@ -388,16 +414,21 @@ const readSnapshot = (context) => {
         );
       }
       const first = values.length;
+      const own = tag.node.values;
       // One by one: a long enum is more arguments than a call takes.
-      for (const value of tag.node.values) values.push(value);
-      const fields = node.fields
-        .filter((item) => item !== tag)
-        .map((item, j) => ({ ...item, index: j }));
-      const keys = fields.map((item) => item.key);
+      for (let j = 0; j < own.length; j++) values.push(own[j]);
+      const fields = [];
+      const keys = [];
+      for (let j = 0; j < node.fields.length; j++) {
+        const item = node.fields[j];
+        if (item === tag) continue;
+        fields.push({ ...item, index: fields.length });
+        keys.push(item.key);
+      }
       const shape = { kind: 'struct', fields, keys, sparse: false, tail: tailOf(fields) };
       shape.tag = { key, position: index, keys: node.keys, values };
-      return { node: shape, first, count: tag.node.values.length, source: node };
-    });
+      branches.push({ node: shape, first, count: own.length, source: node });
+    }
     const unique = listOf(values, true);
     if (unique === null) {
       throw error('ERR_INVALID_UNION', 'The values of the discriminator must be unique', path);
@@ -410,7 +441,7 @@ const readSnapshot = (context) => {
   const entity = Object.hasOwn(entities, context.entity) ? entities[context.entity] : undefined;
   if (entity === undefined) throw broken(`The snapshot has no entity "${context.entity}"`, '');
   if (!isObject(entity)) throw broken(`The entity "${context.entity}" is not an object`, '');
-  let node;
+  let node = null;
   if (entity.fields !== undefined) node = shaped(struct(entity.fields, '', 0), '');
   else {
     const root = field(entity.type, '', 0);
@@ -418,7 +449,8 @@ const readSnapshot = (context) => {
     // A root scalar keeps its own optionality; every other root is required.
     if (node.kind === 'scalar') node = { ...node, required: root.required };
   }
-  for (const option of ['intern', 'delta', 'sparse', 'layout']) {
+  for (let i = 0; i < PLACED.length; i++) {
+    const option = PLACED[i];
     const paths = option === 'layout' ? context.layout.keys() : context[option];
     for (const path of paths) {
       if (!used.has(`${option}\u0000${path}`)) {
@@ -439,7 +471,8 @@ const placesOf = (settings) => {
   if (typeof given === 'string') {
     if (given !== 'rows') layout.set('', given);
   } else {
-    for (const path of Object.keys(given)) layout.set(path, given[path]);
+    const paths = Object.keys(given);
+    for (let i = 0; i < paths.length; i++) layout.set(paths[i], given[paths[i]]);
   }
   return {
     internAll: settings.intern === true,
@@ -450,13 +483,24 @@ const placesOf = (settings) => {
   };
 };
 
-const isPaths = (value) => Array.isArray(value) && value.every((path) => typeof path === 'string');
+const isPaths = (value) => {
+  if (!Array.isArray(value)) return false;
+  for (let i = 0; i < value.length; i++) {
+    // A hole is skipped: it names no path.
+    if (i in value && typeof value[i] !== 'string') return false;
+  }
+  return true;
+};
 
-const isLayouts = (value) =>
-  (typeof value === 'string' && LAYOUTS.test(value)) ||
-  (isObject(value) &&
-    Object.keys(value).every(
-      (path) => typeof value[path] === 'string' && LAYOUTS.test(value[path]),
-    ));
+const isLayouts = (value) => {
+  if (typeof value === 'string') return LAYOUTS.test(value);
+  if (!isObject(value)) return false;
+  const paths = Object.keys(value);
+  for (let i = 0; i < paths.length; i++) {
+    const layout = value[paths[i]];
+    if (typeof layout !== 'string' || !LAYOUTS.test(layout)) return false;
+  }
+  return true;
+};
 
 module.exports = { isSnapshot, isObject, readSnapshot, placesOf, isPaths, isLayouts };

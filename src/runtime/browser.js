@@ -29,7 +29,7 @@ const kernel = () => {
   // forgive whitespace and missing padding, so the text must encode back to
   // itself. A missing atob is the platform's problem, not the data's.
   const fromBase64 = (text) => {
-    let bytes;
+    let bytes = null;
     try {
       bytes = decode(text);
     } catch (error) {
@@ -61,6 +61,8 @@ const kernel = () => {
     return pos - start;
   };
   const readUtf16 = (bytes, start, end) => {
+    // Filled by index (bench/arrays.js, "browser twin: 1000 characters of UTF-16":
+    // 476k ops/sec against 319k with push).
     const units = new Array((end - start) >> 1);
     for (let i = 0, pos = start; pos < end; i++, pos += 2) {
       units[i] = bytes[pos] | (bytes[pos + 1] << 8);

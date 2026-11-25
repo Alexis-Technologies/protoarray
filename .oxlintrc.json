@@ -369,7 +369,8 @@
         "unicorn"
       ],
       "rules": {
-        "unicorn/consistent-function-scoping": "off"
+        "unicorn/consistent-function-scoping": "off",
+        "unicorn/no-new-array": "off"
       }
     },
     {

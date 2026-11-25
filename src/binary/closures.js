@@ -19,90 +19,154 @@ const nested = (fn, path) => (a, b) => {
   }
 };
 
+// The wire form of a non-null value, null when nothing travels (what
+// ready() gives in generate.js): a converted scalar is packed first, a
+// decimal past the safe integers refused.
+const packer = (node) => {
+  if (node.kind !== 'scalar' || node.pack === null) return null;
+  if (node.type === 'null') return () => null;
+  // A bridge (Schema.resolve) packs the reader's value into the writer's form.
+  if (node.writer !== undefined) return node.pack;
+  if (node.type === 'bigint' || node.type === 'bytes') return null;
+  const { pack } = node;
+  if (node.always !== true) return pack;
+  return (v) => {
+    const wire = pack(v);
+    if (wire === undefined) refuse(node.code, '', expectedOf(node));
+    return wire;
+  };
+};
+
+const valueOf = (node) => {
+  const pack = packer(node);
+  return pack === null ? (v) => v : (v) => (v === undefined || v === null ? null : pack(v));
+};
+
+// A string slot holds a string and a bytes slot a Uint8Array: the binary
+// wire has no form for anything else, where the text wire carries it as is.
+const writeString = (w, v) => {
+  if (typeof v !== 'string') refuse('type', '', 'string');
+  w.string(v);
+};
+
+const scalarWriter = (node) => {
+  // A bridge writes the writer's form; a value the reader drops never travels.
+  if (node.writer !== undefined && node.type !== 'null') return scalarWriter(node.writer);
+  if (node.decimals !== undefined) return (w, v) => w.svar(v);
+  switch (node.type) {
+    case 'number':
+      return (w, v) => w.f64(v);
+    case 'integer':
+      // Only a safe integer has a form: an infinity or a fraction would read
+      // back as another number (the writer's loop ends on any value).
+      return (w, v) => {
+        if (!Number.isSafeInteger(v)) refuse('type', '', 'integer');
+        w.svar(v);
+      };
+    case 'date':
+      return (w, v) => w.svar(v);
+    case 'boolean':
+      return (w, v) => w.u8(v ? 1 : 0);
+    case 'string':
+      return writeString;
+    case 'enum':
+      return byteTag(node) ? (w, v) => w.u8(v) : (w, v) => w.uvar(v);
+    case 'flags': {
+      const words = wordsOf(node);
+      return words === 1 ? (w, v) => w.uvar(v) : (w, v) => w.words(v, words);
+    }
+    case 'bytes':
+      return (w, v) => {
+        if (!isBytes(v)) refuse('type', '', 'bytes');
+        w.raw(v);
+      };
+    case 'bigint':
+      // String(), as the generated code writes it: a symbol, which encode
+      // trusts as any value, has no template literal text.
+      return (w, v) => w.string(String(v));
+    case 'json':
+      // A value JSON has no text for (a function) travels as null, as on
+      // the text wire.
+      return (w, v) => {
+        const text = JSON.stringify(v);
+        w.string(text === undefined ? 'null' : text);
+      };
+    default:
+      return () => {};
+  }
+};
+
+// The checks of the generated backend: the structure of the wire in every
+// mode, the values behind `validate`; a scalar's path is its own level's.
+const length = () => fail('structure', '', 'length');
+const truncated = (r) => {
+  if (r.pos > r.end) length();
+};
+
+// The text of a string slot, which must fit the message.
+const text = (r) => {
+  const s = r.string();
+  if (s === undefined) length();
+  return s;
+};
+
+const bit = (r, start, i) => (r.bytes[start + (i >> 3)] & (1 << (i & 7))) !== 0;
+
+// The branch a tag belongs to: tags run through the branches in order. A
+// branch the reader has no values of (Schema.resolve) has none: its tags
+// are errors.
+const branchOf = (node) => {
+  const { branches } = node;
+  const out = [];
+  for (let b = 0; b < branches.length; b++) {
+    const branch = branches[b];
+    for (let i = 0; i < branch.count; i++) out.push(branch.node === null ? undefined : b);
+  }
+  return out;
+};
+
+const branchCodecs = (node, make) => {
+  const { branches } = node;
+  const out = [];
+  for (let b = 0; b < branches.length; b++) {
+    const branch = branches[b];
+    out.push(branch.node === null ? null : make(branch.node));
+  }
+  return out;
+};
+
+// An element of a collection: its path is its index, formatted on error.
+const indexed = (fn) => (a, b, i) => {
+  try {
+    return fn(a, b);
+  } catch (error) {
+    throw nest(error, `[${i}]`);
+  }
+};
+
+// A collection's count, bounded by the bytes left, of which every item
+// takes at least one (a required item, a key) or a bit of the bitmap (a
+// nullable item), so no count allocates past the message.
+const counter = (perByte) => (r) => {
+  const count = r.uvar();
+  if (r.pos > r.end || count > (r.end - r.pos) * perByte) length();
+  return count;
+};
+
+// A dictionary's value: its path is its key, as the payload spells it.
+const keyed = (fn) => (a, b, k) => {
+  try {
+    return fn(a, b);
+  } catch (error) {
+    throw nest(error, member('', k));
+  }
+};
+
+// The readers and writers of every kind of node call one another and share
+// the build's `validate` and `context`: one builder, whatever its length.
+// oxlint-disable-next-line max-lines-per-function
 const build = (plan, context) => {
   const { validate } = context;
-
-  // The wire form of a non-null value, null when nothing travels (what
-  // ready() gives in generate.js): a converted scalar is packed first, a
-  // decimal past the safe integers refused.
-  const packer = (node) => {
-    if (node.kind !== 'scalar' || node.pack === null) return null;
-    if (node.type === 'null') return () => null;
-    // A bridge (Schema.resolve) packs the reader's value into the writer's form.
-    if (node.writer !== undefined) return node.pack;
-    if (node.type === 'bigint' || node.type === 'bytes') return null;
-    const { pack } = node;
-    if (node.always !== true) return pack;
-    return (v) => {
-      const wire = pack(v);
-      if (wire === undefined) refuse(node.code, '', expectedOf(node));
-      return wire;
-    };
-  };
-
-  const valueOf = (node) => {
-    const pack = packer(node);
-    return pack === null ? (v) => v : (v) => (v == null ? null : pack(v));
-  };
-
-  // A string slot holds a string and a bytes slot a Uint8Array: the binary
-  // wire has no form for anything else, where the text wire carries it as is.
-  const writeString = (w, v) => {
-    if (typeof v !== 'string') refuse('type', '', 'string');
-    w.string(v);
-  };
-
-  const scalarWriter = (node) => {
-    // A bridge writes the writer's form; a value the reader drops never travels.
-    if (node.writer !== undefined && node.type !== 'null') return scalarWriter(node.writer);
-    if (node.decimals !== undefined) return (w, v) => w.svar(v);
-    switch (node.type) {
-      case 'number':
-        return (w, v) => w.f64(v);
-      case 'integer':
-        // Only a safe integer has a form: an infinity or a fraction would read
-        // back as another number (the writer's loop ends on any value).
-        return (w, v) => {
-          if (!Number.isSafeInteger(v)) refuse('type', '', 'integer');
-          w.svar(v);
-        };
-      case 'date':
-        return (w, v) => w.svar(v);
-      case 'boolean':
-        return (w, v) => w.u8(v ? 1 : 0);
-      case 'string':
-        return writeString;
-      case 'enum':
-        return byteTag(node) ? (w, v) => w.u8(v) : (w, v) => w.uvar(v);
-      case 'flags': {
-        const words = wordsOf(node);
-        return words === 1 ? (w, v) => w.uvar(v) : (w, v) => w.words(v, words);
-      }
-      case 'bytes':
-        return (w, v) => {
-          if (!isBytes(v)) refuse('type', '', 'bytes');
-          w.raw(v);
-        };
-      case 'bigint':
-        return (w, v) => w.string(String(v));
-      case 'json':
-        // A value JSON has no text for (a function) travels as null, as on
-        // the text wire.
-        return (w, v) => {
-          const text = JSON.stringify(v);
-          w.string(text === undefined ? 'null' : text);
-        };
-      default:
-        return () => {};
-    }
-  };
-
-  // The checks of the generated backend: the structure of the wire in every
-  // mode, the values behind `validate`; a scalar's path is its own level's.
-  const length = () => fail('structure', '', 'length');
-  const truncated = (r) => {
-    if (r.pos > r.end) length();
-  };
 
   // A read of a converted type: the raw value, then its own `checkedUnpack`
   // (types.js) under validation, its `unpack` without, as on the text wire.
@@ -188,11 +252,45 @@ const build = (plan, context) => {
     };
   };
 
-  // The text of a string slot, which must fit the message.
-  const text = (r) => {
-    const s = r.string();
-    if (s === undefined) length();
-    return s;
+  // A read of an enum's index, one of the enum's under validation.
+  const enumReader = (node) => {
+    const { values } = node;
+    const size = values.length;
+    const wide = !byteTag(node);
+    if (!validate) {
+      return (r) => {
+        const t = wide ? r.uvar() : r.u8();
+        truncated(r);
+        return values[t];
+      };
+    }
+    return (r) => {
+      const t = wide ? r.uvar() : r.u8();
+      truncated(r);
+      if (!(t < size)) fail('enum', '', node.expected);
+      return values[t];
+    };
+  };
+
+  // A read of a bigint's decimal text, checked as the text wire checks it
+  // under validation.
+  const bigintReader = (node) => {
+    if (!validate) {
+      return (r) => {
+        const s = text(r);
+        try {
+          return BigInt(s);
+        } catch {
+          return fail('type', '', 'bigint');
+        }
+      };
+    }
+    const { checkedUnpack } = node;
+    return (r) => {
+      const v = checkedUnpack(text(r));
+      if (v === undefined) fail('type', '', 'bigint');
+      return v;
+    };
   };
 
   const scalarReader = (node) => {
@@ -232,24 +330,8 @@ const build = (plan, context) => {
         };
       case 'string':
         return text;
-      case 'enum': {
-        const { values } = node;
-        const size = values.length;
-        const wide = !byteTag(node);
-        if (!validate) {
-          return (r) => {
-            const t = wide ? r.uvar() : r.u8();
-            truncated(r);
-            return values[t];
-          };
-        }
-        return (r) => {
-          const t = wide ? r.uvar() : r.u8();
-          truncated(r);
-          if (!(t < size)) fail('enum', '', node.expected);
-          return values[t];
-        };
-      }
+      case 'enum':
+        return enumReader(node);
       case 'flags': {
         const words = wordsOf(node);
         const raw = words === 1 ? (r) => r.uvar() : (r) => r.words(words);
@@ -261,24 +343,8 @@ const build = (plan, context) => {
           if (v === undefined) length();
           return v;
         };
-      case 'bigint': {
-        if (!validate) {
-          return (r) => {
-            const s = text(r);
-            try {
-              return BigInt(s);
-            } catch {
-              return fail('type', '', 'bigint');
-            }
-          };
-        }
-        const { checkedUnpack } = node;
-        return (r) => {
-          const v = checkedUnpack(text(r));
-          if (v === undefined) fail('type', '', 'bigint');
-          return v;
-        };
-      }
+      case 'bigint':
+        return bigintReader(node);
       case 'json':
         return (r) => {
           const s = text(r);
@@ -328,7 +394,7 @@ const build = (plan, context) => {
     const write = writerOf(node);
     return nested((w, v) => {
       const x = value(v);
-      if (x == null) return false;
+      if (x === undefined || x === null) return false;
       write(w, x);
       return true;
     }, path);
@@ -338,20 +404,27 @@ const build = (plan, context) => {
   // the present fields. A union's branch is a struct without its
   // discriminator; its tag is written by the union.
   const structWriter = (node) => {
-    const keys = node.fields.map((field) => field.key);
-    const size = keys.length;
-    const header = node.fields.filter((field) => inHeader(wireOf(field.node)));
-    const bytes = (size + header.length + 7) >> 3;
-    const flagBit = node.fields.map((field) =>
-      inHeader(wireOf(field.node)) ? size + header.indexOf(field) : -1,
-    );
+    const { fields } = node;
+    const size = fields.length;
+    const keys = [];
+    const flagBit = [];
     // A boolean field has no writer: its value goes into the header. A field
     // only the writer has, or one the reader drops (Schema.resolve), and a
     // null field never travel.
-    const writers = node.fields.map((field) => {
-      if (field.key === null || field.node.type === 'null') return undefined;
-      return inHeader(field.node) ? null : slotWriter(field.node, step(field.key));
-    });
+    const writers = [];
+    let flags = 0;
+    for (let i = 0; i < size; i++) {
+      const field = fields[i];
+      keys.push(field.key);
+      if (inHeader(wireOf(field.node))) {
+        flagBit.push(size + flags);
+        flags++;
+      } else flagBit.push(-1);
+      if (field.key === null || field.node.type === 'null') writers.push(undefined);
+      else if (inHeader(field.node)) writers.push(null);
+      else writers.push(slotWriter(field.node, step(field.key)));
+    }
+    const bytes = (size + flags + 7) >> 3;
     const branch = node.tag !== undefined;
     return (w, object) => {
       if (!branch && (typeof object !== 'object' || Array.isArray(object))) refuse('object', '');
@@ -361,15 +434,13 @@ const build = (plan, context) => {
         if (write === undefined) continue;
         if (write === null) {
           const v = object[keys[i]];
-          if (v == null) continue;
+          if (v === undefined || v === null) continue;
           w.mark(start, i);
           if (v) w.mark(start, flagBit[i]);
         } else if (write(w, object[keys[i]])) w.mark(start, i);
       }
     };
   };
-
-  const bit = (r, start, i) => (r.bytes[start + (i >> 3)] & (1 << (i & 7))) !== 0;
 
   // One slot's read: the value, the default or, for a required one under
   // validation, an error with its key or index.
@@ -382,27 +453,39 @@ const build = (plan, context) => {
   // Objects start as a copy of a literal-shaped template, so every decoded
   // record has one hidden class.
   const structReader = (node) => {
+    const { fields, extras } = node;
+    const size = fields.length;
     // A field only the writer has (Schema.resolve) has no key: it is read,
     // under the writer's key on an error, and dropped.
-    const keys = node.fields.map((field) => field.key);
-    const size = keys.length;
-    const header = node.fields.filter((field) => inHeader(wireOf(field.node)));
-    const bytes = (size + header.length + 7) >> 3;
-    // A boolean the reader drops has its bit in the header and reads as null.
-    const flagBit = node.fields.map((field) =>
-      inHeader(wireOf(field.node)) && !droppedBit(field.node) ? size + header.indexOf(field) : -1,
-    );
-    const readers = node.fields.map((field) => {
-      if (droppedBit(field.node)) return () => null;
+    const keys = [];
+    const flagBit = [];
+    const readers = [];
+    let flags = 0;
+    for (let i = 0; i < size; i++) {
+      const field = fields[i];
+      const dropped = droppedBit(field.node);
+      keys.push(field.key);
+      // A boolean the reader drops has its bit in the header and reads as null.
+      if (inHeader(wireOf(field.node))) {
+        flagBit.push(dropped ? -1 : size + flags);
+        flags++;
+      } else flagBit.push(-1);
+      if (dropped) {
+        readers.push(() => null);
+        continue;
+      }
       const path = step(field.key === null ? field.wire : field.key);
-      return slotReader(field.node, field.required, field.def, path);
-    });
+      readers.push(slotReader(field.node, field.required, field.def, path));
+    }
+    const bytes = (size + flags + 7) >> 3;
     const { tag } = node;
     // A resolved record's template has the reader's keys in its order, with
     // the reader's fields the writer does not have at their defaults.
     const order = node.order === undefined ? keys : node.order;
     const template = literal(tag === undefined ? order : tag.keys, 'null');
-    if (node.extras !== undefined) for (const extra of node.extras) template[extra.key] = extra.def;
+    if (extras !== undefined) {
+      for (let i = 0; i < extras.length; i++) template[extras[i].key] = extras[i].def;
+    }
     return (r, t) => {
       const start = r.pos;
       if (start + bytes > r.end) length();
@@ -418,20 +501,6 @@ const build = (plan, context) => {
       return object;
     };
   };
-
-  // The branch a tag belongs to: tags run through the branches in order. A
-  // branch the reader has no values of (Schema.resolve) has none: its tags
-  // are errors.
-  const branchOf = (node) => {
-    const out = [];
-    node.branches.forEach((branch, b) => {
-      for (let i = 0; i < branch.count; i++) out.push(branch.node === null ? undefined : b);
-    });
-    return out;
-  };
-
-  const branchCodecs = (node, make) =>
-    node.branches.map((branch) => (branch.node === null ? null : make(branch.node)));
 
   const unionWriter = (node) => {
     const { key, tag } = node;
@@ -464,15 +533,6 @@ const build = (plan, context) => {
     };
   };
 
-  // An element of a collection: its path is its index, formatted on error.
-  const indexed = (fn) => (a, b, i) => {
-    try {
-      return fn(a, b);
-    } catch (error) {
-      throw nest(error, `[${i}]`);
-    }
-  };
-
   // The count, a bitmap when an item may be null, the items. A Set travels as
   // its elements. A null item of a list of required items has no form.
   const arrayWriter = (node) => {
@@ -494,7 +554,7 @@ const build = (plan, context) => {
       if (!nullable) {
         for (let i = 0; i < count; i++) {
           const v = value(list[i]);
-          if (v == null) refuse('type', `[${i}]`, expected);
+          if (v === undefined || v === null) refuse('type', `[${i}]`, expected);
           write(w, v, i);
         }
         return;
@@ -502,20 +562,11 @@ const build = (plan, context) => {
       const start = w.bitmap(count);
       for (let i = 0; i < count; i++) {
         const v = value(list[i]);
-        if (v == null) continue;
+        if (v === undefined || v === null) continue;
         w.mark(start, i);
         write(w, v, i);
       }
     };
-  };
-
-  // A collection's count, bounded by the bytes left, of which every item
-  // takes at least one (a required item, a key) or a bit of the bitmap (a
-  // nullable item), so no count allocates past the message.
-  const counter = (perByte) => (r) => {
-    const count = r.uvar();
-    if (r.pos > r.end || count > (r.end - r.pos) * perByte) length();
-    return count;
   };
 
   const arrayReader = (node) => {
@@ -530,6 +581,9 @@ const build = (plan, context) => {
     const expected = expectedOf(item);
     return (r) => {
       const n = count(r);
+      // Filled by index to the count read (bench/arrays.js, "binary closures:
+      // 64 integers :: decode": 5.63M ops/sec against 4.80M with push).
+      // oxlint-disable-next-line unicorn/no-new-array
       const out = new Array(n);
       if (nullable) {
         const start = r.pos;
@@ -556,9 +610,9 @@ const build = (plan, context) => {
     return (w, v) => {
       const x = value(v);
       if (required) {
-        if (x == null) refuse('type', '', expected);
+        if (x === undefined || x === null) refuse('type', '', expected);
         write(w, x);
-      } else if (x == null) w.u8(0);
+      } else if (x === undefined || x === null) w.u8(0);
       else {
         w.u8(1);
         write(w, x);
@@ -629,15 +683,6 @@ const build = (plan, context) => {
     };
   };
 
-  // A dictionary's value: its path is its key, as the payload spells it.
-  const keyed = (fn) => (a, b, k) => {
-    try {
-      return fn(a, b);
-    } catch (error) {
-      throw nest(error, member('', k));
-    }
-  };
-
   const dictWriter = (node) => {
     const value = keyed(valueWriter(node.value, wireOf(node).valueRequired));
     return (w, object) => {
@@ -668,8 +713,10 @@ const build = (plan, context) => {
   };
 
   const tupleWriter = (node) => {
-    const size = node.items.length;
-    const writers = node.items.map((item, i) => slotWriter(item.node, `[${i}]`));
+    const { items } = node;
+    const size = items.length;
+    const writers = [];
+    for (let i = 0; i < size; i++) writers.push(slotWriter(items[i].node, `[${i}]`));
     return (w, list) => {
       if (!Array.isArray(list)) refuse('array', '');
       const start = w.bitmap(size);
@@ -681,17 +728,27 @@ const build = (plan, context) => {
   // are read and dropped; the reader's elements the writer does not have
   // follow at their defaults.
   const tupleReader = (node) => {
-    const size = node.items.length;
+    const { items } = node;
+    const size = items.length;
     const bytes = (size + 7) >> 3;
-    const readers = node.items.map((item, i) =>
-      slotReader(item.node, item.required, item.def, `[${i}]`),
-    );
-    const read = node.items.filter((item) => item.skip !== true).length;
-    const extras = node.extras === undefined ? [] : node.extras.map((extra) => extra.def);
+    const readers = [];
+    let read = 0;
+    for (let i = 0; i < size; i++) {
+      const item = items[i];
+      readers.push(slotReader(item.node, item.required, item.def, `[${i}]`));
+      if (item.skip !== true) read++;
+    }
+    const extras = [];
+    if (node.extras !== undefined) {
+      for (let i = 0; i < node.extras.length; i++) extras.push(node.extras[i].def);
+    }
     return (r) => {
       const start = r.pos;
       r.pos = start + bytes;
       truncated(r);
+      // Filled by index to its known length (bench/arrays.js, "binary closures:
+      // 64 tuples :: decode": 373k ops/sec against 334k with push).
+      // oxlint-disable-next-line unicorn/no-new-array
       const out = new Array(read + extras.length);
       for (let i = 0; i < read; i++) out[i] = readers[i](r, bit(r, start, i));
       for (let i = read; i < size; i++) readers[i](r, bit(r, start, i));
@@ -710,7 +767,7 @@ const build = (plan, context) => {
     return {
       write: (w, v) => {
         const x = value(v);
-        if (x == null) w.u8(0);
+        if (x === undefined || x === null) w.u8(0);
         else {
           w.u8(1);
           write(w, x);
@@ -727,7 +784,7 @@ const build = (plan, context) => {
   const write = writerOf(plan);
   return {
     write: (w, v) => {
-      if (v == null) refuse('required', '');
+      if (v === undefined || v === null) refuse('required', '');
       write(w, v);
     },
     read: readerOf(plan),

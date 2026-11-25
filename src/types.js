@@ -4,6 +4,7 @@
 
 // The table is a closed function of the base64 twin, run once: nothing in it
 // reaches outside, so standalone.js can embed its source.
+// oxlint-disable-next-line max-lines-per-function
 const kernel = (base64) => {
   const { toBase64, fromBase64 } = base64;
 
@@ -44,7 +45,9 @@ const kernel = (base64) => {
 
   // The epoch milliseconds of a valid date or a finite timestamp, or undefined.
   const timestamp = (v) => {
-    const at = typeof v === 'number' ? v : isDate(v) ? time(v) : NaN;
+    let at = NaN;
+    if (typeof v === 'number') at = v;
+    else if (isDate(v)) at = time(v);
     return Number.isFinite(at) ? at : undefined;
   };
 
@@ -101,8 +104,14 @@ const kernel = (base64) => {
   // JSON.parse); an object parsed from JSON is handed over in dictionary mode
   // from 128 keys on, and one filled by keyed assignment from about 18, and a
   // copy of a dictionary-mode object costs a transition per key every time
-  // (17 µs for 128 keys against 0.2 µs).
-  const literal = (keys, value) => Object.fromEntries(keys.map((key) => [key, value]));
+  // (17 µs for 128 keys against 0.2 µs). `pnpm bench:sweep` measures the
+  // cost per field of the copy, and `wide object (128 fields)` of `pnpm bench`
+  // the step past 128 keys.
+  const literal = (keys, value) => {
+    const entries = [];
+    for (let i = 0; i < keys.length; i++) entries.push([keys[i], value]);
+    return Object.fromEntries(entries);
+  };
 
   // The path of a dictionary's value under `path`, on an error: its key comes
   // from the payload, so it is written as itself only when it is a plain name,
@@ -112,7 +121,8 @@ const kernel = (base64) => {
   const member = (path, key) => {
     const cut = key.length > 64 ? `${key.slice(0, 64)}…` : key;
     const segment = NAME.test(key) ? key : `[${JSON.stringify(cut)}]`;
-    return path === '' ? segment : segment[0] === '[' ? path + segment : `${path}.${segment}`;
+    if (path === '') return segment;
+    return segment[0] === '[' ? path + segment : `${path}.${segment}`;
   };
 
   // Every node knows the expression that makes it again, `T` being this table:
@@ -168,7 +178,7 @@ const kernel = (base64) => {
       scalar('bigint', {
         // A safe integer reads as the same BigInt; a value of another type
         // travels as it is.
-        pack: (v) => (typeof v === 'bigint' || Number.isSafeInteger(v) ? String(v) : v),
+        pack: (v) => (typeof v === 'bigint' || Number.isSafeInteger(v) ? `${v}` : v),
         unpack: (v) => {
           try {
             return BigInt(v);
@@ -179,7 +189,9 @@ const kernel = (base64) => {
         checkedUnpack: (v) => (typeof v === 'string' && DIGITS.test(v) ? BigInt(v) : undefined),
       }),
   });
-  for (const name of Object.keys(SCALARS)) {
+  const scalarNames = Object.keys(SCALARS);
+  for (let i = 0; i < scalarNames.length; i++) {
+    const name = scalarNames[i];
     const make = SCALARS[name];
     SCALARS[name] = () => made(make(), `T.SCALARS[${JSON.stringify(name)}]()`);
   }
@@ -248,6 +260,12 @@ const kernel = (base64) => {
 
   const isWord = (v) => typeof v === 'number' && (v | 0) === v && v >= 0;
 
+  const isWords = (v) => {
+    if (!Array.isArray(v) || v.length === 0) return false;
+    for (let i = 0; i < v.length; i++) if (!isWord(v[i])) return false;
+    return true;
+  };
+
   // Up to 31 names travel as one integer. More take an array of 31-bit words,
   // written as one integer while only the first word has bits set, so a
   // decoder reads either form and ignores the bits it has no name for.
@@ -258,6 +276,8 @@ const kernel = (base64) => {
     const unpack = (v) => {
       const single = typeof v === 'number';
       if (!single && !Array.isArray(v)) return v;
+      // A copy of the template, measured by `wide flags (70 names)` of
+      // `pnpm bench` (see literal).
       const object = { ...template };
       const words = single ? 1 : Math.min(v.length, Math.ceil(size / WORD));
       for (let w = 0; w < words; w++) {
@@ -287,8 +307,7 @@ const kernel = (base64) => {
         return words.length === 1 ? mask : words;
       },
       unpack,
-      checkedUnpack: (v) =>
-        isWord(v) || (Array.isArray(v) && v.length > 0 && v.every(isWord)) ? unpack(v) : undefined,
+      checkedUnpack: (v) => (isWord(v) || isWords(v) ? unpack(v) : undefined),
     });
     return made(node, `T.flags(${JSON.stringify(names)})`);
   };
@@ -339,15 +358,18 @@ const kernel = (base64) => {
     const checkedItem = item.checkedUnpack === undefined ? (v) => v : item.checkedUnpack;
     const checkedPack = (v) => {
       if (!Array.isArray(v)) return undefined;
+      // Filled by index (bench/arrays.js, "delta: a list of 1000 integers ::
+      // encode": 395k ops/sec against 327k with push).
       const out = new Array(v.length);
       let base = 0;
       for (let i = 0; i < v.length; i++) {
+        const value = v[i];
         out[i] = null;
-        if (v[i] == null) {
+        if (value === undefined || value === null) {
           if (required) return undefined;
           continue;
         }
-        const wire = toWire(v[i]);
+        const wire = toWire(value);
         const difference = wire === undefined ? NaN : wire - base;
         if (!Number.isSafeInteger(difference)) return undefined;
         out[i] = difference;
@@ -363,6 +385,8 @@ const kernel = (base64) => {
       checkedPack,
       unpack: (v) => {
         if (!Array.isArray(v)) return v;
+        // Filled by index (bench/arrays.js, "delta: a list of 1000 integers,
+        // unvalidated :: decode": 729k ops/sec against 368k with push).
         const out = new Array(v.length);
         let base = 0;
         for (let i = 0; i < v.length; i++) {
@@ -374,12 +398,14 @@ const kernel = (base64) => {
       },
       checkedUnpack: (v) => {
         if (!Array.isArray(v)) return undefined;
+        // Filled by index (bench/arrays.js, "delta: a list of 1000 integers ::
+        // decode": 602k ops/sec against 446k with push).
         const out = new Array(v.length);
         let base = 0;
         for (let i = 0; i < v.length; i++) {
           const d = v[i];
           out[i] = null;
-          if (d == null) {
+          if (d === undefined || d === null) {
             if (required) return undefined;
             continue;
           }
@@ -461,7 +487,8 @@ const kernel = (base64) => {
       const { values, check } = writer;
       const set = new Set(reader.values);
       const known = reader.type === 'string' ? () => true : (v) => set.has(v);
-      const mapped = values.map((value) => (known(value) ? value : fallback));
+      const mapped = [];
+      for (let i = 0; i < values.length; i++) mapped.push(known(values[i]) ? values[i] : fallback);
       const node = scalar(reader.type, {
         pack: writer.pack,
         unpack: (v) => {
@@ -495,7 +522,8 @@ const kernel = (base64) => {
       const { names } = reader;
       const template = literal(names, false);
       const own = new Set(writer.names);
-      const shared = names.filter((name) => own.has(name));
+      const shared = [];
+      for (let i = 0; i < names.length; i++) if (own.has(names[i])) shared.push(names[i]);
       const project = (object) => {
         const out = { ...template };
         for (let i = 0; i < shared.length; i++) out[shared[i]] = object[shared[i]];

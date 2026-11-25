@@ -27,11 +27,7 @@ const wireOf = (node) => (node.writer === undefined ? node : node.writer);
 const droppedBit = (node) => node.writer !== undefined && inHeader(node.writer);
 
 // A node without the slot it was placed with: the plan of a codec of its own.
-const detached = (node) => {
-  const copy = { ...node };
-  delete copy.slot;
-  return copy;
-};
+const detached = (node) => ({ ...node, slot: undefined });
 
 // What the binary wire has no form for, named by its path as the errors
 // spell it, and the nodes a resolved plan compiles for its inner recursions
@@ -62,11 +58,16 @@ const inspect = (plan, name) => {
       inner.set(node.slot, detached(node));
     }
     if (node.kind === 'struct') {
-      for (const field of node.fields) walk(field.node, join(path, step(field.key)));
+      const { fields } = node;
+      for (let i = 0; i < fields.length; i++) {
+        walk(fields[i].node, join(path, step(fields[i].key)));
+      }
     } else if (node.kind === 'union') {
-      node.branches.forEach((branch, i) => walk(branch.node, `${path}[${i}]`));
+      const { branches } = node;
+      for (let i = 0; i < branches.length; i++) walk(branches[i].node, `${path}[${i}]`);
     } else if (node.kind === 'tuple') {
-      node.items.forEach((item, i) => walk(item.node, `${path}[${i}]`));
+      const { items } = node;
+      for (let i = 0; i < items.length; i++) walk(items[i].node, `${path}[${i}]`);
     } else if (node.kind === 'array') walk(node.item, `${path}[]`);
     else walk(node.value, `${path}{}`);
   };
@@ -93,7 +94,9 @@ const readsNumbers = (schema) => {
     }
     if (node.kind === 'scalar') return node.type === 'number' && node.decimals === undefined;
     if (node.kind === 'map' && node.key.type === 'number') return true;
-    return children(node).some(walk);
+    const nodes = children(node);
+    for (let i = 0; i < nodes.length; i++) if (walk(nodes[i])) return true;
+    return false;
   };
   return walk(schema[PLAN]);
 };

@@ -20,6 +20,7 @@
 // The module is a closed function of the runtime twin, run once: nothing in
 // it reaches outside, so a standalone module can embed its source.
 
+// oxlint-disable-next-line max-lines-per-function
 const kernel = (runtime) => {
   const { readUtf8, writeUtf16, readUtf16 } = runtime;
 
@@ -51,7 +52,9 @@ const kernel = (runtime) => {
         codes.push(b);
         continue;
       }
-      const more = b < 0xe0 ? 1 : b < 0xf0 ? 2 : 3;
+      let more = 3;
+      if (b < 0xe0) more = 1;
+      else if (b < 0xf0) more = 2;
       if (i + more > end) {
         codes.push(0xfffd);
         break;
@@ -276,7 +279,9 @@ const kernel = (runtime) => {
   // through one, so a message of up to COPIED bytes (sixteen doubles at
   // most) is not given a view of its own: it is copied into a buffer of the
   // reader's, whose view is made once, and read there at the same positions.
-  // A longer message gets a view of its own, made for it.
+  // A longer message gets a view of its own, made for it. Measured by the
+  // `fromBinary` rows of `pnpm bench` (bench/bench.js) and the spike kept in
+  // bench/results/binary.json.
   const COPIED = 128;
 
   // Reset on each message; a view is made only for a codec that reads
@@ -320,6 +325,9 @@ const kernel = (runtime) => {
       return this.bytes[this.pos++];
     }
 
+    // One getFloat64 and nothing else: a branch here stops V8 inlining it into
+    // generated code, which cost a record of 32 numbers a third of its decode
+    // (the `fromBinary` rows of `pnpm bench`).
     f64() {
       const v = this.view.getFloat64(this.pos, true);
       this.pos += 8;
@@ -372,6 +380,8 @@ const kernel = (runtime) => {
       return s === 1 ? -m - 1 : m;
     }
 
+    // Filled by index: with push, "wide flags (70 names): fromBinary (codegen)" of
+    // `pnpm bench` ran 3.2% slower (the median of eight pairs, 2026-11-25).
     words(count) {
       const out = new Array(count);
       for (let i = 0; i < count; i++) out[i] = this.uvar();

@@ -10,31 +10,54 @@ const at = (path) => (typeof path === 'number' ? `[${path}]` : path);
 // A dictionary's key is the payload's: formatted as member writes it.
 const keyAt = (key) => member('', key);
 
+// A scalar slot as a function of a non-null value, or null when the value
+// travels as it is. A list of differences (`always`) checks its values
+// whatever `validate` says, since only integers have exact differences; it
+// knows its own path (a key or an index, formatted only on error).
+const scalarEncoder = (node, path) => {
+  const { pack, checkedPack, code, expected } = node;
+  if (node.always !== true) return pack;
+  return (value) => {
+    const wire = checkedPack(value);
+    if (wire === undefined) refuse(code, at(path), expected);
+    return wire;
+  };
+};
+
+// The branch a tag belongs to: tags run through the branches in order.
+const branchOf = (node) => {
+  const out = [];
+  const { branches } = node;
+  for (let b = 0; b < branches.length; b++) {
+    for (let i = 0; i < branches[b].count; i++) out.push(b);
+  }
+  return out;
+};
+
+// The codecs of a union's branches, null for a branch the reader has no
+// values of (Schema.resolve).
+const branchCodecs = (node, codecOf) => {
+  const out = [];
+  const { branches } = node;
+  for (let b = 0; b < branches.length; b++) {
+    out.push(branches[b].node === null ? null : codecOf(branches[b].node));
+  }
+  return out;
+};
+
+// One build: every codec it makes reads its options and the codecs made before.
+// oxlint-disable-next-line max-lines-per-function
 const build = (plan, options) => {
   // Whether the wire is checked on decode. The values given to encode are
   // trusted: checking them is metaschema's (`check`, `parse`).
   const { validate } = options;
-
-  // A scalar slot as a function of a non-null value, or null when the value
-  // travels as it is. A list of differences (`always`) checks its values
-  // whatever `validate` says, since only integers have exact differences; it
-  // knows its own path (a key or an index, formatted only on error).
-  const scalarEncoder = (node, path) => {
-    const { pack, checkedPack, code, expected } = node;
-    if (node.always !== true) return pack;
-    return (value) => {
-      const wire = checkedPack(value);
-      if (wire === undefined) refuse(code, at(path), expected);
-      return wire;
-    };
-  };
 
   // One element of a map or a dictionary: null, its own wire form or a throw
   // with its path (an index or a key, formatted on error).
   const elementEncoder = (node, format = at) => {
     const encode = node.kind === 'scalar' ? scalarEncoder(node, '') : encoder(node);
     return (value, path) => {
-      if (value == null) return null;
+      if (value === undefined || value === null) return null;
       if (encode === null) return value;
       try {
         return encode(value);
@@ -64,10 +87,13 @@ const build = (plan, options) => {
       if (!Array.isArray(list)) refuse('array', '');
       if (encode === null) return list;
       const count = list.length;
+      // Filled by index (bench/arrays.js, "closures: 64 dates :: encode": 3.99M
+      // ops/sec against 3.33M with push; "64 records": 465k against 386k).
+      // oxlint-disable-next-line unicorn/no-new-array
       const out = new Array(count);
       for (let i = 0; i < count; i++) {
         const value = list[i];
-        if (value == null) out[i] = null;
+        if (value === undefined || value === null) out[i] = null;
         else {
           try {
             out[i] = encode(value);
@@ -81,26 +107,34 @@ const build = (plan, options) => {
   };
 
   // A scalar element knows its own path; any other one is nested on error.
+  const tupleElement = (item, i) => {
+    if (item.node.kind === 'scalar') return scalarEncoder(item.node, i);
+    const encode = encoder(item.node);
+    return (value) => {
+      try {
+        return encode(value);
+      } catch (error) {
+        throw nest(error, `[${i}]`);
+      }
+    };
+  };
+
   const tupleEncoder = (node) => {
-    const size = node.items.length;
-    const encoders = node.items.map((item, i) => {
-      if (item.node.kind === 'scalar') return scalarEncoder(item.node, i);
-      const encode = encoder(item.node);
-      return (value) => {
-        try {
-          return encode(value);
-        } catch (error) {
-          throw nest(error, `[${i}]`);
-        }
-      };
-    });
+    const { items } = node;
+    const size = items.length;
+    const encoders = [];
+    for (let i = 0; i < size; i++) encoders.push(tupleElement(items[i], i));
     return (list) => {
       if (!Array.isArray(list)) refuse('array', '');
+      // Filled by index (bench/arrays.js, "closures: 64 tuples :: encode": 2.89M
+      // ops/sec against 1.26M with push).
+      // oxlint-disable-next-line unicorn/no-new-array
       const out = new Array(size);
       for (let i = 0; i < size; i++) {
         const value = list[i];
         const encode = encoders[i];
-        out[i] = value == null ? null : encode === null ? value : encode(value);
+        if (value === undefined || value === null) out[i] = null;
+        else out[i] = encode === null ? value : encode(value);
       }
       return out;
     };
@@ -149,19 +183,25 @@ const build = (plan, options) => {
     const width = size + lead;
     const end = tail + lead;
     // Identity fields have no encoder: their value is their wire form.
-    const encoders = node.fields.map((field) =>
-      field.node.kind === 'scalar' ? scalarEncoder(field.node, '') : encoder(field.node),
-    );
+    const encoders = [];
+    for (let i = 0; i < size; i++) {
+      const field = node.fields[i];
+      const scalar = field.node.kind === 'scalar';
+      encoders.push(scalar ? scalarEncoder(field.node, '') : encoder(field.node));
+    }
     if (!sparse) {
       return (object, t) => {
         if (typeof object !== 'object' || Array.isArray(object)) refuse('object', '');
+        // Filled by index, then cut (bench/arrays.js, "closures: a record of 4 fields ::
+        // encode": 26.5M ops/sec against 22.6M with push; 128 fields: 1.21M against 1.09M).
+        // oxlint-disable-next-line unicorn/no-new-array
         const out = new Array(width);
         if (lead === 1) out[0] = t;
         for (let i = 0; i < size; i++) {
           const key = keys[i];
           const value = key === null ? null : object[key];
           let wire = null;
-          if (value != null) {
+          if (value !== undefined && value !== null) {
             const encode = encoders[i];
             if (encode === null) wire = value;
             else {
@@ -202,7 +242,7 @@ const build = (plan, options) => {
         }
         const key = keys[i];
         const value = key === null ? null : object[key];
-        if (value == null) continue;
+        if (value === undefined || value === null) continue;
         const encode = encoders[i];
         let wire = value;
         if (encode !== null) {
@@ -223,15 +263,6 @@ const build = (plan, options) => {
     };
   };
 
-  // The branch a tag belongs to: tags run through the branches in order.
-  const branchOf = (node) => {
-    const out = [];
-    node.branches.forEach((branch, b) => {
-      for (let i = 0; i < branch.count; i++) out.push(b);
-    });
-    return out;
-  };
-
   // A union picks its branch by the discriminator on encode and by the tag on
   // decode; either one outside the union is an error even without validation,
   // since there is no branch to fall back to.
@@ -240,9 +271,7 @@ const build = (plan, options) => {
   const unionEncoder = (node) => {
     const { key, tag } = node;
     const where = step(key);
-    const encoders = node.branches.map((branch) =>
-      branch.node === null ? null : structEncoder(branch.node),
-    );
+    const encoders = branchCodecs(node, structEncoder);
     const branches = branchOf(node);
     return (object) => {
       if (typeof object !== 'object' || Array.isArray(object)) refuse('object', '');
@@ -256,9 +285,7 @@ const build = (plan, options) => {
   const unionDecoder = (node) => {
     const { key, tag } = node;
     const where = step(key);
-    const decoders = node.branches.map((branch) =>
-      branch.node === null ? null : structDecoder(branch.node),
-    );
+    const decoders = branchCodecs(node, structDecoder);
     const branches = branchOf(node);
     return (array, strict) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
@@ -323,7 +350,7 @@ const build = (plan, options) => {
     const kind = kindOf(field);
     const read = readerOf(field, kind);
     return (value, path, strict) => {
-      if (value == null) {
+      if (value === undefined || value === null) {
         if (required && validate.decode) fail('required', format(path));
         return def;
       }
@@ -352,12 +379,14 @@ const build = (plan, options) => {
   const shapeOf = (node) => {
     let shape = shapes.get(node);
     if (shape === undefined) {
-      const keys = node.fields.map((field) => field.key);
-      shape = {
-        keys,
-        paths: keys.map((key) => (key === null ? null : step(key))),
-        bits: Int32Array.from(keys, (key, i) => 1 << (i % WORD)),
-      };
+      const { fields } = node;
+      shape = { keys: [], paths: [], bits: new Int32Array(fields.length) };
+      for (let i = 0; i < fields.length; i++) {
+        const { key } = fields[i];
+        shape.keys.push(key);
+        shape.paths.push(key === null ? null : step(key));
+        shape.bits[i] = 1 << (i % WORD);
+      }
       shapes.set(node, shape);
     }
     return shape;
@@ -366,25 +395,39 @@ const build = (plan, options) => {
   // Objects start as a copy of a template with every key of the schema in its
   // order and every field at its default, so each decoded record has the same
   // hidden class, as an object literal would, and a field that is missing
-  // costs no store. The loop reads each field by its kind, with one direct
+  // costs no store: `pnpm bench:sweep` measures the copy per field against
+  // keyed stores, and `wide object (128 fields)` of `pnpm bench` the template
+  // past 128 keys. The loop reads each field by its kind, with one direct
   // call for a nested value; codegen writes the same steps out per field.
   const structDecoder = (node) => {
-    const { sparse, tag } = node;
+    const { sparse, tag, fields, extras } = node;
     const { keys, paths, bits } = shapeOf(node);
     const size = keys.length;
     const lead = tag === undefined ? 0 : 1;
-    const kinds = Uint8Array.from(node.fields, kindOf);
-    const readers = node.fields.map((field, i) => readerOf(field, kinds[i]));
-    const required = node.fields.map((field) => field.required && validate.decode);
-    const codes = node.fields.map((field) => field.node.code);
-    const expecteds = node.fields.map((field) => field.node.expected);
+    const kinds = new Uint8Array(size);
+    const readers = [];
+    const required = [];
+    const codes = [];
+    const expecteds = [];
+    for (let i = 0; i < size; i++) {
+      const field = fields[i];
+      kinds[i] = kindOf(field);
+      readers.push(readerOf(field, kinds[i]));
+      required.push(field.required && validate.decode);
+      codes.push(field.node.code);
+      expecteds.push(field.node.expected);
+    }
     // A branch's template has every key of the branch, its discriminator too;
     // a resolved record's has the reader's keys in its order, with the
     // reader's fields the writer does not have at their defaults.
     const order = node.order === undefined ? keys : node.order;
     const template = literal(lead === 0 ? order : tag.keys, null);
-    for (const field of node.fields) if (field.key !== null) put(template, field.key, field.def);
-    if (node.extras !== undefined) for (const extra of node.extras) template[extra.key] = extra.def;
+    for (let i = 0; i < size; i++) {
+      if (fields[i].key !== null) put(template, fields[i].key, fields[i].def);
+    }
+    if (extras !== undefined) {
+      for (let i = 0; i < extras.length; i++) template[extras[i].key] = extras[i].def;
+    }
     return (array, strict, t) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
       const { length } = array;
@@ -397,7 +440,7 @@ const build = (plan, options) => {
       // required, a later segment may be missing.
       let boundary = 0;
       for (let i = 0; i < size; i++) {
-        let value;
+        let value = null;
         if (!sparse) value = i + lead < length ? array[i + lead] : null;
         else {
           if (i === boundary) {
@@ -411,7 +454,7 @@ const build = (plan, options) => {
         }
         const kind = kinds[i];
         if (kind === SKIPPED) continue;
-        if (value == null) {
+        if (value === undefined || value === null) {
           if (required[i]) fail('required', paths[i]);
           continue;
         }
@@ -440,13 +483,25 @@ const build = (plan, options) => {
   // An element the reader does not have (Schema.resolve) is not read; the
   // reader's elements the writer does not have follow at their defaults.
   const tupleDecoder = (node) => {
-    const slots = node.items.map((item) => slotDecoder(item.node, item.required, item.def));
-    const size = slots.length;
-    const read = node.items.filter((item) => item.skip !== true).length;
-    const extras = node.extras === undefined ? [] : node.extras.map((extra) => extra.def);
+    const { items } = node;
+    const size = items.length;
+    const slots = [];
+    let read = 0;
+    for (let i = 0; i < size; i++) {
+      const item = items[i];
+      slots.push(slotDecoder(item.node, item.required, item.def));
+      if (item.skip !== true) read++;
+    }
+    const extras = [];
+    if (node.extras !== undefined) {
+      for (let i = 0; i < node.extras.length; i++) extras.push(node.extras[i].def);
+    }
     return (array, strict) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
       if (validate.decode && array.length !== size) fail('structure', '', 'length');
+      // Filled by index (bench/arrays.js, "closures: 64 tuples :: decode": 514k
+      // ops/sec against 465k with push).
+      // oxlint-disable-next-line unicorn/no-new-array
       const out = new Array(read + extras.length);
       for (let i = 0; i < read; i++) out[i] = slots[i](array[i], i, strict);
       for (let i = 0; i < extras.length; i++) out[read + i] = extras[i];
@@ -460,7 +515,7 @@ const build = (plan, options) => {
     const nullType = required && validate.decode;
     const expected = expectedOf(node);
     return (value, path, strict) => {
-      if (value != null) return slot(value, path, strict);
+      if (value !== undefined && value !== null) return slot(value, path, strict);
       if (nullType) fail('type', format(path), expected);
       return null;
     };
@@ -481,10 +536,10 @@ const build = (plan, options) => {
     return (array, strict) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
       const count = array.length;
-      const out = identity ? array : new Array(count);
+      const out = identity ? array : [];
       for (let i = 0; i < count; i++) {
         const decoded = element(array[i], i, strict);
-        if (!identity) out[i] = decoded;
+        if (!identity) out.push(decoded);
       }
       return set ? new Set(out) : out;
     };
@@ -531,11 +586,15 @@ const build = (plan, options) => {
 
   const encode = plan.kind === 'scalar' ? scalarEncoder(plan, '') : encoder(plan);
   const decode = decoder(plan);
-  const requiredOut = plan.kind === 'scalar' && plan.required && validate.decode;
+  const scalarRoot = plan.kind === 'scalar';
+  const requiredOut = scalarRoot && plan.required && validate.decode;
   return {
-    encode: (value) => (value == null ? null : encode === null ? value : encode(value)),
+    encode: (value) => {
+      if (value === undefined || value === null) return null;
+      return encode === null ? value : encode(value);
+    },
     decode: (value, strict) => {
-      if (plan.kind !== 'scalar' || value != null) return decode(value, strict);
+      if (!scalarRoot || (value !== undefined && value !== null)) return decode(value, strict);
       if (requiredOut) fail('required', '');
       return null;
     },

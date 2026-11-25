@@ -8,6 +8,7 @@
 
 // A closed function of the errors and the type table, run once, so that
 // standalone.js can embed its source.
+// oxlint-disable-next-line max-lines-per-function
 const kernel = (errors, types) => {
   const { fail, nest, refuse, step, join } = errors;
   const { INTERN } = types;
@@ -16,7 +17,7 @@ const kernel = (errors, types) => {
   // decodes as a record of nulls, not as null.
   const padded = (item, record, size, index) => {
     let row = [];
-    if (record != null) {
+    if (record !== undefined && record !== null) {
       try {
         row = item.encode(record);
       } catch (error) {
@@ -28,6 +29,8 @@ const kernel = (errors, types) => {
   };
 
   const records = (item, count, read, strict) => {
+    // Filled by index (bench/arrays.js, "flat: 1000 records :: decode": 52.5k
+    // ops/sec against 49.6k with push).
     const out = new Array(count);
     for (let i = 0; i < count; i++) {
       try {
@@ -46,7 +49,8 @@ const kernel = (errors, types) => {
         if (!Array.isArray(list)) refuse('array', '');
         const out = [];
         for (let i = 0; i < list.length; i++) {
-          out.push(...padded(item, list[i], size, i));
+          const row = padded(item, list[i], size, i);
+          for (let j = 0; j < row.length; j++) out.push(row[j]);
         }
         return out;
       },
@@ -78,12 +82,15 @@ const kernel = (errors, types) => {
   };
 
   const sums = (column, delta, validate) => {
+    // Filled by index (bench/arrays.js, "columns: 1000 records, delta :: decode":
+    // 44.0k ops/sec against 21.3k with push here, in the rows and in records).
     const out = new Array(column.length);
     let base = 0;
     for (let i = 0; i < column.length; i++) {
       const value = column[i];
       if (typeof value !== 'number') {
-        if (validate && value != null) fail('type', join(`[${i}]`, delta.key), delta.expected);
+        const present = value !== undefined && value !== null;
+        if (validate && present) fail('type', join(`[${i}]`, delta.key), delta.expected);
         out[i] = value;
         continue;
       }
@@ -96,14 +103,18 @@ const kernel = (errors, types) => {
     return out;
   };
 
+  // A column is named by its field, for every record: `[].price`. A field
+  // of a resolved record the reader does not have keeps the writer's key.
+  const named = (field) => step(field.key === null ? field.wire : field.key);
+
   const columns = (item, record, validate) => {
-    const size = record.fields.length;
+    const { fields } = record;
+    const size = fields.length;
+    const places = [];
     const deltas = [];
-    // A column is named by its field, for every record: `[].price`. A field
-    // of a resolved record the reader does not have keeps the writer's key.
-    const named = (field) => step(field.key === null ? field.wire : field.key);
-    const places = record.fields.map((field) => join('[]', named(field)));
-    for (const field of record.fields) {
+    for (let i = 0; i < size; i++) {
+      const field = fields[i];
+      places.push(join('[]', named(field)));
       if (field.node.delta !== true) continue;
       deltas.push({ index: field.index, key: named(field), expected: field.node.expected });
     }
@@ -111,12 +122,14 @@ const kernel = (errors, types) => {
       encode: (list) => {
         if (!Array.isArray(list)) refuse('array', '');
         const out = [];
+        // Columns filled by index (bench/arrays.js, "columns: 1000 records :: encode":
+        // 51.6k ops/sec against 39.1k with push).
         for (let j = 0; j < size; j++) out.push(new Array(list.length));
         for (let i = 0; i < list.length; i++) {
           const row = padded(item, list[i], size, i);
           for (let j = 0; j < size; j++) out[j][i] = row[j];
         }
-        for (const delta of deltas) differences(out[delta.index], delta);
+        for (let d = 0; d < deltas.length; d++) differences(out[deltas[d].index], deltas[d]);
         return out;
       },
       decode: (array, strict) => {
@@ -135,11 +148,18 @@ const kernel = (errors, types) => {
           }
           cols.push(column);
         }
-        for (const delta of deltas) {
+        for (let d = 0; d < deltas.length; d++) {
+          const delta = deltas[d];
           const column = cols[delta.index];
           if (column !== null) cols[delta.index] = sums(column, delta, validate.decode);
         }
-        const read = (i) => cols.map((column) => (column === null ? null : column[i]));
+        const read = (i) => {
+          // Filled by index (bench/arrays.js, "columns: 1000 records :: decode": 48.5k
+          // ops/sec against 22.9k with push here and in records).
+          const row = new Array(size);
+          for (let j = 0; j < size; j++) row[j] = cols[j] === null ? null : cols[j][i];
+          return row;
+        };
         return records(item, count === -1 ? 0 : count, read, strict);
       },
     };
@@ -149,6 +169,11 @@ const kernel = (errors, types) => {
   // for the length of one call, and the payload carries it. A codec called
   // inside one (an embedded schema, a record of a layout) finds it set and
   // uses it.
+  const isStrings = (list) => {
+    for (let i = 0; i < list.length; i++) if (typeof list[i] !== 'string') return false;
+    return true;
+  };
+
   const withTable = (codec, validate) => ({
     encode: (value) => {
       if (INTERN.table !== null) return codec.encode(value);
@@ -168,7 +193,7 @@ const kernel = (errors, types) => {
         fail('structure', '', 'intern');
       }
       const table = wire[0];
-      if (validate && !table.every((entry) => typeof entry === 'string')) {
+      if (validate && !isStrings(table)) {
         fail('structure', '', 'intern');
       }
       INTERN.table = table;

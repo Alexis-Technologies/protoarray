@@ -5,6 +5,7 @@
 
 // The module is a closed function run once: nothing in it reaches outside, so
 // standalone.js can embed its source in a module that carries its own runtime.
+// oxlint-disable-next-line max-lines-per-function
 const kernel = () => {
   // Dictionaries: a code is looked up, never read from a prototype.
   const STRUCTURE = Object.assign(Object.create(null), {
@@ -97,13 +98,13 @@ const kernel = () => {
     }
   }
 
-  for (const [Type, name] of [
-    [SchemaDefinitionError, 'SchemaDefinitionError'],
-    [EncodeError, 'EncodeError'],
-    [DecodeError, 'DecodeError'],
-  ]) {
-    Object.defineProperty(Type.prototype, 'name', { value: name, configurable: true });
-  }
+  // Written out, since a minifier renames the classes.
+  const name = (Type, value) => {
+    Object.defineProperty(Type.prototype, 'name', { value, configurable: true });
+  };
+  name(SchemaDefinitionError, 'SchemaDefinitionError');
+  name(EncodeError, 'EncodeError');
+  name(DecodeError, 'DecodeError');
 
   const fail = (code, path, detail) => {
     throw new DecodeError(code, path, detail);
@@ -114,14 +115,11 @@ const kernel = () => {
   };
 
   // A root calls its codec with no key of its own (an alias does): '' adds none.
-  const join = (prefix, inner) =>
-    prefix === ''
-      ? inner
-      : inner === ''
-        ? prefix
-        : inner[0] === '['
-          ? prefix + inner
-          : `${prefix}.${inner}`;
+  const join = (prefix, inner) => {
+    if (prefix === '') return inner;
+    if (inner === '') return prefix;
+    return inner[0] === '[' ? prefix + inner : `${prefix}.${inner}`;
+  };
 
   // A key of a record in a path: as it is, unless it holds what a path is
   // made of (a dot, brackets, braces), begins with a quote or is empty; then as a quoted
@@ -150,9 +148,9 @@ const kernel = () => {
     if (trail === undefined || trail.length === 0) return;
     const half = LONGEST / 2;
     const parts =
-      trail.length <= LONGEST ? trail : [...trail.slice(0, half), '[…]', ...trail.slice(-half)];
+      trail.length <= LONGEST ? trail : trail.slice(0, half).concat('[…]', trail.slice(-half));
     let path = error.path;
-    for (const prefix of parts) path = join(prefix, path);
+    for (let i = 0; i < parts.length; i++) path = join(parts[i], path);
     trail.length = 0;
     error.path = path;
     error.message = textOf(error instanceof EncodeError, error.code, path, error.detail);

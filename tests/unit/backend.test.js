@@ -1,5 +1,5 @@
-const { test } = require('node:test');
-const assert = require('node:assert');
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
 
 // The probe runs once, when the first schema that may use generated code is
 // built; each test file is its own process. The stub counts what tries to
@@ -38,31 +38,33 @@ const { Schema } = protoarray;
 // test. The helpers reach the protoarray loaded above, from the module cache.
 const { define } = require('../support/schema.js');
 
-test('Backend: nothing tries to compile source text until a schema may', () => {
-  assert.strictEqual(built.loaded, 0);
-  assert.strictEqual(built.closures, 0);
-  assert.strictEqual(built.standalone, 'standalone');
-  assert.strictEqual(built.compiled, 0);
-  // The first automatic schema probes, once for the process.
-  assert.strictEqual(built.automatic, 'closures');
-  assert.strictEqual(built.probed, 1);
-  assert.strictEqual(built.again, 'closures');
-  assert.strictEqual(built.cached, 1);
-});
-
-test('Backend: without new Function the closures backend is picked', () => {
-  const schema = define({ name: 'string', age: '?number' });
-  assert.ok(schema instanceof Schema);
-  assert.strictEqual(schema.backend, 'closures');
-  assert.deepStrictEqual(schema.encode({ name: 'Alex' }), ['Alex']);
-  assert.deepStrictEqual(schema.decode(['Alex']), { name: 'Alex', age: null });
-  assert.strictEqual(schema.list.backend, 'closures');
-});
-
-test('Backend: asking for codegen where it is unavailable throws', () => {
-  assert.throws(() => define({ a: 'string' }, { codegen: true }), {
-    code: 'ERR_CODEGEN_UNAVAILABLE',
-    message: 'Code generation is not available in this runtime: pass { codegen: false }',
+describe('Backend', () => {
+  it('should try to compile no source text until a schema may', () => {
+    assert.equal(built.loaded, 0);
+    assert.equal(built.closures, 0);
+    assert.equal(built.standalone, 'standalone');
+    assert.equal(built.compiled, 0);
+    // The first automatic schema probes, once for the process.
+    assert.equal(built.automatic, 'closures');
+    assert.equal(built.probed, 1);
+    assert.equal(built.again, 'closures');
+    assert.equal(built.cached, 1);
   });
-  assert.strictEqual(define({ a: 'string' }, { codegen: false }).backend, 'closures');
+
+  it('should pick the closures backend without new Function', () => {
+    const schema = define({ name: 'string', age: '?number' });
+    assert.ok(schema instanceof Schema);
+    assert.equal(schema.backend, 'closures');
+    assert.deepEqual(schema.encode({ name: 'Alex' }), ['Alex']);
+    assert.deepEqual(schema.decode(['Alex']), { name: 'Alex', age: null });
+    assert.equal(schema.list.backend, 'closures');
+  });
+
+  it('should throw when asking for codegen where it is unavailable', () => {
+    assert.throws(() => define({ a: 'string' }, { codegen: true }), {
+      code: 'ERR_CODEGEN_UNAVAILABLE',
+      message: 'Code generation is not available in this runtime: pass { codegen: false }',
+    });
+    assert.equal(define({ a: 'string' }, { codegen: false }).backend, 'closures');
+  });
 });

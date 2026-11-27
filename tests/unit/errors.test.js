@@ -107,7 +107,10 @@ for (const [backend, options] of BACKENDS) {
             if (message !== undefined) assert.equal(error.message, message);
             assert.equal(error.cause, undefined);
             assert.equal(error.schema, '');
-            assert.deepEqual(Object.keys(error), ['code', 'path', 'schema']);
+            // Every decode error has one shape: the id and the offset are there, undefined.
+            assert.deepEqual(Object.keys(error), ['code', 'path', 'schema', 'id', 'offset']);
+            assert.equal(error.id, undefined);
+            assert.equal(error.offset, undefined);
             return true;
           },
           `${code} at ${path}`,
@@ -824,10 +827,14 @@ describe('Errors', () => {
     );
     for (const error of [definition, encoding, decoding]) {
       assert.equal(Object.hasOwn(error, 'cause'), false, error.name);
-      assert.equal(Object.hasOwn(error, 'id'), false, error.name);
     }
     assert.deepEqual(Object.keys(definition), ['code', 'schema', 'field']);
-    assert.deepEqual(Object.keys(decoding), ['code', 'path', 'schema']);
+    assert.deepEqual(Object.keys(encoding), ['code', 'path', 'schema']);
+    // A decode error always has the id and the offset, undefined until given.
+    assert.deepEqual(Object.keys(decoding), ['code', 'path', 'schema', 'id', 'offset']);
+    assert.deepEqual([decoding.id, decoding.offset], [undefined, undefined]);
+    const given = new DecodeError('Bad', { id: 'v1', offset: 3 });
+    assert.deepEqual([given.id, given.offset], ['v1', 3]);
     // A cause of undefined is a cause given, as Error's is.
     assert.equal(Object.hasOwn(new DecodeError('Bad', { cause: undefined }), 'cause'), true);
   });

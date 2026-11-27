@@ -12,7 +12,9 @@ The wire, text and binary, the canonical form and the ids: a 3.0 peer and a 2.x 
 other while they upgrade, and a registry keyed by ids keeps its keys. The options, the subpaths
 and the command line take what they took. The messages are the same text (but for the `$` of an
 enum value, below), and the errors carry the same fields: `path`, `schema`, `field`, `cause`, `id`
-and `offset`.
+and `offset`. A `DecodeError` now has `id` and `offset` on every instance, `undefined` where 2.x
+left them out: `'id' in error` and `Object.hasOwn(error, 'offset')` are always true, so test the
+value (`error.id !== undefined`).
 
 A standalone module written by 2.x with the `import` runtime still loads: it runs on the
 installed package, so its schemas throw the 3.0 codes. One written with the `inline` runtime

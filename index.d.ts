@@ -418,8 +418,10 @@ export interface DecodeErrorOptions {
   path?: string;
   /** The name of the schema whose `decode` or `parse` threw; `''` when left out. */
   schema?: string;
-  /** The id an envelope names, on an `ALX_ERR_DECODE_SCHEMA` error; not set when left out. */
+  /** The id an envelope names, on an `ALX_ERR_DECODE_SCHEMA` error; `undefined` when left out. */
   id?: string;
+  /** Where a reader of the binary wire stood when it refused the message; `undefined` when left out. */
+  offset?: number;
   /** Set only when given, as `Error`'s. */
   cause?: unknown;
 }
@@ -476,12 +478,13 @@ export class DecodeError extends TypeError {
   readonly cause?: unknown;
   /**
    * The id an envelope names, on an `ALX_ERR_DECODE_SCHEMA` error: the payload's, kept out of the
-   * message.
+   * message. Every decode error has the property, `undefined` on the others.
    */
-  readonly id?: string;
+  readonly id: string | undefined;
   /**
    * On an error of the binary wire (`fromBinary`): where the reader stood when it refused the
-   * message, the start of the slot that did not fit or the byte after a wrong value.
+   * message, the start of the slot that did not fit or the byte after a wrong value. Every decode
+   * error has the property, `undefined` on the others.
    */
-  readonly offset?: number;
+  readonly offset: number | undefined;
 }

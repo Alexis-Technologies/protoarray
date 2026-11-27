@@ -202,8 +202,9 @@ class EncodeError extends TypeError {
   code: EncodeErrorCode; path: string; schema: string; cause?: unknown;
 }
 class DecodeError extends TypeError {
-  constructor(message: string, options?: DecodeErrorOptions); // { code, path, schema, id, cause }
-  code: DecodeErrorCode; path: string; schema: string; cause?: unknown; id?: string; offset?: number;
+  constructor(message: string, options?: DecodeErrorOptions); // { code, path, schema, id, offset, cause }
+  code: DecodeErrorCode; path: string; schema: string; cause?: unknown;
+  id: string | undefined; offset: number | undefined; // on every decode error, undefined if not given
 }
 ```
 

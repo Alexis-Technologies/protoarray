@@ -187,7 +187,7 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
 // it runs on, and given `nesting` from outside, since its source is written
 // into the module apart.
 const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
-  const { encodeError, decodeError, boundary } = kernelErrors;
+  const { encodeError, parseText, boundary } = kernelErrors;
   const define = (spec) => {
     let codec = spec.codec;
     const { validate } = spec;
@@ -228,12 +228,7 @@ const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
           ? JSON.stringify(schema.encode(value))
           : encodeWith(codec, value, 'stringify'),
       parse: (text, options) => {
-        let array = undefined;
-        try {
-          array = JSON.parse(text);
-        } catch (error) {
-          throw decodeError('json', '', '', { schema: spec.name, cause: error });
-        }
+        const array = parseText(text, '', spec.name);
         return schema.decode(array, options);
       },
       toString: () => spec.canonical,

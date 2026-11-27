@@ -6,6 +6,7 @@ const {
   SchemaDefinitionError,
   encodeError,
   decodeError,
+  parseText,
   boundary,
   nest,
   expectedOf,
@@ -1141,12 +1142,7 @@ class Schema {
   }
 
   parse(text, options) {
-    let array = undefined;
-    try {
-      array = JSON.parse(text);
-    } catch (error) {
-      throw decodeError('json', '', '', { schema: this.name, cause: error });
-    }
+    const array = parseText(text, '', this.name);
     return this.decode(array, options);
   }
 

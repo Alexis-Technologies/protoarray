@@ -90,6 +90,16 @@ const kernel = () => {
 
   // A broken snapshot, a wrong option, two versions that do not resolve: the
   // place is `field` (`address.city`), the schema being built is `schema`.
+  // Errors travel up with a path relative to the value that threw them; each
+  // level that knows its own key or index adds it to the error's trail on the
+  // way out, and the outermost call (boundary) writes the path and the message
+  // once: a payload nested deep costs one error, not one per level. A trail
+  // longer than LONGEST keeps both its ends. Every error of a codec has the
+  // slot from its constructor, not enumerable, so they all keep one shape.
+  const TRAIL = Symbol('trail');
+  const LONGEST = 64;
+  const TRAIL_SLOT = { value: null, writable: true };
+
   class SchemaDefinitionError extends TypeError {
     constructor(message, options = {}) {
       super(message, options);
@@ -107,19 +117,23 @@ const kernel = () => {
       this.code = code;
       this.path = path;
       this.schema = schema;
+      Object.defineProperty(this, TRAIL, TRAIL_SLOT);
     }
   }
 
   class DecodeError extends TypeError {
     constructor(message, options = {}) {
       super(message, options);
-      const { code = 'ALX_ERR_DECODE_TYPE', path = '', schema = '', id } = options;
+      const { code = 'ALX_ERR_DECODE_TYPE', path = '', schema = '', id, offset } = options;
       this.code = code;
       this.path = path;
       this.schema = schema;
       // The id an envelope names comes from the payload: a property, never
       // part of the message, which is safe to log.
-      if (id !== undefined) this.id = id;
+      this.id = id;
+      // Where a reader of the binary wire stood when it refused the message.
+      this.offset = offset;
+      Object.defineProperty(this, TRAIL, TRAIL_SLOT);
     }
   }
 
@@ -132,7 +146,7 @@ const kernel = () => {
   name(DecodeError, 'DecodeError');
 
   // The errors of the codecs, by kind. `options` adds the fields the kind
-  // carries (`cause`, `id`, `schema` at a boundary). A structural kind of
+  // carries (`cause`, `id`, `offset`, `schema` at a boundary). A structural kind of
   // encode says what the value is not (an `object`, an `array`) or that it is
   // nested too deeply; the others read as the decode kinds.
   const decodeError = (kind, path = '', detail = '', options = undefined) =>
@@ -144,6 +158,16 @@ const kernel = () => {
         ? messageOf(kind, path, detail)
         : messageOf('structure', path, kind);
     return new EncodeError(text, { ...options, code: ENCODE[kind], path });
+  };
+
+  // The value of a payload's text, or a DecodeError `json` with the engine's
+  // SyntaxError as its cause, which may quote the text; the message does not.
+  const parseText = (text, path, schema) => {
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      throw decodeError('json', path, '', { schema, cause: error });
+    }
   };
 
   const fail = (kind, path, detail) => {
@@ -167,18 +191,10 @@ const kernel = () => {
   const PUNCTUATION = /[.[\]{}]|^"|^$/;
   const step = (key) => (PUNCTUATION.test(key) ? `[${JSON.stringify(key)}]` : key);
 
-  // Errors travel up with a path relative to the value that threw them; each
-  // level that knows its own key or index adds it to the error's trail on the
-  // way out, and the outermost call (boundary) writes the path and the message
-  // once: a payload nested deep costs one error, not one per level. A trail
-  // longer than LONGEST keeps both its ends.
-  const TRAIL = Symbol('trail');
-  const LONGEST = 64;
-
   const nest = (error, prefix) => {
     if (!(error instanceof DecodeError || error instanceof EncodeError)) return error;
     const trail = error[TRAIL];
-    if (trail === undefined) Object.defineProperty(error, TRAIL, { value: [prefix] });
+    if (trail === null) error[TRAIL] = [prefix];
     else trail.push(prefix);
     return error;
   };
@@ -187,7 +203,7 @@ const kernel = () => {
   // longer path replaces; a message of the caller's own stays as it is.
   const settle = (error) => {
     const trail = error[TRAIL];
-    if (trail === undefined || trail.length === 0) return;
+    if (trail === null || trail.length === 0) return;
     const half = LONGEST / 2;
     const parts =
       trail.length <= LONGEST ? trail : trail.slice(0, half).concat('[…]', trail.slice(-half));
@@ -239,6 +255,7 @@ const kernel = () => {
     expectedOf,
     decodeError,
     encodeError,
+    parseText,
     fail,
     refuse,
     nest,
@@ -261,6 +278,7 @@ module.exports = {
   expectedOf: errors.expectedOf,
   decodeError: errors.decodeError,
   encodeError: errors.encodeError,
+  parseText: errors.parseText,
   fail: errors.fail,
   refuse: errors.refuse,
   nest: errors.nest,

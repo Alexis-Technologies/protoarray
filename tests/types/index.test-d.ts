@@ -167,6 +167,8 @@ declare const decodeError: DecodeError;
 expectType<DecodeErrorCode>(decodeError.code);
 expectType<unknown>(decodeError.cause);
 expectType<string | undefined>(decodeError.id);
+expectType<number | undefined>(decodeError.offset);
+expectAssignable<DecodeErrorOptions>({ offset: 3 });
 expectType<DecodeError>(new DecodeError('Unknown', { code: 'ALX_ERR_DECODE_SCHEMA', id: 'v1' }));
 expectAssignable<DecodeErrorOptions>({ path: '[0]', schema: 'User' });
 expectError(new DecodeError('Bad', { code: 'ALX_ERR_ENCODE_TYPE' }));

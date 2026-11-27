@@ -31,6 +31,10 @@ lint, the code conventions and the test style of alexiskills 1.1.
   what was thrown beside it, where 2.x wrote that name, or the thrown value itself, as the
   `code`. A code the error has (protoarray's, metaschema's, one of Node.js) is written as
   before.
+- **Every `DecodeError` has `id` and `offset`**, `undefined` where they do not apply, where
+  2.x set them only on an envelope's error and an error of the binary wire: every decode error
+  has one shape, as alexiskills asks of every object. Test the value, not the key
+  (`error.id !== undefined`); `DecodeErrorOptions` takes `offset` too.
 - **The error classes take `(message, options = {})`, as `Error` does:**
   `new SchemaDefinitionError(message, { code, schema, field, cause })`,
   `new EncodeError(message, { code, path, schema, cause })` and

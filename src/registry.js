@@ -5,7 +5,7 @@
 
 const { Schema, SAME, SETTINGS } = require('./schema.js');
 const { resolve } = require('./resolve.js');
-const { SchemaDefinitionError, decodeError } = require('./errors.js');
+const { SchemaDefinitionError, decodeError, parseText } = require('./errors.js');
 const { isSchema, isResolved } = require('./plan.js');
 
 const expect = (schema) => {
@@ -165,12 +165,7 @@ class SchemaRegistry {
   }
 
   parse(text, reader, options) {
-    let envelope = undefined;
-    try {
-      envelope = JSON.parse(text);
-    } catch (error) {
-      throw decodeError('json', '', '', { cause: error });
-    }
+    const envelope = parseText(text, '', '');
     return this.decode(envelope, reader, options);
   }
 }

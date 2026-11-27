@@ -12,7 +12,7 @@
 //   Schema instances from the snapshots they were read from with `{ compiled
 //   }`, the entities of one snapshot together (Schema.fromModel): the full
 //   API, `instanceof` the package's errors, and an error when the module is
-//   older than the schema (ERR_COMPILED_MISMATCH). metaschema is not needed;
+//   older than the schema (ALX_ERR_COMPILED_MISMATCH). metaschema is not needed;
 // - `runtime: 'inline'` carries its own runtime instead: the source of the
 //   closed kernels of errors.js, types.js, layouts.js, the browser base64 and
 //   `inline` below, and exports plain objects with `encode`, `decode`,

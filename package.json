@@ -135,7 +135,7 @@
     "zero-dependency"
   ],
   "devDependencies": {
-    "@alexify/metaschema": "^3.4.0",
+    "@alexify/metaschema": "^4.0.0",
     "@alexify/metaskills": "^1.2.0",
     "@braintree/sanitize-url": "^7.1.2",
     "@bufbuild/protobuf": "^2.16.0",

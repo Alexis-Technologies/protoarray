@@ -74,6 +74,8 @@ lint, the code conventions and the test style of alexiskills 1.1.
 - **The skills come from `@alexify/metaskills` 1.2.0** (a devDependency), linked into
   `.claude/skills` by the `prepare` script in place of the seven copies of metarhia/metaskills
   1.0.5; what two of them said of protoarray alone is in CLAUDE.md.
+- **The tests run on metaschema 4.0** (the devDependency moves from 3.4); protoarray reads the
+  snapshot of 3.4 and of 4.0 alike, through the same structural contract.
 - **The lint of alexiskills 1.1:** strict comparisons with `null` included, `func-style`,
   `no-nested-ternary` and `max-depth` everywhere, and in `src/` no array iteration method, the
   unicorn rules and `max-lines-per-function`; a disable directive that suppresses nothing is an

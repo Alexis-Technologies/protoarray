@@ -94,7 +94,7 @@ The normative table is in [Wire Format](/guide/wire-format#the-binary-wire). In 
 
 Positions, header bits and tags are the schema's, so the reader needs the writer's schema, as an
 Avro reader needs the writer's. There is no trimming of trailing optionals and nothing beyond the
-schema is tolerated: a message is read whole, a byte past it is a `DecodeError` `extra`, and a
+schema is tolerated: a message is read whole, a byte past it is an `ALX_ERR_DECODE_EXTRA`, and a
 message of another version of the schema is a `DecodeError`, with or without validation, not a
 partially understood one. Hand the snapshot to the other side, or agree on it through `schema.id`
 in a handshake (see [Schema Evolution](/guide/evolution#telling-versions-apart)).
@@ -115,7 +115,7 @@ A field only the writer has is read and dropped, and absent when the reader's ob
 (a V1 peer that requires it then refuses the message, as it refuses the `null` the text wire
 writes there); a field only the reader has takes its default; an `integer` reads as a `bigint`,
 an enum by value, flags by name, as [the table](/guide/resolve#how-fields-are-matched) says, with
-the same errors; a union value the reader dropped is a `DecodeError` `union`. The bytes carry no
+the same errors; a union value the reader dropped is an `ALX_ERR_DECODE_UNION`. The bytes carry no
 id, so the side that reads still has to know which version wrote a message: the `[id, payload]`
 envelope of the registry is the text wire's in this release.
 
@@ -128,21 +128,24 @@ reader allocate past itself), a bitmap and a string their length, a presence byt
 tag their values, a varint its eight bytes at most, and that the text of a `json` or a `bigint`
 slot parses. Behind the schema's `validate` option (`true` by default) it checks the values: the
 range of an enum index, a date, a boolean, an integer within the safe range, the words of a flags
-mask, a required field's presence (`required`). Whatever the bytes, `fromBinary` throws
+mask, a required field's presence (`ALX_ERR_DECODE_REQUIRED`). Whatever the bytes, `fromBinary` throws
 `DecodeError` and nothing else, in time linear in their length, and builds no array longer than
 eight times it (a list of nullable items, a bit each). Errors carry the schema's name and a path,
 as `decode` writes them (`orders[1].sku`), and `offset`: where the reader stood when it refused
 the message, the start of the slot that did not fit or the byte after a wrong value. With
 `maxDepth` a recursive schema refuses a payload at the same depth on both wires and both backends;
-without it the call stack is the limit, as on the text wire (`structure`, `depth`).
+without it the call stack is the limit, as on the text wire (`ALX_ERR_DECODE_STRUCTURE`,
+`ALX_ERR_ENCODE_DEPTH`).
 
 Encode trusts its values, as `encode` does (checking them is metaschema's), and throws
-`EncodeError` only for what has no form on the wire: `null` at the root (`required`), a record
-that is not an object, a collection that is not an array, a `Set` or a `Map` (`object`, `array`,
-`set`, `map`), a `null` item of a list of required items (`type`), a union value outside the
-union (`union`), a `decimals` number past the safe integers (`type`), and, unlike the text wire,
+`EncodeError` only for what has no form on the wire: `null` at the root
+(`ALX_ERR_ENCODE_REQUIRED`), a record that is not an object, a collection that is not an array, a
+`Set` or a `Map` (`ALX_ERR_ENCODE_OBJECT`, `ALX_ERR_ENCODE_ARRAY`, `ALX_ERR_ENCODE_SET`,
+`ALX_ERR_ENCODE_MAP`), a `null` item of a list of required items (`ALX_ERR_ENCODE_TYPE`), a union value outside the union (`ALX_ERR_ENCODE_UNION`),
+a `decimals` number past the safe integers (`ALX_ERR_ENCODE_TYPE`), and, unlike the text wire,
 which carries anything as it is, a string slot that does not hold a string, a `bytes` slot that
-does not hold a `Uint8Array` and an `integer` slot that does not hold a safe integer (`type`): an
+does not hold a `Uint8Array` and an `integer` slot that does not hold a safe integer
+(`ALX_ERR_ENCODE_TYPE`): an
 infinity would never end a varint, and a fraction or a larger integer would read back as another
 number. A value JSON has no text for in a `json` slot (a function) travels as `null`, as on the
 text wire. A `number` travels as its float64, `NaN`, the infinities and `-0` included, where the
@@ -158,13 +161,13 @@ to them is a new major version of protoarray, never a patch.
 The options that shape the text wire shape text: an interned string (`intern`), a list or a
 column of differences (`delta`) and the `flat` and `columns` layouts (a collection nested with a
 layout of its own included). `toBinary` and `fromBinary` of such a schema throw
-`SchemaDefinitionError` with code `ERR_NO_BINARY_FORM`, naming the place by its path, and so do
+`SchemaDefinitionError` with code `ALX_ERR_NO_BINARY_FORM`, naming the place by its path, and so do
 those of a schema from `resolve` whose writer has one, since it reads the writer's wire:
 
 ```js
 const Users = Schema.from(definition, { metaschema, layout: 'columns', intern: ['[].city'] });
 toBinary(Users, users);
-// SchemaDefinitionError [ERR_NO_BINARY_FORM]: The binary wire has no form for the columns layout
+// SchemaDefinitionError [ALX_ERR_NO_BINARY_FORM]: The binary wire has no form for the columns layout
 ```
 
 Numbers need no `delta` on this wire, booleans and small enums are already bits and bytes, and a

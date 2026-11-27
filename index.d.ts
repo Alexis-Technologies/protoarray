@@ -180,10 +180,11 @@ export interface SchemaOptions {
    */
   readonly fingerprint?: 'fnv1a32' | 'fnv1a64' | ((signature: string) => string);
   /**
-   * The levels of a recursion one payload may nest, a positive integer: deeper is `DecodeError`
-   * `structure` or `EncodeError` `depth`, at the same level on either backend and in generated
-   * modules. By default (`Infinity`) nothing is counted and the call stack is the limit, which
-   * differs between backends and engines. 512 is a depth both backends reach everywhere.
+   * The levels of a recursion one payload may nest, a positive integer: deeper is
+   * `ALX_ERR_DECODE_STRUCTURE` or `ALX_ERR_ENCODE_DEPTH`, at the same level on either backend and
+   * in generated modules. By default (`Infinity`) nothing is counted and the call stack is the
+   * limit, which differs between backends and engines. 512 is a depth both backends reach
+   * everywhere.
    */
   readonly maxDepth?: number;
   /**
@@ -333,94 +334,150 @@ export function decodeEach<S extends AnySchema>(
   options?: DecodeOptions,
 ): Generator<ReturnType<S['decode']>, void, undefined>;
 
+/**
+ * The codes of a `SchemaDefinitionError`. Seven of them (`ALX_ERR_INVALID_SNAPSHOT`,
+ * `ALX_ERR_INVALID_DEFINITION`, `ALX_ERR_UNKNOWN_TYPE`, `ALX_ERR_INVALID_ENUM`,
+ * `ALX_ERR_INVALID_UNION`, `ALX_ERR_RESERVED_KEY`, `ALX_ERR_INVALID_OPTIONS`) are codes of
+ * metaschema 4.0 too, and mean the same there.
+ */
 export type SchemaErrorCode =
-  | 'ERR_INVALID_SNAPSHOT'
-  | 'ERR_INVALID_DEFINITION'
-  | 'ERR_UNKNOWN_TYPE'
-  | 'ERR_INVALID_ENUM'
-  | 'ERR_INVALID_FLAGS'
-  | 'ERR_INVALID_UNION'
-  | 'ERR_UNKNOWN_REFERENCE'
-  | 'ERR_RESERVED_KEY'
-  | 'ERR_INTEGER_KEY'
-  | 'ERR_INVALID_OPTIONS'
-  | 'ERR_CODEGEN_UNAVAILABLE'
-  | 'ERR_COMPILED_MISMATCH'
-  | 'ERR_SCHEMA_EXPECTED'
-  | 'ERR_INCOMPATIBLE'
-  | 'ERR_ID_COLLISION'
-  | 'ERR_UNKNOWN_SCHEMA'
-  | 'ERR_NO_BINARY_FORM';
+  | 'ALX_ERR_INVALID_SNAPSHOT'
+  | 'ALX_ERR_INVALID_DEFINITION'
+  | 'ALX_ERR_UNKNOWN_TYPE'
+  | 'ALX_ERR_INVALID_ENUM'
+  | 'ALX_ERR_INVALID_FLAGS'
+  | 'ALX_ERR_INVALID_UNION'
+  | 'ALX_ERR_UNKNOWN_REFERENCE'
+  | 'ALX_ERR_RESERVED_KEY'
+  | 'ALX_ERR_INTEGER_KEY'
+  | 'ALX_ERR_INVALID_OPTIONS'
+  | 'ALX_ERR_CODEGEN_UNAVAILABLE'
+  | 'ALX_ERR_COMPILED_MISMATCH'
+  | 'ALX_ERR_SCHEMA_EXPECTED'
+  | 'ALX_ERR_INCOMPATIBLE'
+  | 'ALX_ERR_ID_COLLISION'
+  | 'ALX_ERR_UNKNOWN_SCHEMA'
+  | 'ALX_ERR_NO_BINARY_FORM';
 
 /**
- * `object`/`array`/`set`/`map`/`iterable`: what the value is not; `depth`: a cyclic value or
- * one nested deeper than the call stack; `union`: a discriminator outside the union; `type`: a
- * value a list of differences cannot hold (only integers have exact differences); `required`:
+ * `OBJECT`/`ARRAY`/`SET`/`MAP`/`ITERABLE`: what the value is not; `DEPTH`: a cyclic value or
+ * one nested deeper than the call stack; `UNION`: a discriminator outside the union; `TYPE`: a
+ * value a list of differences cannot hold (only integers have exact differences); `REQUIRED`:
  * `null` at the root of the binary wire.
  */
 export type EncodeErrorCode =
-  | 'object'
-  | 'array'
-  | 'set'
-  | 'map'
-  | 'iterable'
-  | 'depth'
-  | 'type'
-  | 'union'
-  | 'required';
+  | 'ALX_ERR_ENCODE_OBJECT'
+  | 'ALX_ERR_ENCODE_ARRAY'
+  | 'ALX_ERR_ENCODE_SET'
+  | 'ALX_ERR_ENCODE_MAP'
+  | 'ALX_ERR_ENCODE_ITERABLE'
+  | 'ALX_ERR_ENCODE_DEPTH'
+  | 'ALX_ERR_ENCODE_TYPE'
+  | 'ALX_ERR_ENCODE_UNION'
+  | 'ALX_ERR_ENCODE_REQUIRED';
 
 export type DecodeErrorCode =
-  | 'structure'
-  | 'required'
-  | 'type'
-  | 'enum'
-  | 'union'
-  | 'extra'
-  | 'json'
-  | 'schema';
+  | 'ALX_ERR_DECODE_STRUCTURE'
+  | 'ALX_ERR_DECODE_REQUIRED'
+  | 'ALX_ERR_DECODE_TYPE'
+  | 'ALX_ERR_DECODE_ENUM'
+  | 'ALX_ERR_DECODE_UNION'
+  | 'ALX_ERR_DECODE_EXTRA'
+  | 'ALX_ERR_DECODE_JSON'
+  | 'ALX_ERR_DECODE_SCHEMA';
 
-/** A snapshot protoarray cannot read, or invalid options; thrown while a schema is built. */
+/** What `new SchemaDefinitionError(message, options)` takes besides its message. */
+export interface DefinitionErrorOptions {
+  /** `ALX_ERR_INVALID_DEFINITION` when left out. */
+  code?: SchemaErrorCode;
+  /** The name of the schema being built; `''` when left out. */
+  schema?: string;
+  /** The field the problem is at, as `address.city`; `''` when left out. */
+  field?: string;
+  /** Set only when given, as `Error`'s. */
+  cause?: unknown;
+}
+
+/** What `new EncodeError(message, options)` takes besides its message. */
+export interface EncodeErrorOptions {
+  /** `ALX_ERR_ENCODE_TYPE` when left out. */
+  code?: EncodeErrorCode;
+  /** Where the problem is, as `orders[1]`; `''` (the value itself) when left out. */
+  path?: string;
+  /** The name of the schema whose `encode` threw; `''` when left out. */
+  schema?: string;
+  /** Set only when given, as `Error`'s. */
+  cause?: unknown;
+}
+
+/** What `new DecodeError(message, options)` takes besides its message. */
+export interface DecodeErrorOptions {
+  /** `ALX_ERR_DECODE_TYPE` when left out. */
+  code?: DecodeErrorCode;
+  /** Where the problem is, as `orders[1].sku`; `''` (the value itself) when left out. */
+  path?: string;
+  /** The name of the schema whose `decode` or `parse` threw; `''` when left out. */
+  schema?: string;
+  /** The id an envelope names, on an `ALX_ERR_DECODE_SCHEMA` error; not set when left out. */
+  id?: string;
+  /** Set only when given, as `Error`'s. */
+  cause?: unknown;
+}
+
+/**
+ * A snapshot protoarray cannot read, or invalid options; thrown while a schema is built. Its
+ * constructor is `Error`'s: the code and the fields in `options`, which goes to `Error` whole.
+ */
 export class SchemaDefinitionError extends TypeError {
-  constructor(
-    code: SchemaErrorCode,
-    message: string,
-    schema?: string,
-    field?: string,
-    cause?: unknown,
-  );
+  constructor(message: string, options?: DefinitionErrorOptions);
   readonly code: SchemaErrorCode;
   /** The name of the schema being built, or `''`. */
   readonly schema: string;
   /** The field the problem is at, as `address.city`, or `''`. */
   readonly field: string;
-  /** What broke the reader where no check of its own did, or the method of a source. */
+  /**
+   * What broke the reader where no check of its own did, the method of a source, or the
+   * engine's error of a stack two versions are walked too deep for.
+   */
   readonly cause?: unknown;
 }
 
-/** A value that cannot be encoded: the wrong shape, or a value with no wire form. */
+/**
+ * A value that cannot be encoded: the wrong shape, or a value with no wire form. Its
+ * constructor is `Error`'s: the code and the fields in `options`, which goes to `Error` whole.
+ */
 export class EncodeError extends TypeError {
-  constructor(code: EncodeErrorCode, path?: string, detail?: string);
+  constructor(message: string, options?: EncodeErrorOptions);
   readonly code: EncodeErrorCode;
   /** Where the problem is, as `orders[1]`, or `''` for the value itself. */
   readonly path: string;
   /** The name of the schema whose `encode` threw, or `''`. */
   readonly schema: string;
+  /** The engine's error of a stack that ran out, behind an `ALX_ERR_ENCODE_DEPTH` one. */
+  readonly cause?: unknown;
 }
 
-/** A wire array that does not match the schema, or text that is not JSON. */
+/**
+ * A wire array that does not match the schema, or text that is not JSON. Its constructor is
+ * `Error`'s: the code and the fields in `options`, which goes to `Error` whole.
+ */
 export class DecodeError extends TypeError {
-  constructor(code: DecodeErrorCode, path: string, detail?: string, cause?: unknown);
+  constructor(message: string, options?: DecodeErrorOptions);
   readonly code: DecodeErrorCode;
   /** Where the problem is, as `orders[1].sku`, or `''` for the value itself. */
   readonly path: string;
   /** The name of the schema whose `decode` or `parse` threw, or `''`. */
   readonly schema: string;
   /**
-   * The `SyntaxError` behind a `json` error, the `SchemaDefinitionError` behind a `schema`
-   * one. It may quote the payload; the message never does.
+   * The `SyntaxError` behind an `ALX_ERR_DECODE_JSON` error, the `SchemaDefinitionError` behind
+   * an `ALX_ERR_DECODE_SCHEMA` one, the engine's error of a stack that ran out behind an
+   * `ALX_ERR_DECODE_STRUCTURE` one of depth. It may quote the payload; the message never does.
    */
   readonly cause?: unknown;
-  /** The id an envelope names, on a `schema` error: the payload's, kept out of the message. */
+  /**
+   * The id an envelope names, on an `ALX_ERR_DECODE_SCHEMA` error: the payload's, kept out of the
+   * message.
+   */
   readonly id?: string;
   /**
    * On an error of the binary wire (`fromBinary`): where the reader stood when it refused the

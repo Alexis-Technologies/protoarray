@@ -4,8 +4,8 @@
 
 const {
   SchemaDefinitionError,
-  EncodeError,
-  DecodeError,
+  encodeError,
+  decodeError,
   boundary,
   nest,
   expectedOf,
@@ -186,11 +186,10 @@ const readOptions = (options, name) => {
   };
   const source = options === undefined || options === null ? {} : options;
   if (typeof source !== 'object') {
-    throw new SchemaDefinitionError(
-      'ERR_INVALID_OPTIONS',
-      'Invalid options: expected an object',
-      name,
-    );
+    throw new SchemaDefinitionError('Invalid options: expected an object', {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      schema: name,
+    });
   }
   const keys = Object.keys(source);
   for (let i = 0; i < keys.length; i++) {
@@ -199,7 +198,10 @@ const readOptions = (options, name) => {
     const valid = VALID[key];
     if (value === undefined && valid !== undefined) continue;
     if (valid === undefined || !valid(value)) {
-      throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', invalidOption(key, value), name);
+      throw new SchemaDefinitionError(invalidOption(key, value), {
+        code: 'ALX_ERR_INVALID_OPTIONS',
+        schema: name,
+      });
     }
     if (LISTS.has(key) && Array.isArray(value)) settings[key] = value.slice();
     else if (RECORDS.has(key) && isObject(value)) {
@@ -343,10 +345,10 @@ const eachAsync = async function* (values, convert, name, decoding) {
 
 const each = (values, convert, name, decoding) => {
   if (!iterable(values)) {
-    const error = decoding
-      ? new DecodeError('structure', '', 'iterable')
-      : new EncodeError('iterable');
-    throw boundary(error, name, decoding);
+    const options = { schema: name };
+    throw decoding
+      ? decodeError('structure', '', 'iterable', options)
+      : encodeError('iterable', '', '', options);
   }
   const run = typeof values[Symbol.asyncIterator] === 'function' ? eachAsync : eachSync;
   return run(values, convert, name, decoding);
@@ -368,9 +370,8 @@ const recordOf = (plan, settings) => {
 const itemCodec = (plan, backend, settings, name) => {
   if (plan.kind !== 'array' || plan.layout === 'columns' || internedIn(plan, new Set())) {
     throw new SchemaDefinitionError(
-      'ERR_INVALID_OPTIONS',
       'Only a collection in rows or flat, without interned strings, streams item by item',
-      name,
+      { code: 'ALX_ERR_INVALID_OPTIONS', schema: name },
     );
   }
   const validate = checks(settings.validate);
@@ -406,7 +407,7 @@ const itemCodec = (plan, backend, settings, name) => {
     decode: (wire, index, strict) => {
       try {
         if (wire !== null || size !== 0) return codec.decode(wire, strict);
-        if (required && validate.decode) throw new DecodeError('type', '', expected);
+        if (required && validate.decode) throw decodeError('type', '', expected);
         return null;
       } catch (error) {
         throw boundary(nest(error, `[${index}]`), name, true);
@@ -472,7 +473,8 @@ const assemblyOf = (snapshot, settings, name) => {
   const shared = {};
   for (let i = 0; i < SHARED.length; i++) shared[SHARED[i]] = settings[SHARED[i]];
   const { entities } = settings;
-  const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+  const invalid = (text) =>
+    new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   const keys = Object.keys(entities);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
@@ -660,7 +662,10 @@ const ordered = (assembly) => {
     while (!placed.has(current)) {
       if (seen.has(current)) {
         const text = `The entity "${unit.entity}" refers to itself through references alone`;
-        throw new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, unit.name);
+        throw new SchemaDefinitionError(text, {
+          code: 'ALX_ERR_INVALID_SNAPSHOT',
+          schema: unit.name,
+        });
       }
       seen.add(current);
       pending.push(current);
@@ -716,7 +721,11 @@ const assemble = (assembly, compile) => {
     let failed = error;
     if (!(error instanceof SchemaDefinitionError)) {
       const text = 'The snapshot cannot be read';
-      failed = new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, unit.name, '', error);
+      failed = new SchemaDefinitionError(text, {
+        code: 'ALX_ERR_INVALID_SNAPSHOT',
+        schema: unit.name,
+        cause: error,
+      });
     }
     // An entity a reference reached says which one did.
     if (unit.via !== undefined) failed.message += ` (reached from ${unit.via})`;
@@ -762,13 +771,16 @@ const layoutOf = (shape) => {
 const written = (source, method, name) => {
   if (typeof source[method] !== 'function') {
     const text = `A metaschema ${source[FOREIGN]} with ${method}() expected`;
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED', schema: name });
   }
   const snapshot = source[method]();
   if (!isSnapshot(snapshot)) {
     const text = 'A snapshot of format 1 with entities is expected';
     const root = isObject(snapshot) && typeof snapshot.root === 'string' ? snapshot.root : '';
-    throw new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, name === '' ? root : name);
+    throw new SchemaDefinitionError(text, {
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
+      schema: name === '' ? root : name,
+    });
   }
   return snapshot;
 };
@@ -776,11 +788,14 @@ const written = (source, method, name) => {
 // A metaschema Schema is the root entity of its own snapshot.
 const rooted = (snapshot, entity, name) => {
   if (typeof snapshot.root !== 'string') {
-    throw new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', 'The snapshot has no root', name);
+    throw new SchemaDefinitionError('The snapshot has no root', {
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
+      schema: name,
+    });
   }
   if (entity !== undefined && entity !== snapshot.root) {
     const text = `A metaschema Schema builds its own entity "${snapshot.root}", not "${entity}"`;
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   }
   return snapshot.root;
 };
@@ -813,12 +828,12 @@ const sourceOf = (source, settings, name) => {
   } else {
     const text =
       'A metaschema Schema or Model, a snapshot, or a definition with { metaschema } expected';
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED', schema: name });
   }
   if (entity === undefined) entity = snapshot.root;
   if (typeof entity !== 'string') {
     const text = 'Name the entity to build: { entity }';
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   }
   return { snapshot, entity, origin };
 };
@@ -885,11 +900,11 @@ class Schema {
       // A generated module goes with the snapshot it was generated from.
       if (settings.codegen === true || internal !== undefined) {
         const text = 'A compiled codec replaces code generation';
-        throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+        throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
       }
       if (compiled.canonical !== canonical(plan)) {
         const text = 'The compiled codec is of another schema: generate it again';
-        throw new SchemaDefinitionError('ERR_COMPILED_MISMATCH', text, name);
+        throw new SchemaDefinitionError(text, { code: 'ALX_ERR_COMPILED_MISMATCH', schema: name });
       }
     }
     // A choice made, or a generated module's codec, has nothing to probe.
@@ -899,9 +914,8 @@ class Schema {
         : settings.codegen;
     if (useCodegen && !codegen.available()) {
       throw new SchemaDefinitionError(
-        'ERR_CODEGEN_UNAVAILABLE',
         'Code generation is not available in this runtime: pass { codegen: false }',
-        name,
+        { code: 'ALX_ERR_CODEGEN_UNAVAILABLE', schema: name },
       );
     }
     if (slot !== undefined) slot.schema = this;
@@ -953,13 +967,13 @@ class Schema {
       const key = SINGLE[i];
       if (optionOf(options, key) !== undefined) {
         const text = `Option "${key}" names one schema: give it in "entities"`;
-        throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text);
+        throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
       }
     }
     const snapshot = brandOf(source) === 'Model' ? written(source, 'toJSON', '') : source;
     if (!isSnapshot(snapshot)) {
       const text = 'A metaschema Model or a snapshot expected';
-      throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+      throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
     }
     const assembly = assemblyOf(snapshot, settings, '');
     const names = Object.keys(snapshot.entities);
@@ -983,7 +997,10 @@ class Schema {
       const id = identify(this.toString(), entities, this.#settings.fingerprint);
       if (typeof id !== 'string' || id === '') {
         const text = 'Option "fingerprint" returns a non-empty string';
-        throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, this.name);
+        throw new SchemaDefinitionError(text, {
+          code: 'ALX_ERR_INVALID_OPTIONS',
+          schema: this.name,
+        });
       }
       this.#id = id;
     }
@@ -1075,8 +1092,8 @@ class Schema {
   #shaped(value) {
     const { kind } = this.#shape;
     if (kind !== 'scalar' && (value === null || typeof value !== 'object')) {
-      const code = kind === 'array' || kind === 'tuple' ? 'array' : 'object';
-      throw boundary(new EncodeError(code), this.name, false);
+      const form = kind === 'array' || kind === 'tuple' ? 'array' : 'object';
+      throw encodeError(form, '', '', { schema: this.name });
     }
   }
 
@@ -1128,7 +1145,7 @@ class Schema {
     try {
       array = JSON.parse(text);
     } catch (error) {
-      throw boundary(new DecodeError('json', '', '', error), this.name, true);
+      throw decodeError('json', '', '', { schema: this.name, cause: error });
     }
     return this.decode(array, options);
   }

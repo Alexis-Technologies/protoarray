@@ -16,7 +16,7 @@
 // Kept out of the core entry; `register()` installs the functions as methods
 // of Schema.
 
-const { SchemaDefinitionError, DecodeError, boundary } = require('./errors.js');
+const { SchemaDefinitionError, DecodeError, decodeError, boundary } = require('./errors.js');
 const { PLAN, isSchema } = require('./plan.js');
 const { Schema, SETTINGS, RECURSIVE, registrar } = require('./schema.js');
 const { isBytes } = require('./types.js');
@@ -34,7 +34,7 @@ const BINARY = Symbol.for('alexify.protoarray.binary');
 
 const expect = (schema) => {
   if (isSchema(schema)) return schema;
-  throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+  throw new SchemaDefinitionError('Schema instance expected', { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 };
 
 // A codec counted against `maxDepth` where the schema asked for one and a
@@ -160,7 +160,7 @@ const toBinary = (schema, value) => {
 const fromBinary = (schema, bytes) => {
   const target = expect(schema);
   if (!isBytes(bytes)) {
-    throw boundary(new DecodeError('structure', '', 'bytes'), schema.name, true);
+    throw decodeError('structure', '', 'bytes', { schema: schema.name });
   }
   const entry = entryOf(target);
   let r = null;
@@ -175,7 +175,7 @@ const fromBinary = (schema, bytes) => {
   try {
     value = entry.read(r.reset(bytes, entry.numbers));
     // Nothing follows a message: bytes past it are another schema's, or garbage.
-    if (r.pos !== r.end) throw new DecodeError('extra', '');
+    if (r.pos !== r.end) throw decodeError('extra', '');
   } catch (error) {
     entry.busy = was;
     r.release();

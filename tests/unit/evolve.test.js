@@ -725,7 +725,7 @@ describe('Evolve', () => {
       [{}, V2],
     ]) {
       assert.throws(() => compatible(previous, next), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: 'Schema instance expected',
       });
     }
@@ -735,20 +735,20 @@ describe('Evolve', () => {
       [V1, resolved],
     ]) {
       assert.throws(() => compatible(previous, next), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: 'A resolved schema is no version to compare: give its writer or its reader',
       });
     }
     assert.throws(() => compatible(V1, V2, 1), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid options: expected an object',
     });
     assert.throws(() => compatible(V1, V2, { aliases: {} }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid option "aliases"',
     });
     assert.throws(() => compatible(V1, V2, { strict: 1 }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid option "strict"',
     });
     assert.deepEqual(compatible(V1, V2, { strict: undefined }), { ok: true, problems: [] });
@@ -764,7 +764,7 @@ describe('Evolve', () => {
       return Schema.from({ format: 1, root: 'E0', entities }, { codegen: false });
     };
     assert.throws(() => compatible(chain({}), chain({ w: { type: 'string', required: false } })), {
-      code: 'ERR_INCOMPATIBLE',
+      code: 'ALX_ERR_INCOMPATIBLE',
       message: 'The schemas are nested too deeply to compare',
     });
     // Another error of the walk passes through as it is.
@@ -913,7 +913,7 @@ describe('Evolve', () => {
     // What differs is named with both values, so a baseline another version
     // wrote is told from a schema that changed before anyone writes it again.
     const mismatch = (what, was, now) => ({
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message:
         `The entry "A" rebuilds to another ${what} than it was written with (written: ${was}, ` +
         `now: ${now}): another version of protoarray wrote the baseline, or it was edited; ` +
@@ -947,7 +947,7 @@ describe('Evolve', () => {
     assert.equal(restore(bare).A.id, plain.schemas.A.id);
     // A fingerprint by a name protoarray does not know is the schema's refusal.
     assert.throws(() => restore(forged((copy) => (copy.schemas.A.options.fingerprint = 'sha1'))), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
     });
     for (const [source, message] of [
       [null, 'A baseline of format 1 with snapshots and schemas expected'],
@@ -1011,7 +1011,7 @@ describe('Evolve', () => {
         'The entry "A" carries an option that is not of the wire: "entities"',
       ],
     ]) {
-      assert.throws(() => restore(source), { code: 'ERR_INVALID_SNAPSHOT', message });
+      assert.throws(() => restore(source), { code: 'ALX_ERR_INVALID_SNAPSHOT', message });
     }
     // A key `__proto__` of the entities of a forged baseline is an own key of
     // the parsed object, refused as such; a schema named so travels.
@@ -1031,30 +1031,30 @@ describe('Evolve', () => {
         'The entry "A" names no snapshot of the baseline',
       ],
     ]) {
-      assert.throws(() => restore(source), { code: 'ERR_INVALID_SNAPSHOT', message });
+      assert.throws(() => restore(source), { code: 'ALX_ERR_INVALID_SNAPSHOT', message });
     }
     // A snapshot that does not read, and options that do not, are the schema's errors.
     assert.throws(() => restore(forged((copy) => (copy.snapshots[0].entities = {}))), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: 'The snapshot has no entity ""',
     });
     assert.throws(() => restore(forged((copy) => (copy.schemas.A.options.sparse = 1))), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
     });
   });
 
   it('should refuse what baseline cannot write', () => {
     assert.throws(() => baseline([V1]), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: 'A record of schemas by name expected',
     });
     assert.throws(() => baseline({ A: 1 }), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: '"A" is not a Schema',
     });
     for (const schema of [V1.list, resolve(V1, V2)]) {
       assert.throws(() => baseline({ A: schema }), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: '"A" was not read from a snapshot: give a schema of its own',
       });
     }

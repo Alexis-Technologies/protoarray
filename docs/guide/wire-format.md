@@ -63,13 +63,13 @@ throws only for what has no wire at all.
 | An invalid date, a value outside the enum | `null` |
 | A `null` element of an array of required items | `null` |
 | A `null` record in `flat` or `columns` | a run of `null`s, a `null` in each column |
-| A record that is not an object (an array is not one), a collection or tuple that is not an array | `EncodeError` `object` / `array` |
-| A set that is neither a `Set` nor an array, a map that is not a `Map` | `EncodeError` `set` / `map` |
-| A `delta` value that is not a safe integer, or whose difference is not one | `EncodeError` `type` |
-| A `decimals` number whose scaled value is not a safe integer (`NaN` and the infinities too) | `EncodeError` `type`, whatever `validate` says |
+| A record that is not an object (an array is not one), a collection or tuple that is not an array | `ALX_ERR_ENCODE_OBJECT` / `ALX_ERR_ENCODE_ARRAY` |
+| A set that is neither a `Set` nor an array, a map that is not a `Map` | `ALX_ERR_ENCODE_SET` / `ALX_ERR_ENCODE_MAP` |
+| A `delta` value that is not a safe integer, or whose difference is not one | `ALX_ERR_ENCODE_TYPE` |
+| A `decimals` number whose scaled value is not a safe integer (`NaN` and the infinities too) | `ALX_ERR_ENCODE_TYPE`, whatever `validate` says |
 | A `BigInt` or a `Symbol` as a `date` | `null` |
-| A union value whose discriminator is not one of its values | `EncodeError` `union` |
-| A cyclic value, or one nested deeper than the call stack (or than `maxDepth` levels of a recursion) | `EncodeError` `depth` |
+| A union value whose discriminator is not one of its values | `ALX_ERR_ENCODE_UNION` |
+| A cyclic value, or one nested deeper than the call stack (or than `maxDepth` levels of a recursion) | `ALX_ERR_ENCODE_DEPTH` |
 | Keys not in the schema, tuple elements beyond its length | ignored |
 
 ## Decoding
@@ -78,17 +78,17 @@ throws only for what has no wire at all.
 
 | Case | Result |
 | --- | --- |
-| A required field is `null` or missing | `DecodeError` `required` (with validation); `null` without |
+| A required field is `null` or missing | `ALX_ERR_DECODE_REQUIRED` (with validation); `null` without |
 | An optional field is `null` or missing | `null`, the key is present |
 | A field with a `default` is `null` or missing | the default |
-| A scalar of the wrong type, an enum index out of range, a `date` that is not whole milliseconds within ±8.64e15 | `DecodeError` `type` / `enum` (with validation); passed through without |
-| Not an array where one is expected, a sparse mask that is not a non-negative 31-bit integer, an odd map length, a dictionary that is not an object | `DecodeError` `structure`, always |
-| An interned payload that is not `[table, body]` | `DecodeError` `structure`, always; a table entry that is not a string, an index outside the table: `structure` / `type` with validation |
-| A union tag that is not an integer index of its values | `DecodeError` `union`, always |
-| Elements beyond the schema | ignored; `DecodeError` `extra` with `{ strict: true }` |
-| A `null` element of an array of required items | `DecodeError` `type` (with validation); `null` without |
+| A scalar of the wrong type, an enum index out of range, a `date` that is not whole milliseconds within ±8.64e15 | `ALX_ERR_DECODE_TYPE` / `ALX_ERR_DECODE_ENUM` (with validation); passed through without |
+| Not an array where one is expected, a sparse mask that is not a non-negative 31-bit integer, an odd map length, a dictionary that is not an object | `ALX_ERR_DECODE_STRUCTURE`, always |
+| An interned payload that is not `[table, body]` | `ALX_ERR_DECODE_STRUCTURE`, always; a table entry that is not a string, an index outside the table: `ALX_ERR_DECODE_STRUCTURE` / `ALX_ERR_DECODE_TYPE` with validation |
+| A union tag that is not an integer index of its values | `ALX_ERR_DECODE_UNION`, always |
+| Elements beyond the schema | ignored; `ALX_ERR_DECODE_EXTRA` with `{ strict: true }` |
+| A `null` element of an array of required items | `ALX_ERR_DECODE_TYPE` (with validation); `null` without |
 | A value with no wire form of its type, without validation | passed through as it is, not converted |
-| A payload nested deeper than the call stack (or than `maxDepth` levels of a recursion) | `DecodeError` `structure` ("nested too deeply"), always; with `maxDepth` at the same depth on either backend |
+| A payload nested deeper than the call stack (or than `maxDepth` levels of a recursion) | `ALX_ERR_DECODE_STRUCTURE` ("nested too deeply"), always; with `maxDepth` at the same depth on either backend |
 | Keys on the decoded object | every key of the schema, in schema order |
 
 ## The binary wire
@@ -97,7 +97,7 @@ throws only for what has no wire at all.
 little-endian. A varint is unsigned LEB128; a zigzag varint interleaves negatives (the sign in the
 low bit), exact over the safe integers and eight bytes long at most (more is a `DecodeError`
 `structure`). Both sides need the same schema: positions, header bits and tags are the schema's,
-nothing is trimmed, a message is read whole and a byte past it is a `DecodeError` `extra`. A
+nothing is trimmed, a message is read whole and a byte past it is an `ALX_ERR_DECODE_EXTRA`. A
 schema from `resolve` reads and writes its writer's wire. The bytes are a contract:
 `tests/fixtures/golden-binary.json` holds them, and a change to them is a new major version.
 
@@ -116,7 +116,7 @@ schema from `resolve` reads and writes its writer's wire. The bytes are a contra
 | `boolean` | a bit of the header as a struct's field; a byte (0 or 1) anywhere else |
 | `{ enum: [...] }` | the index as a byte; a varint past 256 values |
 | `{ flags: [...] }` | one varint per 31 names, the words of the text wire's mask |
-| `string` | its byte length doubled plus its form, as a varint, then the bytes: form 0 is UTF-8, form 1 UTF-16LE (an odd length is a `DecodeError` `structure`); this implementation writes UTF-8 up to 21 characters and UTF-16 past them or for a lone surrogate, and reads either form at any length |
+| `string` | its byte length doubled plus its form, as a varint, then the bytes: form 0 is UTF-8, form 1 UTF-16LE (an odd length is an `ALX_ERR_DECODE_STRUCTURE`); this implementation writes UTF-8 up to 21 characters and UTF-16 past them or for a lone surrogate, and reads either form at any length |
 | `bytes` | the length as a varint, then the bytes |
 | `bigint` | its decimal digits as a string |
 | `json`, `any`, `unknown` | its JSON text as a string (`null` for a value JSON has no text for) |
@@ -124,8 +124,8 @@ schema from `resolve` reads and writes its writer's wire. The bytes are a contra
 | Root struct or union | as above, with no envelope; `null` has no form (`EncodeError`) |
 | Root scalar | a presence byte (0 or 1), then the value |
 | Root collection or tuple | as above |
-| A schema from `resolve` | the writer's wire: a field or a tuple element only the writer has is read and dropped, and absent when written; a bridged scalar travels in the writer's form; a field only the reader has takes its default; a union tag the reader dropped is a `DecodeError` `union` |
-| An interned string, a `delta` list or column, a `flat` or `columns` collection (of a resolved schema's writer too) | no form: `SchemaDefinitionError` `ERR_NO_BINARY_FORM` |
+| A schema from `resolve` | the writer's wire: a field or a tuple element only the writer has is read and dropped, and absent when written; a bridged scalar travels in the writer's form; a field only the reader has takes its default; a union tag the reader dropped is an `ALX_ERR_DECODE_UNION` |
+| An interned string, a `delta` list or column, a `flat` or `columns` collection (of a resolved schema's writer too) | no form: `SchemaDefinitionError` `ALX_ERR_NO_BINARY_FORM` |
 
 Decode checks the structure on every message, whatever `validate` says: the bounds of every read,
 the fit of a count, a bitmap and a string, a presence byte, a union's tag, the text of a `json`

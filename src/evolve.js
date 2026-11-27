@@ -432,7 +432,7 @@ const comparePlans = (previousPlan, nextPlan) => {
   return problems;
 };
 
-const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text);
+const invalid = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
 
 const readOptions = (options) => {
   if (options === undefined || options === null) return { strict: false };
@@ -449,12 +449,14 @@ const readOptions = (options) => {
 
 const expectVersion = (schema) => {
   if (!isSchema(schema)) {
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+    throw new SchemaDefinitionError('Schema instance expected', {
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
+    });
   }
   // A resolved schema reads one version as another: it is no version itself.
   if (isResolved(schema)) {
     const text = 'A resolved schema is no version to compare: give its writer or its reader';
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   }
 };
 
@@ -494,7 +496,11 @@ const compatible = (previous, next, options) => {
       // too long for the stack cannot be compared, which is no RangeError.
       if (!overflowed(error)) throw error;
       const message = 'The schemas are nested too deeply to compare';
-      throw new SchemaDefinitionError('ERR_INCOMPATIBLE', message, next.name, '', error);
+      throw new SchemaDefinitionError(message, {
+        code: 'ALX_ERR_INCOMPATIBLE',
+        schema: next.name,
+        cause: error,
+      });
     }
   }
   if (previous[SETTINGS].fingerprint !== next[SETTINGS].fingerprint) {
@@ -540,7 +546,7 @@ const optionsOf = (schema) => {
   return out;
 };
 
-const expected = (text) => new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+const expected = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 
 // The schemas given, by name, as JSON: each one's snapshot (written once,
 // however many schemas share it), the entity it is of, the options that
@@ -578,7 +584,8 @@ const baseline = (schemas) => {
   return out;
 };
 
-const broken = (text, name) => new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, name);
+const broken = (text, name) =>
+  new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_SNAPSHOT', schema: name });
 
 const isEntry = (entry) =>
   isObject(entry) &&

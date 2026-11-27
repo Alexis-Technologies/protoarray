@@ -62,7 +62,7 @@ describe('Backend', () => {
 
   it('should throw when asking for codegen where it is unavailable', () => {
     assert.throws(() => define({ a: 'string' }, { codegen: true }), {
-      code: 'ERR_CODEGEN_UNAVAILABLE',
+      code: 'ALX_ERR_CODEGEN_UNAVAILABLE',
       message: 'Code generation is not available in this runtime: pass { codegen: false }',
     });
     assert.equal(define({ a: 'string' }, { codegen: false }).backend, 'closures');

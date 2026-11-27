@@ -103,10 +103,10 @@ describe('Schema', () => {
     assert.equal(A.source, null);
     assert.equal(A.toString(), '{m:string,b:@B}');
     invalid(() => Schema.from(Model), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Name the entity to build: { entity }',
     });
-    invalid(() => Schema.from(Model.toJSON()), { code: 'ERR_INVALID_OPTIONS' });
+    invalid(() => Schema.from(Model.toJSON()), { code: 'ALX_ERR_INVALID_OPTIONS' });
     // A schema built again: its own entity, or another one of its snapshot.
     assert.equal(Schema.from(A).toString(), '{m:string,b:@B}');
     assert.equal(Schema.from(A, { entity: 'B' }).toString(), '{n:number}');
@@ -122,7 +122,7 @@ describe('Schema', () => {
 
   it('should refuse what is not a schema to read', () => {
     const expected = {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message:
         'A metaschema Schema or Model, a snapshot, or a definition with { metaschema } expected',
     };
@@ -141,33 +141,33 @@ describe('Schema', () => {
     invalid(() => Schema.from(define({ a: 'number' }).list), expected);
     for (const source of [{ a: 'number' }, null, { format: 2, entities: {} }]) {
       invalid(() => Schema.fromModel(source), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: 'A metaschema Model or a snapshot expected',
       });
     }
     // The brand without the method that writes the snapshot.
     invalid(() => Schema.from({ [BRAND]: 'Schema' }), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: 'A metaschema Schema with toSnapshot() expected',
     });
     invalid(() => Schema.fromModel({ [BRAND]: 'Model' }), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: 'A metaschema Model with toJSON() expected',
     });
     // A method that writes no snapshot.
     for (const written of [null, {}, 5]) {
       invalid(() => Schema.from({ [BRAND]: 'Schema', toSnapshot: () => written }), {
-        code: 'ERR_INVALID_SNAPSHOT',
+        code: 'ALX_ERR_INVALID_SNAPSHOT',
         schema: '',
       });
     }
     invalid(() => new Schema('X', { [BRAND]: 'Schema', toSnapshot: () => ({ root: 'T' }) }), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       schema: 'X',
     });
     const rootless = { format: 1, entities: { A: { fields: { a: field('number') } } } };
     invalid(() => Schema.from({ [BRAND]: 'Schema', toSnapshot: () => rootless }), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: 'The snapshot has no root',
     });
   });
@@ -181,11 +181,11 @@ describe('Schema', () => {
     const schema = Schema.from(User, { entity: 'User' });
     assert.equal(schema.source, User);
     invalid(() => Schema.from(User, { entity: 'Address' }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'A metaschema Schema builds its own entity "User", not "Address"',
     });
     invalid(() => Schema.from({ a: 'number' }, { metaschema: ms, entity: 'B' }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
     });
     // Built again, another entity of its snapshot has no metaschema Schema: the
     // one it was read from checks other values.
@@ -201,32 +201,32 @@ describe('Schema', () => {
     // A metaschema that writes another format.
     const newer = { [BRAND]: 'Schema', toSnapshot: () => ({ format: 2, root: 'T' }) };
     invalid(() => Schema.from(newer), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: format,
       schema: 'T',
       field: '',
     });
     const model2 = { [BRAND]: 'Model', toJSON: () => ({ format: 2, entities: { A: {} } }) };
-    invalid(() => Schema.from(model2, { entity: 'A' }), { code: 'ERR_INVALID_SNAPSHOT' });
-    invalid(() => Schema.fromModel(model2), { code: 'ERR_INVALID_SNAPSHOT', message: format });
+    invalid(() => Schema.from(model2, { entity: 'A' }), { code: 'ALX_ERR_INVALID_SNAPSHOT' });
+    invalid(() => Schema.fromModel(model2), { code: 'ALX_ERR_INVALID_SNAPSHOT', message: format });
     invalid(() => new Schema(snapshotOf({ a: field('string') }), { entity: 'Missing' }), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: 'The snapshot has no entity "Missing"',
       schema: 'Missing',
     });
     invalid(() => new Schema({ format: 1, root: 'T', entities: { T: 5 } }), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: 'The entity "T" is not an object',
     });
     // An inherited member is not an entity.
     invalid(() => new Schema({ format: 1, root: 'toString', entities: {} }), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: 'The snapshot has no entity "toString"',
     });
   });
 
   it('should name the field of a broken snapshot', () => {
-    const code = 'ERR_INVALID_SNAPSHOT';
+    const code = 'ALX_ERR_INVALID_SNAPSHOT';
     refused(
       { a: { required: true } },
       { code, field: 'a', message: 'A field needs a type at "a"' },
@@ -292,16 +292,19 @@ describe('Schema', () => {
     let fields = { a: field('string') };
     for (let i = 0; i < 70; i++) fields = { a: struct(fields) };
     const deep = Array.from({ length: 66 }, () => 'a').join('.');
-    refused(fields, { code: 'ERR_INVALID_SNAPSHOT', field: deep, message: message(deep) });
+    refused(fields, { code: 'ALX_ERR_INVALID_SNAPSHOT', field: deep, message: message(deep) });
     // Lists of lists.
     let list = field('string');
     for (let i = 0; i < 70; i++) list = field('array', { value: list });
     const items = `l${'[]'.repeat(65)}`;
-    refused({ l: list }, { code: 'ERR_INVALID_SNAPSHOT', field: items, message: message(items) });
+    refused(
+      { l: list },
+      { code: 'ALX_ERR_INVALID_SNAPSHOT', field: items, message: message(items) },
+    );
     // Schemas of one type, held as a field.
     let one = field('string');
     for (let i = 0; i < 70; i++) one = struct(one);
-    refused({ s: one }, { code: 'ERR_INVALID_SNAPSHOT', field: 's', message: message('s') });
+    refused({ s: one }, { code: 'ALX_ERR_INVALID_SNAPSHOT', field: 's', message: message('s') });
     // 64 levels are deep enough.
     let fine = { a: field('string') };
     for (let i = 0; i < 63; i++) fine = { a: struct(fine) };
@@ -329,12 +332,12 @@ describe('Schema', () => {
     const message = (name) => `The entity "${name}" refers to itself through references alone`;
     const ref = (name) => ({ type: { type: name, one: name } });
     invalid(() => new Schema({ format: 1, root: 'R', entities: { R: ref('R') } }), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: message('R'),
     });
     const cycle = { format: 1, root: 'A', entities: { A: ref('B'), B: ref('C'), C: ref('A') } };
-    invalid(() => new Schema(cycle), { code: 'ERR_INVALID_SNAPSHOT', message: message('A') });
-    invalid(() => Schema.fromModel(cycle), { code: 'ERR_INVALID_SNAPSHOT' });
+    invalid(() => new Schema(cycle), { code: 'ALX_ERR_INVALID_SNAPSHOT', message: message('A') });
+    invalid(() => Schema.fromModel(cycle), { code: 'ALX_ERR_INVALID_SNAPSHOT' });
     // A record between two references is a recursion, not a cycle.
     const R = new Schema({
       format: 1,
@@ -351,12 +354,12 @@ describe('Schema', () => {
       return out;
     };
     const tuple = field('tuple', { value: holed([field('number'), field('number')]) });
-    refused({ t: tuple }, { code: 'ERR_INVALID_SNAPSHOT', field: 't[1]' });
+    refused({ t: tuple }, { code: 'ALX_ERR_INVALID_SNAPSHOT', field: 't[1]' });
     const branch = struct({ k: field('enum', { enum: ['a'] }) });
     const union = field('union', { discriminator: 'k', union: holed([branch, branch]) });
-    refused({ u: union }, { code: 'ERR_INVALID_SNAPSHOT', field: 'u[1]' });
+    refused({ u: union }, { code: 'ALX_ERR_INVALID_SNAPSHOT', field: 'u[1]' });
     const aliases = holed(['a', 'b', 'c']);
-    refused({ n: field('string', { aliases }) }, { code: 'ERR_INVALID_SNAPSHOT', field: 'n' });
+    refused({ n: field('string', { aliases }) }, { code: 'ALX_ERR_INVALID_SNAPSHOT', field: 'n' });
   });
 
   it('should treat what breaks the reader unchecked as an invalid snapshot', () => {
@@ -370,7 +373,7 @@ describe('Schema', () => {
       () => new Schema({ format: 1, root: 'T', entities: { T: entity } }),
       (error) => {
         assert.ok(error instanceof SchemaDefinitionError);
-        assert.equal(error.code, 'ERR_INVALID_SNAPSHOT');
+        assert.equal(error.code, 'ALX_ERR_INVALID_SNAPSHOT');
         assert.equal(error.message, 'The snapshot cannot be read');
         assert.equal(error.schema, 'T');
         assert.equal(error.cause, cause);
@@ -381,7 +384,7 @@ describe('Schema', () => {
     for (const name of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
       const types = Object.defineProperty({}, name, { value: {}, enumerable: true });
       invalid(() => new Schema(snapshotOf({ a: field(name) }, types)), {
-        code: 'ERR_UNKNOWN_TYPE',
+        code: 'ALX_ERR_UNKNOWN_TYPE',
         field: 'a',
       });
     }
@@ -409,7 +412,7 @@ describe('Schema', () => {
   });
 
   it('should handle unknown and custom types', () => {
-    const code = 'ERR_UNKNOWN_TYPE';
+    const code = 'ALX_ERR_UNKNOWN_TYPE';
     refused(
       { price: field('float') },
       { code, field: 'price', message: 'Unknown type "float" at "price"' },
@@ -473,11 +476,11 @@ describe('Schema', () => {
     });
     assert.equal(typed.toString(), '{e:string,a:string}');
     assert.deepEqual(typed.decode(['x', 'y']), { e: 'x', a: 'y' });
-    assert.throws(() => typed.decode([1, 'y']), { code: 'type', path: 'e' });
+    assert.throws(() => typed.decode([1, 'y']), { code: 'ALX_ERR_DECODE_TYPE', path: 'e' });
   });
 
   it('should report enum, flags and default errors', () => {
-    const ENUM = { code: 'ERR_INVALID_ENUM', field: 'role' };
+    const ENUM = { code: 'ALX_ERR_INVALID_ENUM', field: 'role' };
     // metaschema writes these; an enum travels as an index, so its values are unique.
     for (const values of [['a', 'a'], [1, '1'], ['a', true], ['__proto__']]) {
       invalid(() => define({ role: { enum: values } }), {
@@ -494,7 +497,7 @@ describe('Schema', () => {
     assert.deepEqual(wide.encode({ role: 39 }), [39]);
     assert.deepEqual(wide.decode([39]), { role: 39 });
     const FLAGS = {
-      code: 'ERR_INVALID_FLAGS',
+      code: 'ALX_ERR_INVALID_FLAGS',
       field: 'perms',
       message: 'Expected unique names at "perms"',
     };
@@ -539,7 +542,7 @@ describe('Schema', () => {
     assert.ok(Object.is(define({ n: { type: 'number', default: -0 } }).decode([]).n, 0));
     assert.deepEqual(define({ n: { type: 'string', default: 'x' } }).decode([]), { n: 'x' });
     assert.throws(() => define({ n: { type: 'string', default: null } }).decode([]), {
-      code: 'required',
+      code: 'ALX_ERR_DECODE_REQUIRED',
     });
     // A default of another type is no value of the slot: the wire has no use for it.
     for (const [type, more, text] of [
@@ -556,7 +559,7 @@ describe('Schema', () => {
     assert.throws(
       () => new Schema(snapshotOf({ n: field('boolean', { default: 'yes' }) })).decode([]),
       {
-        code: 'required',
+        code: 'ALX_ERR_DECODE_REQUIRED',
       },
     );
   });
@@ -565,12 +568,12 @@ describe('Schema', () => {
     const u = (union, more) => field('union', { discriminator: 'k', union, ...more });
     const branch = (k, more) => struct({ k: field('enum', { enum: [k], ...more }) });
     invalid(() => define({ u: { union: [{ k: { enum: ['a'] } }] } }), {
-      code: 'ERR_INVALID_UNION',
+      code: 'ALX_ERR_INVALID_UNION',
       field: 'u',
       message: 'A union needs a discriminator at "u"',
     });
-    refused({ u: u([branch('a')], { discriminator: '' }) }, { code: 'ERR_INVALID_UNION' });
-    refused({ u: u([branch('a')], { discriminator: 1 }) }, { code: 'ERR_INVALID_UNION' });
+    refused({ u: u([branch('a')], { discriminator: '' }) }, { code: 'ALX_ERR_INVALID_UNION' });
+    refused({ u: u([branch('a')], { discriminator: 1 }) }, { code: 'ALX_ERR_INVALID_UNION' });
     // A branch leads with its tag: it cannot be a sparse record.
     invalid(
       () =>
@@ -579,12 +582,12 @@ describe('Schema', () => {
           { sparse: ['u[0]'] },
         ),
       {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         field: 'u[0]',
         message: 'Option "sparse" takes no branch of a union at "u[0]"',
       },
     );
-    const code = 'ERR_INVALID_UNION';
+    const code = 'ALX_ERR_INVALID_UNION';
     for (const union of [[], 'x', undefined]) {
       refused(
         { u: u(union) },
@@ -610,13 +613,13 @@ describe('Schema', () => {
     // A sparse branch has no position for its tag.
     const definition = { u: { union: [{ k: { enum: ['a'] }, v: '?number' }], discriminator: 'k' } };
     invalid(() => define(definition, { sparse: ['u[0]'] }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       field: 'u[0]',
     });
     refused(
       { u: u([branch('a', {}), struct({ k: field('enum', { enum: [] }) })]) },
       {
-        code: 'ERR_INVALID_ENUM',
+        code: 'ALX_ERR_INVALID_ENUM',
         field: 'u[1].k',
       },
     );
@@ -624,42 +627,42 @@ describe('Schema', () => {
 
   it('should refuse keys a struct cannot have', () => {
     invalid(() => define(JSON.parse('{"__proto__":"string"}')), {
-      code: 'ERR_RESERVED_KEY',
+      code: 'ALX_ERR_RESERVED_KEY',
       field: '__proto__',
       message: 'Reserved key "__proto__" at "__proto__"',
     });
     invalid(() => define({ a: JSON.parse('{"__proto__":"string"}') }), {
-      code: 'ERR_RESERVED_KEY',
+      code: 'ALX_ERR_RESERVED_KEY',
       field: 'a.__proto__',
     });
     invalid(() => define({ 1: 'string' }), {
-      code: 'ERR_INTEGER_KEY',
+      code: 'ALX_ERR_INTEGER_KEY',
       field: '1',
       message: 'Integer-like key "1": JavaScript orders it first at "1"',
     });
     invalid(() => define({ a: 'string', '007': 'string' }), {
-      code: 'ERR_INTEGER_KEY',
+      code: 'ALX_ERR_INTEGER_KEY',
       field: '007',
     });
     invalid(() => define({ '': 'string' }), {
-      code: 'ERR_INVALID_DEFINITION',
+      code: 'ALX_ERR_INVALID_DEFINITION',
       field: '[""]',
       message: 'Invalid key "" at "[""]"',
     });
     invalid(() => define({ a: { '': 'string' } }), {
-      code: 'ERR_INVALID_DEFINITION',
+      code: 'ALX_ERR_INVALID_DEFINITION',
       field: 'a[""]',
       message: 'Invalid key "" at "a[""]"',
     });
     // A struct needs a position: calculated fields have none.
     invalid(() => define({ Struct: {} }), {
-      code: 'ERR_INVALID_DEFINITION',
+      code: 'ALX_ERR_INVALID_DEFINITION',
       field: '',
       message: 'A struct needs fields',
     });
-    invalid(() => define({ a: () => 1 }), { code: 'ERR_INVALID_DEFINITION' });
+    invalid(() => define({ a: () => 1 }), { code: 'ALX_ERR_INVALID_DEFINITION' });
     invalid(() => define({ a: { b: () => 1 } }), {
-      code: 'ERR_INVALID_DEFINITION',
+      code: 'ALX_ERR_INVALID_DEFINITION',
       message: 'A struct needs fields at "a"',
     });
     // A calculated field is skipped; a stored kind adds its id.
@@ -668,7 +671,7 @@ describe('Schema', () => {
   });
 
   it('should resolve references by name', () => {
-    const code = 'ERR_UNKNOWN_REFERENCE';
+    const code = 'ALX_ERR_UNKNOWN_REFERENCE';
     invalid(() => define({ ref: 'Missing' }), {
       code,
       field: 'ref',
@@ -724,7 +727,7 @@ describe('Schema', () => {
 
   it('should apply options by path', () => {
     const options = (definition, value, expected) =>
-      invalid(() => define(definition, value), { code: 'ERR_INVALID_OPTIONS', ...expected });
+      invalid(() => define(definition, value), { code: 'ALX_ERR_INVALID_OPTIONS', ...expected });
     options(
       { n: 'number' },
       { intern: ['n'] },
@@ -830,7 +833,7 @@ describe('Schema', () => {
   it('should let a layout name a collection, rows included', () => {
     for (const layout of ['rows', 'flat']) {
       invalid(() => define({ name: 'string' }, { layout: { name: layout } }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         field: 'name',
       });
     }
@@ -887,14 +890,17 @@ describe('Schema', () => {
     ];
     const source = define({ a: 'string' }).source;
     for (const value of values) {
-      invalid(() => new Schema('T', source, value), { code: 'ERR_INVALID_OPTIONS', schema: 'T' });
+      invalid(() => new Schema('T', source, value), {
+        code: 'ALX_ERR_INVALID_OPTIONS',
+        schema: 'T',
+      });
     }
     invalid(() => new Schema('T', source, 1), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid options: expected an object',
     });
     invalid(() => new Schema('T', source, { validate: 'both' }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid option "validate"',
     });
     // An option given as undefined is not given.
@@ -922,12 +928,14 @@ describe('Schema', () => {
     };
     for (const key of Object.keys(settings)) {
       invalid(() => Schema.fromModel(Model, { [key]: settings[key] }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: `Option "${key}" names one schema: give it in "entities"`,
         schema: '',
       });
     }
-    invalid(() => Schema.fromModel(Model, { validate: 'both' }), { code: 'ERR_INVALID_OPTIONS' });
+    invalid(() => Schema.fromModel(Model, { validate: 'both' }), {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+    });
     // Each entity in its order, with the shared options and its own.
     const built = Schema.fromModel(Model, {
       codegen: false,
@@ -950,19 +958,19 @@ describe('Schema', () => {
       () => Schema.from(Model, { ...misnamed, entity: 'B' }),
     ]) {
       invalid(build, {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: 'Option "entities" names no entity of the snapshot: "Bee"',
       });
     }
     invalid(() => Schema.from(Model, { entity: 'B', entities: { A: { bogus: 1 } } }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid option "bogus"',
       schema: 'A',
     });
     for (const key of ['entity', 'entities', 'metaschema']) {
       const own = { entity: 'A', entities: {}, metaschema: ms };
       invalid(() => Schema.fromModel(Model, { entities: { B: { [key]: own[key] } } }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: `Option "${key}" is no option of an entity`,
       });
     }
@@ -995,11 +1003,11 @@ describe('Schema', () => {
       assert.deepEqual(alias.keys, Point.keys);
       assert.equal(alias.layout, 'dense');
       assert.deepEqual(alias.encode({ x: 1 }), [1]);
-      assert.throws(() => alias.encode(5), { code: 'object' });
+      assert.throws(() => alias.encode(5), { code: 'ALX_ERR_ENCODE_OBJECT' });
     }
     assert.equal(Path.layout, 'rows');
     assert.deepEqual(Path.encode([{ x: 1 }]), [[1]]);
-    assert.throws(() => Path.encode({}), { code: 'array' });
+    assert.throws(() => Path.encode({}), { code: 'ALX_ERR_ENCODE_ARRAY' });
     assert.deepEqual(Path.list.encode([[{ x: 1 }]]), [[[1]]]);
     // Its items are the items of what it stands for.
     const { stringifyItems } = require('../../stream.js');
@@ -1095,7 +1103,7 @@ describe('Schema', () => {
     // Anything else is an invalid option, a name of the prototype included.
     for (const value of ['sha256', 'FNV1A64', 'fnv1a128', '', 'constructor', 'toString', 1]) {
       invalid(() => define({ a: 'number' }, { fingerprint: value }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: 'Invalid option "fingerprint": fnv1a32, fnv1a64 or a function',
       });
     }
@@ -1105,7 +1113,7 @@ describe('Schema', () => {
     for (const id of [42, '', null]) {
       const schema = define({ a: 'number' }, { fingerprint: () => id });
       invalid(() => schema.id, {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: 'Option "fingerprint" returns a non-empty string',
       });
     }
@@ -1139,13 +1147,17 @@ for (const [backend, options] of BACKENDS) {
         const bad = { id: 'x' };
         assert.deepEqual(schema.encode(bad), ['x'], label);
         if (validate) {
-          assert.throws(() => schema.decode(['x']), { code: 'type', path: 'id' }, label);
+          assert.throws(
+            () => schema.decode(['x']),
+            { code: 'ALX_ERR_DECODE_TYPE', path: 'id' },
+            label,
+          );
         } else {
           assert.deepEqual(schema.decode(['x']), { id: 'x', tags: null }, label);
         }
         // The shape is checked either way.
-        assert.throws(() => schema.encode(5), { code: 'object' }, label);
-        assert.throws(() => schema.decode('x'), { code: 'structure' }, label);
+        assert.throws(() => schema.encode(5), { code: 'ALX_ERR_ENCODE_OBJECT' }, label);
+        assert.throws(() => schema.decode('x'), { code: 'ALX_ERR_DECODE_STRUCTURE' }, label);
         // The list inherits the mode.
         const rows = schema.list;
         assert.deepEqual(rows.encode([bad]), [['x']], label);
@@ -1160,7 +1172,7 @@ for (const [backend, options] of BACKENDS) {
         },
         { ...options, validate: false, entities: { Inner: { validate: true } } },
       );
-      assert.throws(() => Outer.decode([['x'], [1]]), { code: 'type', path: 'a.n' });
+      assert.throws(() => Outer.decode([['x'], [1]]), { code: 'ALX_ERR_DECODE_TYPE', path: 'a.n' });
       assert.deepEqual(Outer.decode([[1], ['y']]), { a: { n: 1 }, b: { n: 'y' } });
     });
   });
@@ -1178,7 +1190,10 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Optional.decode(['a', null]), ['a', null]);
       const Required = define('string', options).list;
       assert.equal(Required.toString(), '[string]');
-      assert.throws(() => Required.decode(['a', null]), { code: 'type', path: '[1]' });
+      assert.throws(() => Required.decode(['a', null]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: '[1]',
+      });
       const Dates = define('date', options).list;
       assert.deepEqual(Dates.encode([new Date(5)]), [5]);
       assert.deepEqual(Dates.decode([5]), [new Date(5)]);
@@ -1226,9 +1241,12 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(Object.getPrototypeOf(decoded), Object.prototype);
       assert.ok(Object.hasOwn(decoded, 'toString'));
       assert.equal({}.polluted, undefined);
-      assert.throws(() => schema.decode(keys.map(() => 1)), { code: 'type', path: keys[0] });
+      assert.throws(() => schema.decode(keys.map(() => 1)), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: keys[0],
+      });
       assert.throws(() => schema.decode([...keys, 9]), {
-        code: 'enum',
+        code: 'ALX_ERR_DECODE_ENUM',
         message: `Field "role" is not of enum: x"y, z\\w, ${PS}`,
       });
     });
@@ -1274,10 +1292,10 @@ describe('Schema', () => {
     const brand = Symbol.for('alexify.metaschema.brand');
     const broken = { [brand]: 'Model', toJSON: () => ({ format: 2 }) };
     assert.throws(() => Schema.fromModel(broken), {
-      code: 'ERR_INVALID_SNAPSHOT',
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
       message: 'A snapshot of format 1 with entities is expected',
     });
-    assert.throws(() => Schema.fromModel({ format: 2 }), { code: 'ERR_SCHEMA_EXPECTED' });
+    assert.throws(() => Schema.fromModel({ format: 2 }), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   });
 
   // A snapshot may come from a peer: whatever it holds, reading it throws
@@ -1348,20 +1366,24 @@ describe('Schema', () => {
         { ...options, sparse: ['["a.b"]'] },
       );
       assert.equal(schema.toString().startsWith('{a.b:sparse{c:number},a:{b:{c:number}}'), true);
-      assert.throws(() => schema.decode([[1, 'x']]), { code: 'type', path: '["a.b"].c' }, backend);
+      assert.throws(
+        () => schema.decode([[1, 'x']]),
+        { code: 'ALX_ERR_DECODE_TYPE', path: '["a.b"].c' },
+        backend,
+      );
       assert.throws(
         () => schema.decode([[1, 1], [['x']]]),
-        { code: 'type', path: 'a.b.c' },
+        { code: 'ALX_ERR_DECODE_TYPE', path: 'a.b.c' },
         backend,
       );
       assert.throws(
         () => schema.decode([[1, 1], [[1]], ['x']]),
-        { code: 'type', path: '["list[]"][0]' },
+        { code: 'ALX_ERR_DECODE_TYPE', path: '["list[]"][0]' },
         backend,
       );
       assert.throws(
         () => schema.encode({ 'a.b': {}, a: { b: {} }, 'list[]': [], u: { 'k.d': 'nope' } }),
-        { code: 'union', path: 'u["k.d"]' },
+        { code: 'ALX_ERR_ENCODE_UNION', path: 'u["k.d"]' },
         backend,
       );
       assert.throws(() => schema.decode([[1, 1], [[1]], [], [5]]), { path: 'u["k.d"]' }, backend);
@@ -1371,18 +1393,18 @@ describe('Schema', () => {
       );
       assert.throws(
         () => columns.decode([[1, 'x']]),
-        { code: 'type', path: '[1]["at.x"]' },
+        { code: 'ALX_ERR_DECODE_TYPE', path: '[1]["at.x"]' },
         backend,
       );
     }
     // An option path names the key quoted too.
     assert.throws(() => define({ 'a.b': { c: 'number' } }, { sparse: ['a.b'] }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Option "sparse" names no place of the schema at "a.b"',
     });
     // A flag name like an integer would come first among the decoded keys.
     invalid(() => define({ f: { flags: ['read', '1'] } }), {
-      code: 'ERR_INTEGER_KEY',
+      code: 'ALX_ERR_INTEGER_KEY',
       field: 'f',
       message: 'Integer-like flag name "1": JavaScript orders it first at "f"',
     });
@@ -1399,14 +1421,14 @@ describe('Schema', () => {
       },
     };
     invalid(() => new Schema(snapshot), {
-      code: 'ERR_UNKNOWN_TYPE',
+      code: 'ALX_ERR_UNKNOWN_TYPE',
       schema: 'B',
       field: 'c',
       message: 'Unknown type "nope" at "c" (reached from "A" at "b")',
     });
     // A layout of a path names the path.
     invalid(() => define({ list: { array: { a: 'number' } } }, { layout: { list: 'grid' } }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'Invalid option "layout" at "list": rows, flat or columns',
     });
     // A long enum's expected values are its first ones.
@@ -1415,7 +1437,7 @@ describe('Schema', () => {
     assert.throws(
       () => big.decode([500]),
       (error) => {
-        assert.equal(error.code, 'enum');
+        assert.equal(error.code, 'ALX_ERR_DECODE_ENUM');
         assert.ok(error.message.endsWith(`${values.slice(0, 16).join(', ')}, …`));
         return true;
       },

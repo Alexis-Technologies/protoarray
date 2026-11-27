@@ -50,13 +50,17 @@ const isForeign = (value, brand) => isObject(value) && value[FOREIGN] === brand;
 
 // A mistake on the command line, and what the CLI itself refuses of a module
 // that loads: told from an error inside the module, whose stack is reported.
-// Each has a code, as the errors of protoarray do, for the JSON of a failure.
+// Each takes Error's `(message, options = {})` and has a code of its own, as
+// the errors of protoarray do, for the JSON of a failure.
 class UsageError extends Error {
-  code = 'ERR_USAGE';
+  code = 'ALX_ERR_USAGE';
 }
-class Refusal extends Error {
-  code = 'ERR_REFUSED';
+UsageError.prototype.name = 'UsageError';
+
+class RefusedError extends Error {
+  code = 'ALX_ERR_REFUSED';
 }
+RefusedError.prototype.name = 'RefusedError';
 
 // A key of a record as given, `__proto__` included: an ES module may export it.
 const put = (object, key, value) =>
@@ -110,7 +114,7 @@ const schemaOf = (value) => {
 const exported = (loaded) => {
   const out = {};
   const add = (name, schema) => {
-    if (Object.hasOwn(out, name)) throw new Refusal(`Two schemas are exported as "${name}"`);
+    if (Object.hasOwn(out, name)) throw new RefusedError(`Two schemas are exported as "${name}"`);
     put(out, name, schema);
   };
   const keys = Object.keys(loaded);
@@ -154,10 +158,10 @@ const schemasOf = (loaded, only) => {
   const out = {};
   for (let i = 0; i < chosen.length; i++) {
     const name = chosen[i];
-    if (!Object.hasOwn(all, name)) throw new Refusal(`The module exports no schema "${name}"`);
+    if (!Object.hasOwn(all, name)) throw new RefusedError(`The module exports no schema "${name}"`);
     put(out, name, all[name]);
   }
-  if (Object.keys(out).length === 0) throw new Refusal('The module exports no schema');
+  if (Object.keys(out).length === 0) throw new RefusedError('The module exports no schema');
   return out;
 };
 
@@ -191,12 +195,16 @@ const readBaseline = (file) => {
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (error) {
-    throw new Refusal(`Cannot read the baseline ${file}: ${error.message}`);
+    throw new RefusedError(`Cannot read the baseline ${file}: ${error.message}`, {
+      cause: error,
+    });
   }
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Refusal(`The baseline ${file} is not JSON: ${error.message}`);
+    throw new RefusedError(`The baseline ${file} is not JSON: ${error.message}`, {
+      cause: error,
+    });
   }
 };
 
@@ -280,7 +288,7 @@ const check = async (args, usage) => {
   for (let i = 0; i < only.length; i++) {
     const name = only[i];
     if (!all.has(name)) {
-      throw new Refusal(`Neither the module nor the baseline has a schema "${name}"`);
+      throw new RefusedError(`Neither the module nor the baseline has a schema "${name}"`);
     }
     const was = Object.hasOwn(previous, name) ? previous[name] : undefined;
     const now = Object.hasOwn(current, name) ? current[name] : undefined;
@@ -369,7 +377,7 @@ const parseArgs = (argv) => {
 // its code and the schema and field it names; anything else (a module that
 // does not load) with its stack, which names the file and the line.
 const report = (error) => {
-  if (error instanceof UsageError || error instanceof Refusal) return error.message;
+  if (error instanceof UsageError || error instanceof RefusedError) return error.message;
   if (error instanceof Error && error.name === 'SchemaDefinitionError') {
     const where = [];
     if (error.schema) where.push(`schema "${error.schema}"`);

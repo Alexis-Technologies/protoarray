@@ -40,7 +40,7 @@ other on random schemas.
 
 ```js
 Schema.from(source, { codegen: false }); // closures, everywhere
-Schema.from(source, { codegen: true });  // codegen, or ERR_CODEGEN_UNAVAILABLE
+Schema.from(source, { codegen: true });  // codegen, or ALX_ERR_CODEGEN_UNAVAILABLE
 ```
 
 The runtime is asked once, when the first schema that may use generated code is built: a program

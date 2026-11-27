@@ -131,8 +131,9 @@ protoarray alone.
 | Evolution | append-only positions; `{ strict: true }` rejects elements beyond the schema; `schema.id` tells versions apart, 32 bits by default, `{ fingerprint: 'fnv1a64' }` for a registry of many schemas, or your own function; `compatible(previous, next)` and `protoarray check` hold a module to the rules in CI (`@alexify/protoarray/evolve`) |
 
 See the [guide](https://protoarray.vercel.app/guide/schema) for every form, and
-[Migrating from 1.x](https://protoarray.vercel.app/guide/migrating-from-1) for the upgrade: the
-wire did not change.
+[Migrating from 2.x](https://protoarray.vercel.app/guide/migrating-from-2) or
+[from 1.x](https://protoarray.vercel.app/guide/migrating-from-1) for the upgrade: the wire did not
+change.
 
 ## Benchmarks
 

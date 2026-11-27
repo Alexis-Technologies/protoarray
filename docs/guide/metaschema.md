@@ -105,13 +105,13 @@ values that pass `check` are the values the wire carries:
 | `integer`, `any`, `unknown`, `null` | as is; `any` and `unknown` as `json` |
 | `date`, `bigint`, `bytes`, `flags`, `decimals` | epoch milliseconds, a decimal string, base64, a bitmask, a scaled integer |
 | `{ union: [...], discriminator }` | `[tag, ...fields]` |
-| `{ union: [...] }` without a discriminator | `ERR_UNKNOWN_TYPE`: no positional form |
+| `{ union: [...] }` without a discriminator | `ALX_ERR_UNKNOWN_TYPE`: no positional form |
 | a reference to a stored kind (`Entity`, `Registry`, …) | its id, a string, unless `embed: true` or `references: 'embed'` |
 | a reference to a memory kind (`Struct`, a schema without a kind) | the record, unless `embed: false` or `references: 'id'` |
 | a stored kind's id field, `<entity>Id` | the last field, optional |
 | a struct whose first key is a type name | that type: a struct names its kind first, `{ Struct: {}, type: … }` |
 | a type alias, `{ money: { js: 'number' } }` | its type, down the chain |
-| a custom type with `checkType` | the wire type the `types` option gives it, `ERR_UNKNOWN_TYPE` without |
+| a custom type with `checkType` | the wire type the `types` option gives it, `ALX_ERR_UNKNOWN_TYPE` without |
 | `length`, `min`, `max`, `pattern`, `format`, `validate`, `unique` | not on the wire: metaschema checks them |
 | a `default` that is a function, a `Date` or a bigint | not on the wire: metaschema's `parse` applies it |
 | `parse` and `serialize` on a field | metaschema's: protoarray encodes the value it is given |

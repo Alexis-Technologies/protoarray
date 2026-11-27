@@ -147,12 +147,15 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Node.encode(tree), wire);
       assert.deepEqual(Node.decode(wire), tree);
       assert.throws(() => Node.decode([1, [0, 1], [1, [0, 2], [7]]]), {
-        code: 'union',
+        code: 'ALX_ERR_DECODE_UNION',
         path: 'right.right.type',
       });
-      assert.throws(() => Node.decode([1, [0, 'x'], [0, 3]]), { code: 'type', path: 'left.v' });
+      assert.throws(() => Node.decode([1, [0, 'x'], [0, 3]]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'left.v',
+      });
       assert.throws(() => Node.encode({ ...tree, left: { type: 'nope' } }), {
-        code: 'union',
+        code: 'ALX_ERR_ENCODE_UNION',
         path: 'left.type',
       });
     });
@@ -172,7 +175,7 @@ for (const [backend, options] of BACKENDS) {
         args: null,
       });
       // The union's options apply to its branches, not those of the schemas they came from.
-      assert.throws(() => Mixed.decode([0, 1, 'm']), { code: 'type', path: 'id' });
+      assert.throws(() => Mixed.decode([0, 1, 'm']), { code: 'ALX_ERR_DECODE_TYPE', path: 'id' });
       assert.equal(
         Mixed.toString(),
         define({ union: [Call, Event], discriminator: 'type' }).toString(),
@@ -187,7 +190,7 @@ for (const [backend, options] of BACKENDS) {
             () => schema.encode(value),
             (error) => {
               assert.ok(error instanceof EncodeError);
-              assert.equal(error.code, 'union');
+              assert.equal(error.code, 'ALX_ERR_ENCODE_UNION');
               assert.equal(error.path, 'type');
               assert.equal(error.schema, 'Packet');
               assert.equal(error.message, 'Field "type" is not of union: call, event, ping, pong');
@@ -200,21 +203,21 @@ for (const [backend, options] of BACKENDS) {
             () => schema.decode(wire),
             (error) => {
               assert.ok(error instanceof DecodeError);
-              assert.equal(error.code, 'union');
+              assert.equal(error.code, 'ALX_ERR_DECODE_UNION');
               assert.equal(error.path, 'type');
               return true;
             },
           );
         }
-        assert.throws(() => schema.encode(5), { code: 'object', path: '' });
-        assert.throws(() => schema.decode('x'), { code: 'structure', path: '' });
+        assert.throws(() => schema.encode(5), { code: 'ALX_ERR_ENCODE_OBJECT', path: '' });
+        assert.throws(() => schema.decode('x'), { code: 'ALX_ERR_DECODE_STRUCTURE', path: '' });
       }
       // Without validation the fields themselves are trusted, as in any struct.
       assert.deepEqual(loose.decode([0, 1]), { type: 'call', id: 1, method: null, args: null });
       assert.deepEqual(loose.encode({ type: 'call' }), [0, null, null]);
       // The other fields of a value are trusted on the way in, whatever validate says.
       assert.deepEqual(Packet.encode({ type: 'call' }), [0, null, null]);
-      assert.throws(() => Packet.decode([0, 1, 'm']), { code: 'type', path: 'id' });
+      assert.throws(() => Packet.decode([0, 1, 'm']), { code: 'ALX_ERR_DECODE_TYPE', path: 'id' });
     });
 
     it('should trim trailing optionals down to the tag', () => {
@@ -240,10 +243,12 @@ for (const [backend, options] of BACKENDS) {
       });
       assert.deepEqual(Packet.decode([1, 'n', 1], { strict: true }).data, 1);
       assert.throws(() => Packet.decode([1, 'n', 1, 'future'], { strict: true }), {
-        code: 'extra',
+        code: 'ALX_ERR_DECODE_EXTRA',
         path: '',
       });
-      assert.throws(() => Packet.decode([2, 'x'], { strict: true }), { code: 'extra' });
+      assert.throws(() => Packet.decode([2, 'x'], { strict: true }), {
+        code: 'ALX_ERR_DECODE_EXTRA',
+      });
     });
 
     it('should carry the path of errors inside a branch', () => {
@@ -257,16 +262,16 @@ for (const [backend, options] of BACKENDS) {
             ],
           ]),
         {
-          code: 'type',
+          code: 'ALX_ERR_DECODE_TYPE',
           path: 'batch[1].name',
         },
       );
       assert.throws(() => Envelope.decode([[[0, '1', 'm'], [9]]]), {
-        code: 'union',
+        code: 'ALX_ERR_DECODE_UNION',
         path: 'batch[1].type',
       });
       assert.throws(() => Envelope.decode([[[0, '1', 'm'], null]]), {
-        code: 'type',
+        code: 'ALX_ERR_DECODE_TYPE',
         path: 'batch[1]',
         message: 'Field "batch[1]" is not of expected type: object',
       });
@@ -276,7 +281,7 @@ for (const [backend, options] of BACKENDS) {
       ]);
       assert.deepEqual(Envelope.encode({ batch: [{ type: 'event' }] }), [[[1, null]]]);
       assert.throws(() => Envelope.encode({ batch: [{ type: 'x' }] }), {
-        code: 'union',
+        code: 'ALX_ERR_ENCODE_UNION',
         path: 'batch[0].type',
       });
     });
@@ -286,8 +291,12 @@ for (const [backend, options] of BACKENDS) {
 describe('Union', () => {
   it('should refuse invalid definitions', () => {
     // metaschema reads a union without a discriminator; protoarray has no wire for it.
-    invalid({ union: [Call, Event] }, 'ERR_INVALID_UNION', 'A union needs a discriminator');
-    invalid({ union: ['string', 'number'] }, 'ERR_INVALID_UNION', 'A union needs a discriminator');
+    invalid({ union: [Call, Event] }, 'ALX_ERR_INVALID_UNION', 'A union needs a discriminator');
+    invalid(
+      { union: ['string', 'number'] },
+      'ALX_ERR_INVALID_UNION',
+      'A union needs a discriminator',
+    );
     // The tag is the index of a value among all of them: 1 and '1' would share it.
     invalid(
       {
@@ -297,13 +306,13 @@ describe('Union', () => {
         ],
         discriminator: 'type',
       },
-      'ERR_INVALID_UNION',
+      'ALX_ERR_INVALID_UNION',
       'The values of the discriminator must be unique',
     );
     // A sparse branch would put its mask where the tag goes.
     invalid(
       { union: [Event, Call], discriminator: 'type' },
-      'ERR_INVALID_OPTIONS',
+      'ALX_ERR_INVALID_OPTIONS',
       'Option "sparse" takes no branch of a union at "[1]"',
       {
         sparse: ['[1]'],
@@ -314,15 +323,20 @@ describe('Union', () => {
         union: [Call, { Struct: {}, type: { enum: ['x'] }, next: 'Missing' }],
         discriminator: 'type',
       },
-      'ERR_UNKNOWN_REFERENCE',
+      'ALX_ERR_UNKNOWN_REFERENCE',
       'Unknown reference "Missing" at "[1].next"',
     );
-    invalid({ union: [Call], discriminator: 'type' }, 'ERR_INVALID_OPTIONS', undefined, {
+    invalid({ union: [Call], discriminator: 'type' }, 'ALX_ERR_INVALID_OPTIONS', undefined, {
       sparse: true,
     });
-    invalid({ array: { union: [Call], discriminator: 'type' } }, 'ERR_INVALID_OPTIONS', undefined, {
-      layout: 'flat',
-    });
+    invalid(
+      { array: { union: [Call], discriminator: 'type' } },
+      'ALX_ERR_INVALID_OPTIONS',
+      undefined,
+      {
+        layout: 'flat',
+      },
+    );
     // A key named `union` after the first one is a field like any other.
     assert.deepEqual(define({ id: 'number', union: 'string' }).keys, ['id', 'union']);
   });
@@ -356,9 +370,12 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Code.encode({ code: 3 }), [2]);
       assert.deepEqual(Code.decode([2]), { code: 3 });
       for (const value of ['1', '3', 1.5, true, [1], { valueOf: () => 1 }]) {
-        assert.throws(() => Code.encode({ code: value }), { code: 'union', path: 'code' });
+        assert.throws(() => Code.encode({ code: value }), {
+          code: 'ALX_ERR_ENCODE_UNION',
+          path: 'code',
+        });
       }
-      assert.throws(() => Code.decode([3]), { code: 'union', path: 'code' });
+      assert.throws(() => Code.decode([3]), { code: 'ALX_ERR_DECODE_UNION', path: 'code' });
     });
 
     it('should carry unions inside layouts and sparse records', () => {
@@ -377,13 +394,13 @@ for (const [backend, options] of BACKENDS) {
         ]);
         assert.deepEqual(Grid.decode(wire, { strict: true }), Grid.decode(wire));
         assert.throws(() => Grid.encode([{ p: { type: 'nope' } }]), {
-          code: 'union',
+          code: 'ALX_ERR_ENCODE_UNION',
           path: '[0].p.type',
         });
       }
       const Flat = define({ array: { p: Packet.source } }, { ...options, layout: 'flat' });
       assert.throws(() => Flat.decode([[2, 'extra']], { strict: true }), {
-        code: 'extra',
+        code: 'ALX_ERR_DECODE_EXTRA',
         path: '[0].p',
       });
       const Sparse = define(
@@ -393,10 +410,13 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Sparse.encode({ p: { type: 'pong' } }), [2, [2]]);
       assert.deepEqual(Sparse.decode([2, [2]]), { a: null, p: { type: 'pong' } });
       assert.throws(() => Sparse.decode([2, [2, 'x']], { strict: true }), {
-        code: 'extra',
+        code: 'ALX_ERR_DECODE_EXTRA',
         path: 'p',
       });
-      assert.throws(() => Sparse.decode([2, [7]]), { code: 'union', path: 'p.type' });
+      assert.throws(() => Sparse.decode([2, [7]]), {
+        code: 'ALX_ERR_DECODE_UNION',
+        path: 'p.type',
+      });
     });
 
     it('should handle hostile discriminator keys and values', () => {
@@ -417,7 +437,7 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Hostile.decode([2]), { [key]: 'd*/e' });
       assert.deepEqual(Hostile.decode([0, 'y']), { [key]: 'a"b', v: 'y' });
       assert.throws(() => Hostile.encode({ [key]: 'nope' }), {
-        code: 'union',
+        code: 'ALX_ERR_ENCODE_UNION',
         path: key,
         message: `Field "${key}" is not of union: ${values.join(', ')}`,
       });

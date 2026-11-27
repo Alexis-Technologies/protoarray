@@ -107,13 +107,17 @@ const readSnapshot = (context) => {
 
   const error = (code, text, path) => {
     const message = path === '' ? text : `${text} at "${path}"`;
-    return new SchemaDefinitionError(code, message, context.name, path);
+    return new SchemaDefinitionError(message, { code, schema: context.name, field: path });
   };
-  const broken = (text, path) => error('ERR_INVALID_SNAPSHOT', text, path);
+  const broken = (text, path) => error('ALX_ERR_INVALID_SNAPSHOT', text, path);
   const misplaced = (option, text, path) => {
     const where = path === '' ? '' : ` at "${path}"`;
     const message = `Option "${option}" ${text}${where}`;
-    return new SchemaDefinitionError('ERR_INVALID_OPTIONS', message, context.name, path);
+    return new SchemaDefinitionError(message, {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      schema: context.name,
+      field: path,
+    });
   };
 
   // Whether an option names this place; the ones that name no place are
@@ -149,9 +153,9 @@ const readSnapshot = (context) => {
       const wire = Object.hasOwn(context.types, current) ? context.types[current] : undefined;
       if (wire !== undefined) return wire;
       const text = `Type "${current}" checks values of its own: give it a wire type in "types"`;
-      throw error('ERR_UNKNOWN_TYPE', text, path);
+      throw error('ALX_ERR_UNKNOWN_TYPE', text, path);
     }
-    throw error('ERR_UNKNOWN_TYPE', `Unknown type "${name}"`, path);
+    throw error('ALX_ERR_UNKNOWN_TYPE', `Unknown type "${name}"`, path);
   };
 
   // A reference by the name of an entity: the record itself or its id, as
@@ -163,7 +167,7 @@ const readSnapshot = (context) => {
     const target = Object.hasOwn(snapshot.entities, name) ? snapshot.entities[name] : undefined;
     const embed = embeds(context.references, source, target);
     if (embed === undefined || (embed && !isObject(target))) {
-      throw error('ERR_UNKNOWN_REFERENCE', `Unknown reference "${name}"`, path);
+      throw error('ALX_ERR_UNKNOWN_REFERENCE', `Unknown reference "${name}"`, path);
     }
     let node = null;
     if (!embed) node = scalar('string', many ? `${path}[]` : path);
@@ -283,18 +287,18 @@ const readSnapshot = (context) => {
     if (base === 'enum') {
       const values = listOf(source.enum, true);
       if (values === null) {
-        throw error('ERR_INVALID_ENUM', 'Expected unique strings or numbers', path);
+        throw error('ALX_ERR_INVALID_ENUM', 'Expected unique strings or numbers', path);
       }
       return enumeration(values);
     }
     if (base === 'flags') {
       const names = listOf(source.flags, false);
-      if (names === null) throw error('ERR_INVALID_FLAGS', 'Expected unique names', path);
+      if (names === null) throw error('ALX_ERR_INVALID_FLAGS', 'Expected unique names', path);
       // The names are the keys of the decoded object, in their order.
       for (let i = 0; i < names.length; i++) {
         if (!INTEGER_KEY.test(names[i])) continue;
         const text = `Integer-like flag name "${names[i]}": JavaScript orders it first`;
-        throw error('ERR_INTEGER_KEY', text, path);
+        throw error('ALX_ERR_INTEGER_KEY', text, path);
       }
       return flags(names);
     }
@@ -360,12 +364,14 @@ const readSnapshot = (context) => {
       // A calculated field and the struct's own functions have no position.
       if (isFunction(raw)) continue;
       const place = at(path, key);
-      if (key === '__proto__') throw error('ERR_RESERVED_KEY', 'Reserved key "__proto__"', place);
+      if (key === '__proto__') {
+        throw error('ALX_ERR_RESERVED_KEY', 'Reserved key "__proto__"', place);
+      }
       if (INTEGER_KEY.test(key)) {
         const text = `Integer-like key "${key}": JavaScript orders it first`;
-        throw error('ERR_INTEGER_KEY', text, place);
+        throw error('ALX_ERR_INTEGER_KEY', text, place);
       }
-      if (key === '') throw error('ERR_INVALID_DEFINITION', 'Invalid key ""', place);
+      if (key === '') throw error('ALX_ERR_INVALID_DEFINITION', 'Invalid key ""', place);
       const parsed = field(raw, place, depth);
       const entry = {
         key,
@@ -378,7 +384,9 @@ const readSnapshot = (context) => {
       fields.push(entry);
       keys.push(key);
     }
-    if (fields.length === 0) throw error('ERR_INVALID_DEFINITION', 'A struct needs fields', path);
+    if (fields.length === 0) {
+      throw error('ALX_ERR_INVALID_DEFINITION', 'A struct needs fields', path);
+    }
     return { kind: 'struct', fields, keys, sparse: false, tail: tailOf(fields) };
   };
 
@@ -389,10 +397,10 @@ const readSnapshot = (context) => {
   const union = (source, path, depth) => {
     const key = source.discriminator;
     if (typeof key !== 'string' || key === '') {
-      throw error('ERR_INVALID_UNION', 'A union needs a discriminator', path);
+      throw error('ALX_ERR_INVALID_UNION', 'A union needs a discriminator', path);
     }
     if (!Array.isArray(source.union) || source.union.length === 0) {
-      throw error('ERR_INVALID_UNION', 'A union needs at least one branch', path);
+      throw error('ALX_ERR_INVALID_UNION', 'A union needs at least one branch', path);
     }
     const values = [];
     const branches = [];
@@ -408,7 +416,7 @@ const readSnapshot = (context) => {
       // The tag always travels, so the discriminator is neither optional nor defaulted.
       if (tag === null || tag.node.type !== 'enum' || !tag.required || tag.def !== null) {
         throw error(
-          'ERR_INVALID_UNION',
+          'ALX_ERR_INVALID_UNION',
           `A branch must be a struct with the required enum "${key}" without a default`,
           place,
         );
@@ -431,7 +439,7 @@ const readSnapshot = (context) => {
     }
     const unique = listOf(values, true);
     if (unique === null) {
-      throw error('ERR_INVALID_UNION', 'The values of the discriminator must be unique', path);
+      throw error('ALX_ERR_INVALID_UNION', 'The values of the discriminator must be unique', path);
     }
     return { kind: 'union', key, tag: enumeration(unique), values, branches };
   };

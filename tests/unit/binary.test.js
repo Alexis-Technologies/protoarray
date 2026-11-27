@@ -94,7 +94,7 @@ for (const [backend, options] of BACKENDS) {
         if (refused(vector.options)) {
           assert.throws(
             () => toBinary(schema, vector.value),
-            { name: 'SchemaDefinitionError', code: 'ERR_NO_BINARY_FORM' },
+            { name: 'SchemaDefinitionError', code: 'ALX_ERR_NO_BINARY_FORM' },
             vector.name,
           );
           continue;
@@ -190,7 +190,10 @@ for (const [backend, options] of BACKENDS) {
       }
       const special = { i: 0, d: new Date(NaN), m: 0, z: 0, g: -0n, n: -0 };
       assert.deepEqual(roundTrip(N, special), expected(N, special));
-      assert.throws(() => toBinary(N, { ...special, m: 1e300 }), { code: 'type', path: 'm' });
+      assert.throws(() => toBinary(N, { ...special, m: 1e300 }), {
+        code: 'ALX_ERR_ENCODE_TYPE',
+        path: 'm',
+      });
       assert.throws(() => toBinary(N, { ...special, z: NaN }), {
         message: 'Field "z" is not of expected type: number(0)',
       });
@@ -288,8 +291,14 @@ for (const [backend, options] of BACKENDS) {
       // A null root scalar travels as its presence byte, as the text wire writes null for it,
       // and is refused on decode where it is required.
       assert.deepEqual(toBinary(required, null), Uint8Array.of(0));
-      assert.throws(() => fromBinary(required, Uint8Array.of(0)), { code: 'required', path: '' });
-      assert.throws(() => fromBinary(required, Uint8Array.of(2)), { code: 'structure', path: '' });
+      assert.throws(() => fromBinary(required, Uint8Array.of(0)), {
+        code: 'ALX_ERR_DECODE_REQUIRED',
+        path: '',
+      });
+      assert.throws(() => fromBinary(required, Uint8Array.of(2)), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: '',
+      });
       assert.equal(fromBinary(define('?string', options), Uint8Array.of(0)), null);
     });
 
@@ -307,12 +316,12 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(roundTrip(Alias, value), expected(Alias, value));
       assert.deepEqual(toBinary(Alias, value), toBinary(User, value));
       assert.throws(() => toBinary(User, { home: 1 }), {
-        code: 'object',
+        code: 'ALX_ERR_ENCODE_OBJECT',
         path: 'home',
         schema: 'User',
       });
       assert.throws(() => fromBinary(Alias, Uint8Array.of(1, 1, 128)), {
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         path: 'home.city',
         schema: 'Alias',
       });
@@ -326,7 +335,7 @@ for (const [backend, options] of BACKENDS) {
       };
       assert.deepEqual(roundTrip(Node, tree), expected(Node, tree));
       assert.throws(() => toBinary(Node, { value: 1, kids: [{ value: 2, kids: [null] }] }), {
-        code: 'type',
+        code: 'ALX_ERR_ENCODE_TYPE',
         path: 'kids[0].kids[0]',
       });
       // A schema without numbers reaches one that reads them.
@@ -345,7 +354,7 @@ for (const [backend, options] of BACKENDS) {
       const users = [{ home: { city: 'A' } }, { home: { city: 'B' }, work: { city: 'C' } }];
       assert.deepEqual(roundTrip(User.list, users), expected(User.list, users));
       assert.throws(() => fromBinary(User.list, toBinary(User.list, users).subarray(0, 4)), {
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         path: '[0].home.city',
       });
     });
@@ -384,21 +393,21 @@ for (const [backend, options] of BACKENDS) {
       };
       assert.deepEqual(roundTrip(S, ok), expected(S, ok));
       const cases = [
-        [null, 'required', ''],
-        [[], 'object', ''],
-        [{ ...ok, address: [] }, 'object', 'address'],
-        [{ ...ok, tags: 'x' }, 'array', 'tags'],
-        [{ ...ok, tags: ['a', null] }, 'type', 'tags[1]'],
-        [{ ...ok, orders: [null] }, 'type', 'orders[0]'],
-        [{ ...ok, orders: [{ sku: 'a', qty: 1 }, 5] }, 'object', 'orders[1]'],
-        [{ ...ok, ids: 5 }, 'set', 'ids'],
-        [{ ...ok, seen: {} }, 'map', 'seen'],
-        [{ ...ok, seen: new Map([['a', null]]) }, 'type', 'seen[0]'],
-        [{ ...ok, prices: [] }, 'object', 'prices'],
-        [{ ...ok, prices: { a: 1, 'b c': null } }, 'type', 'prices["b c"]'],
-        [{ ...ok, pair: {} }, 'array', 'pair'],
-        [{ ...ok, packet: 1 }, 'object', 'packet'],
-        [{ ...ok, packet: { type: 'nope' } }, 'union', 'packet.type'],
+        [null, 'ALX_ERR_ENCODE_REQUIRED', ''],
+        [[], 'ALX_ERR_ENCODE_OBJECT', ''],
+        [{ ...ok, address: [] }, 'ALX_ERR_ENCODE_OBJECT', 'address'],
+        [{ ...ok, tags: 'x' }, 'ALX_ERR_ENCODE_ARRAY', 'tags'],
+        [{ ...ok, tags: ['a', null] }, 'ALX_ERR_ENCODE_TYPE', 'tags[1]'],
+        [{ ...ok, orders: [null] }, 'ALX_ERR_ENCODE_TYPE', 'orders[0]'],
+        [{ ...ok, orders: [{ sku: 'a', qty: 1 }, 5] }, 'ALX_ERR_ENCODE_OBJECT', 'orders[1]'],
+        [{ ...ok, ids: 5 }, 'ALX_ERR_ENCODE_SET', 'ids'],
+        [{ ...ok, seen: {} }, 'ALX_ERR_ENCODE_MAP', 'seen'],
+        [{ ...ok, seen: new Map([['a', null]]) }, 'ALX_ERR_ENCODE_TYPE', 'seen[0]'],
+        [{ ...ok, prices: [] }, 'ALX_ERR_ENCODE_OBJECT', 'prices'],
+        [{ ...ok, prices: { a: 1, 'b c': null } }, 'ALX_ERR_ENCODE_TYPE', 'prices["b c"]'],
+        [{ ...ok, pair: {} }, 'ALX_ERR_ENCODE_ARRAY', 'pair'],
+        [{ ...ok, packet: 1 }, 'ALX_ERR_ENCODE_OBJECT', 'packet'],
+        [{ ...ok, packet: { type: 'nope' } }, 'ALX_ERR_ENCODE_UNION', 'packet.type'],
       ];
       for (const [value, code, path] of cases) {
         assert.throws(
@@ -414,12 +423,12 @@ for (const [backend, options] of BACKENDS) {
       for (const bad of ['x', Infinity, -Infinity, NaN, 2 ** 70, 1.5, -(2 ** 53)]) {
         assert.throws(
           () => toBinary(S, { ...ok, id: bad }),
-          { code: 'type', path: 'id' },
+          { code: 'ALX_ERR_ENCODE_TYPE', path: 'id' },
           `${bad}`,
         );
         assert.throws(
           () => toBinary(S, { ...ok, ids: new Set([1, bad]) }),
-          { code: 'type', path: 'ids[1]' },
+          { code: 'ALX_ERR_ENCODE_TYPE', path: 'ids[1]' },
           `${bad}`,
         );
       }
@@ -431,13 +440,19 @@ for (const [backend, options] of BACKENDS) {
       );
       const fine = { s: 'x', y: new Uint8Array(1), m: new Map([['k', 1]]), j: null, g: 1n };
       assert.deepEqual(roundTrip(T, fine), expected(T, fine));
-      assert.throws(() => toBinary(T, { ...fine, s: 1 }), { code: 'type', path: 's' });
+      assert.throws(() => toBinary(T, { ...fine, s: 1 }), {
+        code: 'ALX_ERR_ENCODE_TYPE',
+        path: 's',
+      });
       assert.throws(() => toBinary(T, { ...fine, s: {} }), {
         message: 'Field "s" is not of expected type: string',
       });
-      assert.throws(() => toBinary(T, { ...fine, y: 'AQ==' }), { code: 'type', path: 'y' });
+      assert.throws(() => toBinary(T, { ...fine, y: 'AQ==' }), {
+        code: 'ALX_ERR_ENCODE_TYPE',
+        path: 'y',
+      });
       assert.throws(() => toBinary(T, { ...fine, m: new Map([[1, 1]]) }), {
-        code: 'type',
+        code: 'ALX_ERR_ENCODE_TYPE',
         path: 'm[0]',
       });
       // What JSON has no text for travels as null, as on the text wire; a bigint slot takes a
@@ -498,25 +513,29 @@ for (const [backend, options] of BACKENDS) {
           `${code} at ${JSON.stringify(path)}`,
         );
       };
-      check(new Uint8Array(0), 'structure', '');
-      check(bytes.subarray(0, 1), 'structure', '');
-      check(bytes.subarray(0, bytes.length - 1), 'structure', 'last');
+      check(new Uint8Array(0), 'ALX_ERR_DECODE_STRUCTURE', '');
+      check(bytes.subarray(0, 1), 'ALX_ERR_DECODE_STRUCTURE', '');
+      check(bytes.subarray(0, bytes.length - 1), 'ALX_ERR_DECODE_STRUCTURE', 'last');
       check(
         edit((c) => (c[roleAt] = 2)),
-        'enum',
+        'ALX_ERR_DECODE_ENUM',
         'role',
       );
       check(
         edit((c) => (c[0] = header & ~1)),
-        'required',
+        'ALX_ERR_DECODE_REQUIRED',
         'id',
       );
       check(
         edit((c) => (c[1] = 0)),
-        'required',
+        'ALX_ERR_DECODE_REQUIRED',
         'notes',
       );
-      assert.throws(() => fromBinary(S, 'text'), { code: 'structure', path: '', schema: 'Thing' });
+      assert.throws(() => fromBinary(S, 'text'), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: '',
+        schema: 'Thing',
+      });
       assert.throws(() => fromBinary(S, [1]), { message: 'Value is not a Uint8Array' });
       // A message from another realm is still bytes.
       const foreign = vm.runInNewContext('new Uint8Array(bytes)', { bytes: Array.from(bytes) });
@@ -529,7 +548,7 @@ for (const [backend, options] of BACKENDS) {
         for (const reader of [S, loose]) {
           assert.throws(
             () => fromBinary(reader, bytes.subarray(0, cut)),
-            { name: 'DecodeError', code: 'structure' },
+            { name: 'DecodeError', code: 'ALX_ERR_DECODE_STRUCTURE' },
             `cut ${cut}, validate ${reader.validate}`,
           );
         }
@@ -556,7 +575,7 @@ for (const [backend, options] of BACKENDS) {
       const kernelOf = kernel(RUNTIME.node);
       for (const validate of [true, false]) {
         const label = `validate ${validate}`;
-        const rejects = (schema, bytes, path, code = 'structure') => {
+        const rejects = (schema, bytes, path, code = 'ALX_ERR_DECODE_STRUCTURE') => {
           assert.throws(
             () => fromBinary(schema, Uint8Array.from(bytes)),
             { name: 'DecodeError', code, path },
@@ -607,7 +626,7 @@ for (const [backend, options] of BACKENDS) {
           T,
           broken((v) => v.string('{')),
           'j',
-          'json',
+          'ALX_ERR_DECODE_JSON',
         );
         rejects(
           T,
@@ -616,7 +635,7 @@ for (const [backend, options] of BACKENDS) {
             v.string('1e3');
           }),
           'g',
-          'type',
+          'ALX_ERR_DECODE_TYPE',
         );
         // The presence byte of a nullable value is 0 or 1.
         const M = define({ m: { map: { string: '?integer' } } }, { ...options, validate });
@@ -631,7 +650,7 @@ for (const [backend, options] of BACKENDS) {
         const big = new kernelOf.Writer();
         big.u8(toBinary(I, { n: 1 })[0]);
         big.svar(2 ** 54);
-        if (validate) rejects(I, Array.from(big.finish()), 'n', 'type');
+        if (validate) rejects(I, Array.from(big.finish()), 'n', 'ALX_ERR_DECODE_TYPE');
         else assert.equal(fromBinary(I, big.finish()).n, 2 ** 54, label);
         // A date and a flags mask convert through the type table: a mask with a word past 31
         // bits is rejects under validation and read as the text wire reads it without.
@@ -640,20 +659,23 @@ for (const [backend, options] of BACKENDS) {
         fw.u8(toBinary(F, { f: { a: true }, d: new Date(0) })[0]);
         fw.uvar(2 ** 40);
         fw.svar(0);
-        if (validate) rejects(F, Array.from(fw.finish()), 'f', 'type');
+        if (validate) rejects(F, Array.from(fw.finish()), 'f', 'ALX_ERR_DECODE_TYPE');
         else assert.deepEqual(fromBinary(F, fw.finish()).f, F.decode([2 ** 40, 0]).f, label);
         const dw = new kernelOf.Writer();
         dw.u8(toBinary(F, { f: { a: true }, d: new Date(0) })[0]);
         dw.uvar(1);
         dw.svar(8.64e15 + 1);
-        if (validate) rejects(F, Array.from(dw.finish()), 'd', 'type');
+        if (validate) rejects(F, Array.from(dw.finish()), 'd', 'ALX_ERR_DECODE_TYPE');
         else assert.equal(fromBinary(F, dw.finish()).d.getTime(), NaN, label);
       }
     });
 
     it('should refuse a corrupted boolean, date, bigint, presence byte or tag', () => {
       const B = define({ b: { array: 'boolean' } }, options);
-      assert.throws(() => fromBinary(B, Uint8Array.of(1, 1, 2)), { code: 'type', path: 'b[0]' });
+      assert.throws(() => fromBinary(B, Uint8Array.of(1, 1, 2)), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'b[0]',
+      });
       const D = define({ d: { array: 'date' } }, options);
       const far = toBinary(D, { d: [new Date(8.64e15)] });
       assert.deepEqual(normalize(fromBinary(D, far)), expected(D, { d: [new Date(8.64e15)] }));
@@ -662,20 +684,23 @@ for (const [backend, options] of BACKENDS) {
       w.u8(1);
       w.u8(1);
       w.svar(8.64e15 + 1);
-      assert.throws(() => fromBinary(D, w.finish()), { code: 'type', path: 'd[0]' });
+      assert.throws(() => fromBinary(D, w.finish()), { code: 'ALX_ERR_DECODE_TYPE', path: 'd[0]' });
       const G = define({ g: { array: 'bigint' } }, options);
       w.reset();
       w.u8(1);
       w.u8(1);
       w.string('12x');
-      assert.throws(() => fromBinary(G, w.finish()), { code: 'type', path: 'g[0]' });
+      assert.throws(() => fromBinary(G, w.finish()), { code: 'ALX_ERR_DECODE_TYPE', path: 'g[0]' });
       const M = define({ m: { map: { string: '?number' } } }, options);
       w.reset();
       w.u8(1);
       w.u8(1);
       w.string('k');
       w.u8(2);
-      assert.throws(() => fromBinary(M, w.finish()), { code: 'structure', path: 'm[0]' });
+      assert.throws(() => fromBinary(M, w.finish()), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: 'm[0]',
+      });
       const U = define(
         {
           union: [
@@ -688,18 +713,36 @@ for (const [backend, options] of BACKENDS) {
       );
       const Loose = define(U.source, { ...options, validate: false });
       for (const schema of [U, Loose]) {
-        assert.throws(() => fromBinary(schema, Uint8Array.of(7)), { code: 'union', path: 'type' });
+        assert.throws(() => fromBinary(schema, Uint8Array.of(7)), {
+          code: 'ALX_ERR_DECODE_UNION',
+          path: 'type',
+        });
       }
       const T = define({ t: ['number', '?string'] }, options);
-      assert.throws(() => fromBinary(T, Uint8Array.of(1)), { code: 'structure', path: 't' });
-      assert.throws(() => fromBinary(T, Uint8Array.of(1, 2)), { code: 'required', path: 't[0]' });
+      assert.throws(() => fromBinary(T, Uint8Array.of(1)), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: 't',
+      });
+      assert.throws(() => fromBinary(T, Uint8Array.of(1, 2)), {
+        code: 'ALX_ERR_DECODE_REQUIRED',
+        path: 't[0]',
+      });
       // A list of required items cannot be longer than the bytes left.
       const L = define({ l: { array: 'integer' } }, options);
-      assert.throws(() => fromBinary(L, Uint8Array.of(1, 200)), { code: 'structure', path: 'l' });
+      assert.throws(() => fromBinary(L, Uint8Array.of(1, 200)), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: 'l',
+      });
       // An enum past 256 values takes a varint.
       const E = define({ e: { enum: Array.from({ length: 300 }, (_, i) => `e${i}`) } }, options);
-      assert.throws(() => fromBinary(E, Uint8Array.of(1, 0xff)), { code: 'structure', path: 'e' });
-      assert.throws(() => fromBinary(E, Uint8Array.of(1, 0xff, 0x7f)), { code: 'enum', path: 'e' });
+      assert.throws(() => fromBinary(E, Uint8Array.of(1, 0xff)), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: 'e',
+      });
+      assert.throws(() => fromBinary(E, Uint8Array.of(1, 0xff, 0x7f)), {
+        code: 'ALX_ERR_DECODE_ENUM',
+        path: 'e',
+      });
       // A presence bit set on a null field reads a null.
       const Z = define({ z: 'null', s: 'string' }, options);
       assert.deepEqual(fromBinary(Z, Uint8Array.of(3, 2, 65)), { z: null, s: 'A' });
@@ -726,14 +769,17 @@ for (const [backend, options] of BACKENDS) {
         }
         const tag = toBinary(W, { type: 'b299', y: 'z' }).subarray(0, 2);
         assert.deepEqual(tag, Uint8Array.of(0xab, 0x02));
-        assert.throws(() => toBinary(W, { type: 'c' }), { code: 'union', path: 'type' });
+        assert.throws(() => toBinary(W, { type: 'c' }), {
+          code: 'ALX_ERR_ENCODE_UNION',
+          path: 'type',
+        });
         assert.throws(() => fromBinary(W, Uint8Array.of(0xac, 0x02)), {
-          code: 'union',
+          code: 'ALX_ERR_DECODE_UNION',
           path: 'type',
         });
         if (validate) {
           assert.throws(() => fromBinary(W, Uint8Array.of(0xab)), {
-            code: 'structure',
+            code: 'ALX_ERR_DECODE_STRUCTURE',
             path: 'type',
           });
         }
@@ -930,7 +976,7 @@ for (const [backend, options] of BACKENDS) {
         back(A2, W2, { ...d2, m: [], t: ['gone', 3] });
         twin(A2, W2, { t: [null, 3], keep: 2 });
         // A null item of a list the writer requires has no form.
-        assert.throws(() => toBinary(A2, d2), { code: 'type', path: 'm[0]' });
+        assert.throws(() => toBinary(A2, d2), { code: 'ALX_ERR_ENCODE_TYPE', path: 'm[0]' });
         // Collections of another optionality: the wire has the writer's, a null
         // where the reader requires a value is rejects as on the text wire.
         const W3 = define(
@@ -967,7 +1013,10 @@ for (const [backend, options] of BACKENDS) {
         twin(A3, W3, { ...v3, a: [1, null] });
         twin(A3, W3, { ...v3, m: new Map([['k', null]]) });
         twin(A3, W3, { ...v3, o: { k: null } });
-        assert.throws(() => toBinary(A3, { ...d3, b: [1, null] }), { code: 'type', path: 'b[1]' });
+        assert.throws(() => toBinary(A3, { ...d3, b: [1, null] }), {
+          code: 'ALX_ERR_ENCODE_TYPE',
+          path: 'b[1]',
+        });
         // A tuple: the writer's trailing elements the reader lacks are read and
         // dropped, the reader's the writer lacks follow at their defaults.
         const W4 = define({ t: ['number', 'string', '?boolean', 'string'] }, options);
@@ -1015,8 +1064,11 @@ for (const [backend, options] of BACKENDS) {
         back(A6, W6, d7);
         twin(A6, W6, { k: 'b', x: 2 });
         twin(A6, W6, { k: 'd', w: 'w' });
-        assert.throws(() => toBinary(A6, { k: 'b', x: 2 }), { code: 'union', path: 'k' });
-        assert.throws(() => toBinary(A6, { k: 'q' }), { code: 'union', path: 'k' });
+        assert.throws(() => toBinary(A6, { k: 'b', x: 2 }), {
+          code: 'ALX_ERR_ENCODE_UNION',
+          path: 'k',
+        });
+        assert.throws(() => toBinary(A6, { k: 'q' }), { code: 'ALX_ERR_ENCODE_UNION', path: 'k' });
         // Root scalars, bridged or dropped.
         const W7 = define('integer', options);
         const A7 = resolve(W7, reads('bigint'));
@@ -1047,7 +1099,7 @@ for (const [backend, options] of BACKENDS) {
         twin(A9.list, W9.list, [tree, tree]);
         if (!validate) continue;
         assert.throws(() => fromBinary(A9, toBinary(W9, tree).subarray(0, 3)), {
-          code: 'structure',
+          code: 'ALX_ERR_DECODE_STRUCTURE',
           path: 'a.w',
           schema: 'Outer',
         });
@@ -1075,7 +1127,7 @@ describe('Binary', () => {
         for (let cut = 0; cut < bytes[0].length; cut++) {
           assert.throws(
             () => fromBinary(loose, bytes[0].subarray(0, cut)),
-            { name: 'DecodeError', code: 'structure' },
+            { name: 'DecodeError', code: 'ALX_ERR_DECODE_STRUCTURE' },
             `seed ${seed}, truncated at ${cut} without validation`,
           );
         }
@@ -1228,14 +1280,16 @@ describe('Binary', () => {
         () => toBinary(schema, {}),
         (error) =>
           error instanceof SchemaDefinitionError &&
-          error.code === 'ERR_NO_BINARY_FORM' &&
+          error.code === 'ALX_ERR_NO_BINARY_FORM' &&
           error.schema === 'S' &&
           error.field === path &&
           error.message ===
             `The binary wire has no form for ${what}${path === '' ? '' : ` at "${path}"`}`,
         `${what} at ${JSON.stringify(path)}`,
       );
-      assert.throws(() => fromBinary(schema, new Uint8Array(1)), { code: 'ERR_NO_BINARY_FORM' });
+      assert.throws(() => fromBinary(schema, new Uint8Array(1)), {
+        code: 'ALX_ERR_NO_BINARY_FORM',
+      });
     }
     // A resolved schema reads the writer's wire: what that has no form for is
     // rejects too, a value the reader drops and a collection in a layout of its
@@ -1243,15 +1297,15 @@ describe('Binary', () => {
     const Old = named('Old', { s: 'string', items: { array: { a: 'number' } } }, { intern: ['s'] });
     const New = define({ s: 'null', items: { array: { a: 'number' } } });
     assert.throws(() => toBinary(resolve(Old, New), {}), {
-      code: 'ERR_NO_BINARY_FORM',
+      code: 'ALX_ERR_NO_BINARY_FORM',
       message: 'The binary wire has no form for an interned string at "s"',
     });
     const Laid = define({ items: { array: { a: 'number' } } }, { layout: { items: 'columns' } });
     assert.throws(() => toBinary(resolve(Laid, New), {}), {
       message: 'The binary wire has no form for the columns layout at "items"',
     });
-    assert.throws(() => toBinary({}, 1), { code: 'ERR_SCHEMA_EXPECTED' });
-    assert.throws(() => fromBinary(null, new Uint8Array(1)), { code: 'ERR_SCHEMA_EXPECTED' });
+    assert.throws(() => toBinary({}, 1), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
+    assert.throws(() => fromBinary(null, new Uint8Array(1)), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   });
 
   it('should install toBinary and fromBinary as non-enumerable methods, once, on register', () => {
@@ -1386,7 +1440,7 @@ for (const [backend, options] of BACKENDS) {
         failure(() => toBinary(Node, value)),
         failure(() => Node.encode(value)),
       );
-      assert.equal(failure(() => toBinary(Node, value)).code, 'depth');
+      assert.equal(failure(() => toBinary(Node, value)).code, 'ALX_ERR_ENCODE_DEPTH');
       // The message such a value would give: a header of both fields and v at every level.
       const bytes = new Uint8Array(levels * 2);
       for (let i = 0; i < levels; i++) {
@@ -1395,7 +1449,7 @@ for (const [backend, options] of BACKENDS) {
       }
       assert.deepEqual(
         offsetOf(() => fromBinary(Node, bytes)),
-        ['structure', undefined],
+        ['ALX_ERR_DECODE_STRUCTURE', undefined],
       );
       assert.equal(failure(() => fromBinary(Node, bytes)).message, 'Value is nested too deeply');
     });
@@ -1413,7 +1467,7 @@ describe('Binary', () => {
         },
         { ...options, entities: { A: { intern: ['tags[]'] } } },
       );
-      const refusal = { name: 'SchemaDefinitionError', code: 'ERR_NO_BINARY_FORM' };
+      const refusal = { name: 'SchemaDefinitionError', code: 'ALX_ERR_NO_BINARY_FORM' };
       assert.throws(() => toBinary(A, { tags: [] }), refusal, backend);
       // C reaches A through a slot: its own build fails on A's refusal, which it
       // keeps rather than falling back to a codec it cannot have, and throws
@@ -1439,7 +1493,7 @@ describe('Binary', () => {
           outcome(() => fromBinary(R, Uint8Array.of(...bytes, 99))),
           {
             name: 'DecodeError',
-            code: 'extra',
+            code: 'ALX_ERR_DECODE_EXTRA',
             path: '',
             message: 'Value has extra elements',
             schema: '',
@@ -1453,32 +1507,32 @@ describe('Binary', () => {
       // the byte after a wrong value, the end of the message before a byte past it.
       assert.deepEqual(
         offsetOf(() => fromBinary(S, Uint8Array.of(...bytes, 99))),
-        ['extra', bytes.length],
+        ['ALX_ERR_DECODE_EXTRA', bytes.length],
       );
       for (let cut = 0; cut < bytes.length; cut++) {
         const [code, offset] = offsetOf(() => fromBinary(S, bytes.subarray(0, cut)));
-        assert.equal(code, 'structure', `${backend} cut ${cut}`);
+        assert.equal(code, 'ALX_ERR_DECODE_STRUCTURE', `${backend} cut ${cut}`);
         assert.ok(Number.isInteger(offset) && offset <= cut, `${backend} cut ${cut}: ${offset}`);
       }
       assert.deepEqual(
         offsetOf(() => fromBinary(S, bytes.subarray(0, 4))),
-        ['structure', 3],
+        ['ALX_ERR_DECODE_STRUCTURE', 3],
       );
       assert.deepEqual(
         offsetOf(() => fromBinary(S, bytes.subarray(0, 1))),
-        ['structure', 1],
+        ['ALX_ERR_DECODE_STRUCTURE', 1],
       );
       const wrong = Uint8Array.from(bytes);
       wrong[2] = 7;
       assert.deepEqual(
         offsetOf(() => fromBinary(S, wrong)),
-        ['enum', 3],
+        ['ALX_ERR_DECODE_ENUM', 3],
         backend,
       );
       // Not for what is no message at all.
       assert.deepEqual(
         offsetOf(() => fromBinary(S, 'text')),
-        ['structure', undefined],
+        ['ALX_ERR_DECODE_STRUCTURE', undefined],
       );
       // The generated source is reachable through the entry, for debugging; a
       // closures codec has none.
@@ -1565,7 +1619,7 @@ describe('Binary', () => {
         'ok',
         backend,
       );
-      assert.equal(failure(() => toBinary(Node, chain(4))).code, 'depth', backend);
+      assert.equal(failure(() => toBinary(Node, chain(4))).code, 'ALX_ERR_ENCODE_DEPTH', backend);
     }
   });
 

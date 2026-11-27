@@ -139,7 +139,7 @@ describe('CLI', () => {
     const bad = cli('compile', 'tests/fixtures/schemas.js', '--runtime', 'remote');
     assert.equal(
       bad.stderr,
-      'SchemaDefinitionError ERR_INVALID_OPTIONS: Invalid option "runtime": import or inline\n',
+      'SchemaDefinitionError ALX_ERR_INVALID_OPTIONS: Invalid option "runtime": import or inline\n',
     );
     const absent = cli('compile', 'tests/fixtures/absent.js');
     assert.equal(absent.status, 3);
@@ -228,7 +228,7 @@ describe('CLI', () => {
     assert.equal(failed.status, 3);
     assert.equal(
       failed.stderr,
-      'SchemaDefinitionError ERR_UNKNOWN_TYPE: Unknown type "nope" at "a" (schema "T", field "a")\n',
+      'SchemaDefinitionError ALX_ERR_UNKNOWN_TYPE: Unknown type "nope" at "a" (schema "T", field "a")\n',
     );
   });
 
@@ -432,7 +432,7 @@ describe('CLI', () => {
       'compare the versions before writing it again';
     assert.equal(
       stale.stderr,
-      `SchemaDefinitionError ERR_INVALID_SNAPSHOT: ${staleMessage} (schema "User")\n`,
+      `SchemaDefinitionError ALX_ERR_INVALID_SNAPSHOT: ${staleMessage} (schema "User")\n`,
     );
     // With --json a failure is JSON on stdout too, told from an incompatible
     // module by the exit code.
@@ -442,8 +442,8 @@ describe('CLI', () => {
     assert.deepEqual(JSON.parse(staleJson.stdout), {
       ok: false,
       error: {
-        code: 'ERR_INVALID_SNAPSHOT',
-        message: `SchemaDefinitionError ERR_INVALID_SNAPSHOT: ${staleMessage} (schema "User")`,
+        code: 'ALX_ERR_INVALID_SNAPSHOT',
+        message: `SchemaDefinitionError ALX_ERR_INVALID_SNAPSHOT: ${staleMessage} (schema "User")`,
       },
     });
     // The code of a failure is the error's own, its name where it has none, or
@@ -461,11 +461,11 @@ describe('CLI', () => {
     assert.equal(JSON.parse(broken.stdout).error.code, 'SyntaxError');
     const absentJson = cli('check', fixture, '--against', path.join(dir, 'absent.json'), '--json');
     assert.equal(absentJson.status, 3);
-    assert.equal(JSON.parse(absentJson.stdout).error.code, 'ERR_REFUSED');
+    assert.equal(JSON.parse(absentJson.stdout).error.code, 'ALX_ERR_REFUSED');
     const thrownJson = cli('check', 'tests/fixtures/empty.js', '--against', v1, '--json');
     assert.equal(thrownJson.status, 3);
     assert.deepEqual(JSON.parse(thrownJson.stdout).error, {
-      code: 'ERR_REFUSED',
+      code: 'ALX_ERR_REFUSED',
       message: 'The module exports no schema',
     });
     // The module is checked before the baseline is read.
@@ -519,7 +519,7 @@ describe('CLI', () => {
     assert.equal(refused.status, 3);
     assert.equal(
       refused.stderr,
-      'SchemaDefinitionError ERR_NO_BINARY_FORM: The binary wire has no form for an interned ' +
+      'SchemaDefinitionError ALX_ERR_NO_BINARY_FORM: The binary wire has no form for an interned ' +
         'string at "name" (schema "Tag", field "name")\n',
     );
     assert.equal(cli('compile', file).status, 0);

@@ -18,28 +18,28 @@ for (const [backend, options] of BACKENDS) {
 
     it('should refuse an undefined root record as a null one', () => {
       const schema = define({ id: 'integer' }, options);
-      const refused = { name: 'EncodeError', code: 'required', path: '' };
+      const refused = { name: 'EncodeError', code: 'ALX_ERR_ENCODE_REQUIRED', path: '' };
       assert.throws(() => toBinary(schema, undefined), refused);
       assert.throws(() => toBinary(schema, null), refused);
     });
 
     it('should refuse an undefined root collection as a null one', () => {
       const schema = define({ array: 'integer' }, options);
-      const refused = { name: 'EncodeError', code: 'required', path: '' };
+      const refused = { name: 'EncodeError', code: 'ALX_ERR_ENCODE_REQUIRED', path: '' };
       assert.throws(() => toBinary(schema, undefined), refused);
       assert.throws(() => toBinary(schema, null), refused);
     });
 
     it('should refuse an undefined value of a dictionary of required values', () => {
       const schema = define({ prices: { object: { string: 'number' } } }, options);
-      const refused = { name: 'EncodeError', code: 'type', path: 'prices.b' };
+      const refused = { name: 'EncodeError', code: 'ALX_ERR_ENCODE_TYPE', path: 'prices.b' };
       assert.throws(() => toBinary(schema, { prices: { a: 1, b: undefined } }), refused);
       assert.throws(() => toBinary(schema, { prices: { a: 1, b: null } }), refused);
     });
 
     it('should refuse an undefined value of a map of required values', () => {
       const schema = define({ scores: { type: 'map', key: 'number', value: 'number' } }, options);
-      const refused = { name: 'EncodeError', code: 'type', path: 'scores[1]' };
+      const refused = { name: 'EncodeError', code: 'ALX_ERR_ENCODE_TYPE', path: 'scores[1]' };
       const value = (missing) => ({
         scores: new Map([
           [1, 2],

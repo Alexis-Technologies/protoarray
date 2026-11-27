@@ -118,7 +118,8 @@ src/
   closures.js       no-eval backend, same semantics, used as the fallback and as the reference
   layouts.js        flat/columns layouts, delta columns, the interned root (a closed kernel)
   codec.js          functional entry points over a Schema
-  errors.js         SchemaDefinitionError, EncodeError, DecodeError, fail/nest helpers (a closed kernel)
+  errors.js         SchemaDefinitionError, EncodeError, DecodeError, the codes of the kinds,
+                    decodeError/encodeError/fail/nest helpers (a closed kernel)
   registry.js       SchemaRegistry and the [id, payload] envelope (./registry)
   stream.js         NDJSON, TransformStreams, stringifyItems/parseItems (./stream)
   standalone.js     toSource (both wires), the import runtime, the inline kernel, register
@@ -215,8 +216,8 @@ docs/               VitePress site (protoarray.vercel.app), not published; compa
    per field, `wide object (128 fields)` in `pnpm bench` the step). The probe `new Function('return 1')` runs once, when the first schema that may
    use generated code is built (`codegen.available()`), never for `{ codegen: false }` or a
    `compiled` codec, so such a program triggers no CSP report; `{ codegen }` forces a
-   backend, `{ codegen: true }` throws `ERR_CODEGEN_UNAVAILABLE` where it cannot be honoured, and
-   in automatic mode a `codegen.build` that throws for one schema falls back to closures. Both
+   backend, `{ codegen: true }` throws `ALX_ERR_CODEGEN_UNAVAILABLE` where it cannot be honoured,
+   and in automatic mode a `codegen.build` that throws for one schema falls back to closures. Both
    backends must be indistinguishable: `tests/unit/parity.test.js` checks random schemas, values,
    corrupted values and corrupted wires, and every behavioural suite loops over
    `tests/support/backends.js`. `validate` (a boolean, `{ decode }` inside) says whether decode
@@ -276,7 +277,7 @@ position. Encode trusts values but refuses a string slot without a string, a `by
 without a `Uint8Array` and an `integer` slot without a safe integer (`type`): the writer
 measures the first two, garbage would corrupt its position, and an infinity would never end a
 varint (the writer's loops stop after ten bytes regardless). A `null` root is `required`. `inspect`
-refuses, before anything is built, what has no binary form (`ERR_NO_BINARY_FORM`, the place by
+refuses, before anything is built, what has no binary form (`ALX_ERR_NO_BINARY_FORM`, the place by
 its path: `intern`, `delta`/`deltas`, a layout other than `rows`, under a resolved node's
 `writer` too); `readsNumbers` walks the plan, the schemas its slots reach and the `writer` nodes
 so the reader makes a DataView only when a float64 is read, and only for a message longer than
@@ -344,7 +345,8 @@ cover). Without the option nothing of the binary wire is written.
 on `EncodeError`/`DecodeError`, writes their path and message once from the trail `nest` added
 to (`settle`: an error deep in a payload is one error, its path cut to 64 levels), and turns a
 stack overflow (told by the engine's message, so another `RangeError` passes through) into
-`DecodeError` `structure`/`depth` or `EncodeError` `depth`. A path segment of a record's key with
+`ALX_ERR_DECODE_STRUCTURE` (detail `depth`) or `ALX_ERR_ENCODE_DEPTH`, the engine's error as the
+`cause`. A path segment of a record's key with
 a path's punctuation is quoted (`step`), a dictionary's key from the payload always unless it is a
 plain name (`member`, cut to 64 characters), the same in both backends. Nothing else may escape
 `decode`: `types.js` conversions are total (a value with no wire form of its type passes through
@@ -506,7 +508,6 @@ or does otherwise, and it wins.
     `ReadableStream`); keep it so, and check a new Node API against its "Added in" line. The
     tests keep to 18.12 too: `tests/unit/error-codes.test.js` walks `src/` by hand, since
     `readdirSync` takes `recursive` only from 18.17, and no test uses `mock` (18.13).
-  - **The error codes keep their 2.x format** (below).
 - Built-ins with the `node:` prefix; relative requires always end in `.js`.
 - Self-descriptive code; comments explain *why*, not what.
 - Conventional Commits (`feat(scope):`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, `refactor!:`).
@@ -526,35 +527,47 @@ Every error protoarray throws is its own class with a string `code`: `SchemaDefi
 `EncodeError` and `DecodeError` extend `TypeError` (so `instanceof TypeError` holds, as in 1.x),
 and every code is in a union of `index.d.ts` (`SchemaErrorCode`, `EncodeErrorCode`,
 `DecodeErrorCode`) and in a table of `docs/guide/errors.md`, the CLI's too
-(`tests/unit/error-codes.test.js` holds the three together). alexiskills 1.1 prefixes a code
-with `ALX_ERR_`; protoarray's codes are part of its API since 1.0 and consumers match on them, so
-they keep their format until the next major, a temporary exception. Two formats, both to rename
-in 3.0 (the names after the arrow are a proposal, not decided):
+(`tests/unit/error-codes.test.js` holds the three together). Since 3.0 every code is
+`ALX_ERR_*`, as alexiskills asks (2.x had `ERR_*` and lowercase words; the migration guide maps
+them):
 
-- `SchemaDefinitionError`: `ERR_INVALID_SNAPSHOT`, `ERR_INVALID_DEFINITION`, `ERR_UNKNOWN_TYPE`,
-  `ERR_INVALID_ENUM`, `ERR_INVALID_FLAGS`, `ERR_INVALID_UNION`, `ERR_UNKNOWN_REFERENCE`,
-  `ERR_RESERVED_KEY`, `ERR_INTEGER_KEY`, `ERR_INVALID_OPTIONS`, `ERR_CODEGEN_UNAVAILABLE`,
-  `ERR_COMPILED_MISMATCH`, `ERR_SCHEMA_EXPECTED`, `ERR_INCOMPATIBLE`, `ERR_ID_COLLISION`,
-  `ERR_UNKNOWN_SCHEMA`, `ERR_NO_BINARY_FORM` → the same name after `ALX_`
-  (`ALX_ERR_INVALID_SNAPSHOT`).
-  Seven of them (`ERR_INVALID_SNAPSHOT`, `ERR_INVALID_DEFINITION`, `ERR_UNKNOWN_TYPE`,
-  `ERR_INVALID_ENUM`, `ERR_INVALID_UNION`, `ERR_RESERVED_KEY`, `ERR_INVALID_OPTIONS`) are
-  metaschema's codes too, and metaschema 4.0 moves to `ALX_ERR_` codes: protoarray 3.0 takes
-  the names metaschema 4.0 gives those seven, so that a definition error reads the same from
-  either library (`docs/guide/errors.md` tells the two classes apart by `name`).
-- `EncodeError`: `object`, `array`, `set`, `map`, `iterable`, `depth`, `type`, `union`,
-  `required` → `ALX_ERR_ENCODE_OBJECT` and so on;
-- `DecodeError`: `structure`, `required`, `type`, `enum`, `union`, `extra`, `json`, `schema` →
-  `ALX_ERR_DECODE_STRUCTURE` and so on (the `detail` of `structure`, `array`, `mask`, `depth`, is
-  not a code and stays);
-- the CLI: `ERR_USAGE`, `ERR_REFUSED` → `ALX_ERR_USAGE`, `ALX_ERR_REFUSED`.
+- `SchemaDefinitionError`: `ALX_ERR_` and the name (`ALX_ERR_INVALID_SNAPSHOT`). Seven
+  (`ALX_ERR_INVALID_SNAPSHOT`, `ALX_ERR_INVALID_DEFINITION`, `ALX_ERR_UNKNOWN_TYPE`,
+  `ALX_ERR_INVALID_ENUM`, `ALX_ERR_INVALID_UNION`, `ALX_ERR_RESERVED_KEY`,
+  `ALX_ERR_INVALID_OPTIONS`) are metaschema 4.0's names too, so a definition error reads the same
+  from either library (`docs/guide/errors.md` tells the two classes apart by `name`).
+  `ALX_ERR_INVALID_OPTIONS` stays protoarray's code of a wrong option of a call, where metaschema
+  4.0 throws a `SchemaUsageError` `ALX_ERR_INVALID_OPTION`.
+- `EncodeError`: `ALX_ERR_ENCODE_` and the kind, `DecodeError`: `ALX_ERR_DECODE_` and the kind
+  (`ALX_ERR_ENCODE_OBJECT`, `ALX_ERR_DECODE_STRUCTURE`); the CLI: `ALX_ERR_USAGE`,
+  `ALX_ERR_REFUSED`.
+
+**Kinds and codes.** The codecs throw by a *kind*, a short word: the first argument of `fail`/`F`,
+`refuse`/`E` and of `decodeError`/`encodeError` (`errors.js`), and a type node's `code`
+(`types.js`). Generated code spells the kind, so its text did not change in 3.0, and an `import`
+module written by 2.x passes the same words to the runtime (ABI 1 still loads). `ENCODE` and
+`DECODE` of `errors.js` give each kind its code; a kind a `structure` error carries a detail of
+(`array`, `mask`, `depth`, `envelope`, …) names what is wrong in the message, and is no code.
+
+**The classes take `Error`'s `(message, options = {})`** (alexiskills 1.2): `options` holds the
+code, the cause and the fields of the class (`schema`, `field`; `path`, `schema`; `path`,
+`schema`, `id`) and goes to `super` whole, so `cause` is set only when given; a code left out is
+`ALX_ERR_INVALID_DEFINITION`, `ALX_ERR_ENCODE_TYPE`, `ALX_ERR_DECODE_TYPE`. protoarray itself
+builds a codec's error with `decodeError(kind, path, detail, options)` and `encodeError(…)`, which
+write the message from the kind (`Field "x" is required`), and a definition error with
+`new SchemaDefinitionError(text, { code, schema, field, cause })`. `settle` writes the longer path
+into a message only where the message begins with the subject of the old one (`Value`,
+`Field "…"`): a message of the caller's own stays. The errors made where a schema's name is known
+take it as `schema` in `options`; `boundary` sets it on an error that comes up from inside. The
+CLI's `UsageError` and `RefusedError` set their codes with a class field and keep `Error`'s
+constructor.
 
 A new code takes the prefix from the start. protoarray never logs: it has no logger and prints
 nothing outside `bin/`.
 
 ## Skills
 
-The skills are [alexiskills](https://alexiskills.vercel.app), `@alexify/metaskills` 1.1, a
+The skills are [alexiskills](https://alexiskills.vercel.app), `@alexify/metaskills` 1.2, a
 devDependency: the skills of the Alexis libraries, forked from
 [metarhia/metaskills](https://github.com/metarhia/metaskills). All 37 of them are linked.
 `.claude/skills` is one symlink to `node_modules/@alexify/metaskills/skills`, made by the
@@ -654,10 +667,12 @@ adapted to this repository; what they said of protoarray alone is in this file n
   as well, which Node does not have yet; the missing-`atob` test deletes the native method too.
 - `tests/unit/scripts.test.js` runs `scripts/size.js` with a budget it always meets and one it
   never can.
-- `tests/unit/error-codes.test.js` reads the codes `src/` throws (the `ERR_*` strings, the first
-  argument of `fail`/`F`/`refuse`/`E` and of the error constructors, the type nodes' `code`) and
-  the CLI's, and holds them to the unions of `index.d.ts` and the tables of
-  `docs/guide/errors.md`: a new code fails it until it is declared and documented.
+- `tests/unit/error-codes.test.js` reads the codes `src/` throws (the `ALX_ERR_*` strings of
+  definition errors, the codes `ENCODE` and `DECODE` give the kinds) and the CLI's, and holds
+  them to the unions of `index.d.ts` and the tables of `docs/guide/errors.md`: a new code fails
+  it until it is declared and documented. It also holds the kinds `src/` throws (the first
+  argument of `fail`/`F`/`refuse`/`E`/`decodeError`/`encodeError`, the type nodes' `code`) to the
+  keys of `ENCODE` and `DECODE`, both ways.
 - New behavior needs a test that fails without the change. Coverage is 100% and there are no
   `c8 ignore` comments in `src/`: an unreachable branch is removed, not ignored.
 

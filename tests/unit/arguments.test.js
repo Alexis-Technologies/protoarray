@@ -26,7 +26,7 @@ describe('Absent arguments: null as undefined', () => {
     const envelope = registry.encode(User, { id: 1 });
     assert.deepEqual(registry.decode(envelope, null, null), registry.decode(envelope));
     assert.throws(() => registry.decode(['nope', []], null), {
-      code: 'schema',
+      code: 'ALX_ERR_DECODE_SCHEMA',
       schema: '',
       id: 'nope',
     });
@@ -40,16 +40,21 @@ describe('Absent arguments: null as undefined', () => {
   });
 
   it('should refuse undefined as the values of encodeEach and decodeEach', () => {
-    assert.throws(() => User.encodeEach(undefined), { code: 'iterable', schema: 'User' });
+    assert.throws(() => User.encodeEach(undefined), {
+      code: 'ALX_ERR_ENCODE_ITERABLE',
+      schema: 'User',
+    });
     assert.throws(
       () => User.decodeEach(undefined),
-      (error) => error instanceof DecodeError && error.code === 'structure',
+      (error) => error instanceof DecodeError && error.code === 'ALX_ERR_DECODE_STRUCTURE',
     );
   });
 
   it('should refuse undefined as the source of the stream parsers', () => {
-    assert.throws(() => stream.parseLines(User, undefined), { code: 'structure' });
-    assert.throws(() => stream.parseItems(User.list, undefined), { code: 'structure' });
+    assert.throws(() => stream.parseLines(User, undefined), { code: 'ALX_ERR_DECODE_STRUCTURE' });
+    assert.throws(() => stream.parseItems(User.list, undefined), {
+      code: 'ALX_ERR_DECODE_STRUCTURE',
+    });
   });
 
   it('should parse streams with null options as without options', async () => {
@@ -73,7 +78,7 @@ describe('Edge cases of the options', () => {
   it('should refuse a layout record whose place holds a record', () => {
     const layout = { orders: { items: 'columns' } };
     assert.throws(() => define({ orders: { array: { sku: 'string' } } }, { layout }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
     });
   });
 
@@ -81,7 +86,7 @@ describe('Edge cases of the options', () => {
     const sparse = [];
     sparse[1] = '';
     assert.throws(() => define({ a: 'number' }, { sparse }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: /names no place of the schema/,
     });
   });

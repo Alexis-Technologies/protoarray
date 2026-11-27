@@ -431,7 +431,7 @@ describe('Standalone', () => {
     assert.equal(copy.id, User.id);
     assert.deepEqual(copy.decode(copy.encode(value)), User.decode(User.encode(value)));
     assert.throws(() => copy.decode([['K'], [[1], null, 2], 1]), {
-      code: 'type',
+      code: 'ALX_ERR_DECODE_TYPE',
       path: 'boss.home.city',
       schema: 'User',
     });
@@ -529,7 +529,7 @@ describe('Standalone', () => {
         () => runtime.check(abi),
         (error) => {
           assert.ok(error instanceof SchemaDefinitionError);
-          assert.equal(error.code, 'ERR_COMPILED_MISMATCH');
+          assert.equal(error.code, 'ALX_ERR_COMPILED_MISMATCH');
           assert.equal(
             error.message,
             `The module was generated for ABI ${abi} of protoarray, this version takes 1 to 2: ` +
@@ -719,19 +719,19 @@ describe('Standalone', () => {
     assert.equal(B.backend, 'standalone');
     assert.equal(B.id, 'custom');
     assert.deepEqual(B.encode({ a: 1 }), [1]);
-    assert.throws(() => B.decode(['x']), { code: 'type', path: 'a' });
+    assert.throws(() => B.decode(['x']), { code: 'ALX_ERR_DECODE_TYPE', path: 'a' });
     assert.equal(define({ a: 'integer' }, { compiled: { ...compiled, id: 1 } }).id, A.id);
     assert.throws(
       () => define({ a: 'string' }, { compiled }),
       (error) => {
         assert.ok(error instanceof SchemaDefinitionError);
-        assert.equal(error.code, 'ERR_COMPILED_MISMATCH');
+        assert.equal(error.code, 'ALX_ERR_COMPILED_MISMATCH');
         assert.equal(error.message, 'The compiled codec is of another schema: generate it again');
         return true;
       },
     );
     assert.throws(() => define({ a: 'integer' }, { compiled, codegen: true }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'A compiled codec replaces code generation',
     });
     for (const bad of [
@@ -748,7 +748,7 @@ describe('Standalone', () => {
       null,
     ]) {
       assert.throws(() => define({ a: 'integer' }, { compiled: bad }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
       });
     }
     // A binary codec in it is the one the binary wire runs, built or inspected no further.
@@ -759,18 +759,21 @@ describe('Standalone', () => {
     assert.equal(C[BINARY].write, write);
     assert.equal(C[BINARY].read, read);
     assert.deepEqual(binary.fromBinary(C, binary.toBinary(A, { a: 2 })), { a: 2 });
-    assert.throws(() => binary.fromBinary(C, Uint8Array.of(1)), { code: 'structure', path: 'a' });
+    assert.throws(() => binary.fromBinary(C, Uint8Array.of(1)), {
+      code: 'ALX_ERR_DECODE_STRUCTURE',
+      path: 'a',
+    });
   });
 
   it('should refuse what toSource cannot write', () => {
     const W = define({ a: 'integer' });
     const R = resolve(W, define({ a: 'number' }));
     assert.throws(() => standalone.toSource(R), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: 'A resolved schema is built at runtime: write its writer and reader instead',
     });
     assert.throws(() => standalone.toSource({ List: W.list }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: '"List": The list of a schema is built at runtime: write the schema instead',
     });
     assert.throws(() => standalone.toSource(W.list), {
@@ -786,7 +789,7 @@ describe('Standalone', () => {
       message: 'Invalid option "binary": true or false',
     });
     for (const options of [1, { other: 1 }, { runtime: 'remote' }, { format: 'umd' }]) {
-      assert.throws(() => standalone.toSource(W, options), { code: 'ERR_INVALID_OPTIONS' });
+      assert.throws(() => standalone.toSource(W, options), { code: 'ALX_ERR_INVALID_OPTIONS' });
     }
     // With binary, a schema with no binary form is refused, a reached one by its name.
     const Interned = named('Tags', { tags: { array: 'string' } }, { intern: ['tags[]'] });
@@ -794,7 +797,7 @@ describe('Standalone', () => {
       assert.throws(
         () => standalone.toSource(Interned, { runtime, binary: true }),
         {
-          code: 'ERR_NO_BINARY_FORM',
+          code: 'ALX_ERR_NO_BINARY_FORM',
           message: 'The binary wire has no form for an interned string at "tags[]"',
           schema: 'Tags',
           field: 'tags[]',
@@ -807,7 +810,7 @@ describe('Standalone', () => {
       { entities: { Tags: { intern: ['t[]'] } } },
     );
     assert.throws(() => standalone.toSource({ Outer }, { binary: true }), {
-      code: 'ERR_NO_BINARY_FORM',
+      code: 'ALX_ERR_NO_BINARY_FORM',
       schema: 'Tags',
       field: 't[]',
     });
@@ -817,23 +820,23 @@ describe('Standalone', () => {
         standalone.toSource(define({ array: { a: 'number' } }, { layout: 'flat' }), {
           binary: true,
         }),
-      { code: 'ERR_NO_BINARY_FORM' },
+      { code: 'ALX_ERR_NO_BINARY_FORM' },
     );
     assert.throws(() => standalone.toSource(W, 1), {
       message: 'Invalid options: expected an object',
     });
     assert.throws(() => standalone.toSource({ 'not-a-name': W }), {
-      code: 'ERR_INVALID_OPTIONS',
+      code: 'ALX_ERR_INVALID_OPTIONS',
       message: '"not-a-name" is not a name a module can export',
     });
     assert.throws(() => standalone.toSource({ A: 1 }), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: '"A" is not a schema',
     });
     // A metaschema Schema is built into a protoarray one first.
-    assert.throws(() => standalone.toSource({ A: W.source }), { code: 'ERR_SCHEMA_EXPECTED' });
+    assert.throws(() => standalone.toSource({ A: W.source }), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
     assert.throws(() => standalone.toSource(null), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: 'A schema or a record of schemas expected',
     });
     assert.equal(standalone.toSource(W, null), standalone.toSource(W));
@@ -901,14 +904,14 @@ describe('Standalone', () => {
       assert.equal(JSON.stringify(Node.encode(copies.Node.parse(text))), text, runtime);
       const deeper = nested(513);
       const encoded = outcome(() => copies.Node.encode(deeper));
-      assert.equal(encoded.code, 'depth', runtime);
+      assert.equal(encoded.code, 'ALX_ERR_ENCODE_DEPTH', runtime);
       assert.deepEqual(
         encoded,
         outcome(() => Node.encode(deeper)),
       );
       const wire = [1, [Node.encode(nested(512))]];
       const decoded = outcome(() => copies.Node.decode(wire));
-      assert.equal(decoded.code, 'structure', runtime);
+      assert.equal(decoded.code, 'ALX_ERR_DECODE_STRUCTURE', runtime);
       assert.deepEqual(
         decoded,
         outcome(() => Node.decode(wire)),
@@ -949,7 +952,7 @@ describe('Standalone', () => {
       if (noBinaryForm(vector.options)) {
         assert.throws(
           () => standalone.toSource(reference, { binary: true }),
-          { code: 'ERR_NO_BINARY_FORM' },
+          { code: 'ALX_ERR_NO_BINARY_FORM' },
           vector.name,
         );
         continue;
@@ -1118,10 +1121,13 @@ describe('Standalone', () => {
           `${label} ${n}`,
         );
       }
-      assert.equal(failure(() => copy.toBinary(deep(4))).code, 'depth', label);
+      assert.equal(failure(() => copy.toBinary(deep(4))).code, 'ALX_ERR_ENCODE_DEPTH', label);
       // A byte past the message is refused, and the error says where it broke.
       const bytes = binary.toBinary(Node, deep(1));
-      assert.equal(failure(() => copy.fromBinary(Uint8Array.of(...bytes, 1))).code, 'extra');
+      assert.equal(
+        failure(() => copy.fromBinary(Uint8Array.of(...bytes, 1))).code,
+        'ALX_ERR_DECODE_EXTRA',
+      );
       assert.equal(
         offsetOf(() => copy.fromBinary(bytes.subarray(0, 2))),
         1,
@@ -1219,12 +1225,12 @@ describe('Standalone', () => {
     // The errors are the binary wire's, with the schema's name.
     assert.throws(() => copy.fromBinary('text'), {
       name: 'DecodeError',
-      code: 'structure',
+      code: 'ALX_ERR_DECODE_STRUCTURE',
       message: 'Value is not a Uint8Array',
     });
     assert.throws(() => copy.toBinary({ ...other, b: 'AQ==' }), {
       name: 'EncodeError',
-      code: 'type',
+      code: 'ALX_ERR_ENCODE_TYPE',
       path: 'b',
     });
     assert.throws(() => copy.fromBinary(bytes.subarray(0, 3)), { name: 'DecodeError' });

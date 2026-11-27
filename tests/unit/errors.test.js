@@ -1,7 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { Schema, DecodeError, EncodeError } = require('../../index.js');
+const { Schema, SchemaDefinitionError, DecodeError, EncodeError } = require('../../index.js');
 const { BACKENDS } = require('../support/backends.js');
 const { define, named, model } = require('../support/schema.js');
 
@@ -23,21 +23,21 @@ for (const [backend, options] of BACKENDS) {
       );
       const ok = [1, 0, ['Kyiv'], [], 1, '1', 1, [1, 'x']];
       const cases = [
-        [['x'], 'type', 'id', 'Field "id" is not of expected type: number'],
-        [[], 'required', 'id', 'Field "id" is required'],
-        [[1, 5], 'enum', 'role', 'Field "role" is not of enum: admin, editor'],
-        [[1, 0, 'x'], 'structure', 'address', 'Field "address" is not an array'],
+        [['x'], 'ALX_ERR_DECODE_TYPE', 'id', 'Field "id" is not of expected type: number'],
+        [[], 'ALX_ERR_DECODE_REQUIRED', 'id', 'Field "id" is required'],
+        [[1, 5], 'ALX_ERR_DECODE_ENUM', 'role', 'Field "role" is not of enum: admin, editor'],
+        [[1, 0, 'x'], 'ALX_ERR_DECODE_STRUCTURE', 'address', 'Field "address" is not an array'],
         [
           [1, 0, [1]],
-          'type',
+          'ALX_ERR_DECODE_TYPE',
           'address.city',
           'Field "address.city" is not of expected type: string',
         ],
-        [[1, 0, ['Kyiv', 1]], 'type', 'address.zip'],
-        [[1, 0, ['Kyiv'], 'x'], 'structure', 'orders'],
+        [[1, 0, ['Kyiv', 1]], 'ALX_ERR_DECODE_TYPE', 'address.zip'],
+        [[1, 0, ['Kyiv'], 'x'], 'ALX_ERR_DECODE_STRUCTURE', 'orders'],
         [
           [1, 0, ['Kyiv'], [['A', 1], 'x']],
-          'structure',
+          'ALX_ERR_DECODE_STRUCTURE',
           'orders[1]',
           'Field "orders[1]" is not an array',
         ],
@@ -51,38 +51,48 @@ for (const [backend, options] of BACKENDS) {
               ['B', 'q'],
             ],
           ],
-          'type',
+          'ALX_ERR_DECODE_TYPE',
           'orders[1].qty',
         ],
         [
           [1, 0, ['Kyiv'], [['A', 1], null]],
-          'type',
+          'ALX_ERR_DECODE_TYPE',
           'orders[1]',
           'Field "orders[1]" is not of expected type: object',
         ],
-        [[1, 0, ['Kyiv'], [], 'now'], 'type', 'at', 'Field "at" is not of expected type: date'],
-        [[1, 0, ['Kyiv'], [], 1, 'abc'], 'type', 'n', 'Field "n" is not of expected type: bigint'],
+        [
+          [1, 0, ['Kyiv'], [], 'now'],
+          'ALX_ERR_DECODE_TYPE',
+          'at',
+          'Field "at" is not of expected type: date',
+        ],
+        [
+          [1, 0, ['Kyiv'], [], 1, 'abc'],
+          'ALX_ERR_DECODE_TYPE',
+          'n',
+          'Field "n" is not of expected type: bigint',
+        ],
         [
           [1, 0, ['Kyiv'], [], 1, '1', -1],
-          'type',
+          'ALX_ERR_DECODE_TYPE',
           'perms',
           'Field "perms" is not of expected type: flags',
         ],
         [
           [1, 0, ['Kyiv'], [], 1, '1', 1, [1]],
-          'structure',
+          'ALX_ERR_DECODE_STRUCTURE',
           'pair',
           'Field "pair" has a wrong length',
         ],
-        [[1, 0, ['Kyiv'], [], 1, '1', 1, [1, 2]], 'type', 'pair[1]'],
+        [[1, 0, ['Kyiv'], [], 1, '1', 1, [1, 2]], 'ALX_ERR_DECODE_TYPE', 'pair[1]'],
         [
           [1, 0, ['Kyiv'], [], 1, '1', 1, [null, 'x']],
-          'required',
+          'ALX_ERR_DECODE_REQUIRED',
           'pair[0]',
           'Field "pair[0]" is required',
         ],
-        ['x', 'structure', '', 'Value is not an array'],
-        [null, 'structure', '', 'Value is not an array'],
+        ['x', 'ALX_ERR_DECODE_STRUCTURE', '', 'Value is not an array'],
+        [null, 'ALX_ERR_DECODE_STRUCTURE', '', 'Value is not an array'],
       ];
       assert.ok(User.decode(ok));
       for (const [wire, code, path, message] of cases) {
@@ -112,12 +122,15 @@ for (const [backend, options] of BACKENDS) {
       );
       assert.throws(() => Tree.decode([[[[1]], [[2], ['x']]]]), {
         path: 'rows[1][1].v',
-        code: 'type',
+        code: 'ALX_ERR_DECODE_TYPE',
       });
-      assert.throws(() => Tree.decode([[], [[1], [2, 'x']]]), { path: 'grid[1][1]', code: 'type' });
+      assert.throws(() => Tree.decode([[], [[1], [2, 'x']]]), {
+        path: 'grid[1][1]',
+        code: 'ALX_ERR_DECODE_TYPE',
+      });
       assert.throws(() => Tree.decode([[], [[1], null]]), {
         path: 'grid[1]',
-        code: 'type',
+        code: 'ALX_ERR_DECODE_TYPE',
         message: 'Field "grid[1]" is not of expected type: array',
       });
       const List = define({ array: { v: 'number' } }, options);
@@ -134,7 +147,7 @@ for (const [backend, options] of BACKENDS) {
         () => schema.parse('{'),
         (error) => {
           assert.ok(error instanceof DecodeError);
-          assert.equal(error.code, 'json');
+          assert.equal(error.code, 'ALX_ERR_DECODE_JSON');
           assert.equal(error.path, '');
           assert.equal(error.message, 'Value is not valid JSON');
           assert.ok(error.cause instanceof SyntaxError);
@@ -162,6 +175,14 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(schema.decode([null, null, 1]).role, 'b');
     });
 
+    it('should read a $ of an enum value as itself in a message', () => {
+      const Role = define({ role: { enum: ['a$&b', "$'", 'c'] } }, options);
+      assert.throws(() => Role.decode([7]), {
+        code: 'ALX_ERR_DECODE_ENUM',
+        message: `Field "role" is not of enum: a$&b, $', c`,
+      });
+    });
+
     it('should raise a decode error for a payload nested too deeply', () => {
       const Node = named('Node', { v: 'number', kids: { array: 'Node' } }, options);
       const levels = (depth) => `${'[1,['.repeat(depth - 1)}[1,[]]${']]'.repeat(depth - 1)}`;
@@ -170,7 +191,7 @@ for (const [backend, options] of BACKENDS) {
       // of it is a decode error with no path.
       const expected = {
         name: 'DecodeError',
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         schema: 'Node',
         message: 'Value is nested too deeply',
       };
@@ -189,7 +210,7 @@ for (const [backend, options] of BACKENDS) {
       // The same depth is too deep on either backend, at the place it is reached.
       const expected = {
         name: 'DecodeError',
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         schema: 'Node',
         message: /^Field "kids\[0\]\.kids\[0\][^"]*\[…\][^"]*" is nested too deeply$/,
       };
@@ -202,23 +223,27 @@ for (const [backend, options] of BACKENDS) {
       // Up to the limit is fine.
       const fine = levels(512);
       assert.equal(JSON.stringify(Node.encode(Node.parse(fine))), fine);
-      assert.throws(() => Node.parse(`[1,[${fine}]]`), { code: 'structure' });
+      assert.throws(() => Node.parse(`[1,[${fine}]]`), { code: 'ALX_ERR_DECODE_STRUCTURE' });
       let deep = { v: 1, kids: [] };
       for (let i = 1; i < 512; i++) deep = { v: 1, kids: [deep] };
       assert.equal(JSON.stringify(Node.encode(deep)), fine);
       assert.throws(() => Node.encode({ v: 1, kids: [deep] }), {
-        code: 'depth',
+        code: 'ALX_ERR_ENCODE_DEPTH',
         message: /^Field "kids\[0\][^"]*" is nested too deeply$/,
       });
       // Another limit, the same rule; a list, a resolved schema and the
       // entities of a model take it.
       const Short = Schema.from(Node, { ...options, maxDepth: 3 });
       assert.deepEqual(Short.decode(JSON.parse(levels(3))), Node.decode(JSON.parse(levels(3))));
-      assert.throws(() => Short.decode(JSON.parse(levels(4))), { code: 'structure' });
-      assert.throws(() => Short.list.decode([JSON.parse(levels(4))]), { code: 'structure' });
+      assert.throws(() => Short.decode(JSON.parse(levels(4))), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+      });
+      assert.throws(() => Short.list.decode([JSON.parse(levels(4))]), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+      });
       const Built = Schema.from(Node, { ...options, maxDepth: 3, stringify: 'builder' });
       assert.equal(Built.stringify(Built.parse(levels(3))), levels(3));
-      assert.throws(() => Built.stringify(Node.parse(levels(4))), { code: 'depth' });
+      assert.throws(() => Built.stringify(Node.parse(levels(4))), { code: 'ALX_ERR_ENCODE_DEPTH' });
       const { Outer } = model(
         {
           Node: { Struct: {}, v: 'number', kids: { array: 'Node' } },
@@ -239,12 +264,12 @@ for (const [backend, options] of BACKENDS) {
         { ...options, entities: { Node: { maxDepth: 3 } } },
       );
       assert.throws(() => Own.decode([JSON.parse(levels(4))]), {
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         message: /^Field "root\.kids\[0\]\.kids\[0\]\.kids\[0\]" is nested too deeply$/,
       });
       for (const maxDepth of [0, -1, 1.5, NaN, '512', null]) {
         assert.throws(() => Schema.from(Node, { ...options, maxDepth }), {
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
         });
       }
     });
@@ -262,14 +287,19 @@ for (const [backend, options] of BACKENDS) {
         options,
       );
       const cases = [
-        [null, 'object', '', 'Value is not an object'],
-        [5, 'object', ''],
-        [{ items: 5 }, 'array', 'items', 'Field "items" is not an array'],
-        [{ items: [{ sku: 'a' }, 5] }, 'object', 'items[1]', 'Field "items[1]" is not an object'],
-        [{ home: 'x' }, 'object', 'home'],
-        [{ pair: 5 }, 'array', 'pair'],
-        [{ grid: [[1], 2] }, 'array', 'grid[1]'],
-        [{ tags: 'ab' }, 'array', 'tags'],
+        [null, 'ALX_ERR_ENCODE_OBJECT', '', 'Value is not an object'],
+        [5, 'ALX_ERR_ENCODE_OBJECT', ''],
+        [{ items: 5 }, 'ALX_ERR_ENCODE_ARRAY', 'items', 'Field "items" is not an array'],
+        [
+          { items: [{ sku: 'a' }, 5] },
+          'ALX_ERR_ENCODE_OBJECT',
+          'items[1]',
+          'Field "items[1]" is not an object',
+        ],
+        [{ home: 'x' }, 'ALX_ERR_ENCODE_OBJECT', 'home'],
+        [{ pair: 5 }, 'ALX_ERR_ENCODE_ARRAY', 'pair'],
+        [{ grid: [[1], 2] }, 'ALX_ERR_ENCODE_ARRAY', 'grid[1]'],
+        [{ tags: 'ab' }, 'ALX_ERR_ENCODE_ARRAY', 'tags'],
       ];
       for (const [value, code, path, message] of cases) {
         assert.throws(
@@ -290,14 +320,22 @@ for (const [backend, options] of BACKENDS) {
       }
       const Numbers = define({ array: 'number' }, options);
       assert.throws(() => Numbers.encode({}), {
-        code: 'array',
+        code: 'ALX_ERR_ENCODE_ARRAY',
         path: '',
         message: 'Value is not an array',
       });
-      assert.throws(() => Numbers.encode('ab'), { code: 'array', path: '', schema: '' });
-      assert.throws(() => Order.list.encode(5), { code: 'array', path: '', schema: 'Order' });
+      assert.throws(() => Numbers.encode('ab'), {
+        code: 'ALX_ERR_ENCODE_ARRAY',
+        path: '',
+        schema: '',
+      });
+      assert.throws(() => Order.list.encode(5), {
+        code: 'ALX_ERR_ENCODE_ARRAY',
+        path: '',
+        schema: 'Order',
+      });
       assert.throws(() => Order.list.encode([{}, 5]), {
-        code: 'object',
+        code: 'ALX_ERR_ENCODE_OBJECT',
         path: '[1]',
         schema: 'Order',
       });
@@ -467,7 +505,7 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(User.source.check({ ...ok, balance: 0 }).valid, true);
       assert.equal(User.source.check({ ...ok, balance: 0, id: '1' }).valid, false);
       // Decode checks the wire unless told to trust it.
-      assert.throws(() => User.decode(['1']), { code: 'type', path: 'id' });
+      assert.throws(() => User.decode(['1']), { code: 'ALX_ERR_DECODE_TYPE', path: 'id' });
       const Loose = named('User', definition, { ...options, validate: false });
       assert.equal(Loose.decode(['1']).id, '1');
     });
@@ -493,7 +531,10 @@ for (const [backend, options] of BACKENDS) {
         const Grid = define({ array: { id: 'number' } }, { ...options, layout });
         assert.ok(Array.isArray(Grid.encode([{ id: 1 }, { id: 'x' }])), layout);
         // A row that is not a record is a shape the layout cannot write.
-        assert.throws(() => Grid.encode([{ id: 1 }, 5]), { code: 'object', path: '[1]' });
+        assert.throws(() => Grid.encode([{ id: 1 }, 5]), {
+          code: 'ALX_ERR_ENCODE_OBJECT',
+          path: '[1]',
+        });
       }
       assert.deepEqual(define(['number', 'string'], options).encode([1]), [1, null]);
       const Sparse = define({ a: 'number', b: '?string' }, { ...options, sparse: true });
@@ -554,9 +595,13 @@ for (const [backend, options] of BACKENDS) {
 
     it('should name the schema in decode errors', () => {
       const User = named('User', { id: 'number', home: { city: 'string' } }, options);
-      assert.throws(() => User.decode([]), { code: 'required', path: 'id', schema: 'User' });
+      assert.throws(() => User.decode([]), {
+        code: 'ALX_ERR_DECODE_REQUIRED',
+        path: 'id',
+        schema: 'User',
+      });
       assert.throws(() => User.decode([1, [2]]), { path: 'home.city', schema: 'User' });
-      assert.throws(() => User.parse('{'), { code: 'json', schema: 'User' });
+      assert.throws(() => User.parse('{'), { code: 'ALX_ERR_DECODE_JSON', schema: 'User' });
       assert.throws(() => User.list.decode([[1, ['Kyiv']], []]), {
         path: '[1].id',
         schema: 'User',
@@ -583,15 +628,17 @@ describe('Errors', () => {
       codec.decode = () => {
         throw overflow;
       };
+      // The engine's error is the cause of the documented one.
       assert.throws(() => schema.decode([1]), {
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         message: 'Value is nested too deeply',
+        cause: overflow,
       });
       // Only an exhausted call stack is a depth problem; any other RangeError is foreign.
       codec.decode = () => {
         throw new RangeError('Maximum call stack size exceeded');
       };
-      assert.throws(() => schema.decode([1]), { code: 'structure', path: '' });
+      assert.throws(() => schema.decode([1]), { code: 'ALX_ERR_DECODE_STRUCTURE', path: '' });
       codec.decode = () => {
         throw new RangeError('Invalid array length');
       };
@@ -606,10 +653,15 @@ describe('Errors', () => {
     // out (a chain of entities deeper than the stack) is a depth error too.
     const { encode } = codec;
     try {
+      const overflow = new RangeError('Maximum call stack size exceeded');
       codec.encode = () => {
-        throw new RangeError('Maximum call stack size exceeded');
+        throw overflow;
       };
-      assert.throws(() => schema.encode({ id: 1 }), { name: 'EncodeError', code: 'depth' });
+      assert.throws(() => schema.encode({ id: 1 }), {
+        name: 'EncodeError',
+        code: 'ALX_ERR_ENCODE_DEPTH',
+        cause: overflow,
+      });
     } finally {
       codec.encode = encode;
     }
@@ -632,7 +684,12 @@ for (const [backend, options] of BACKENDS) {
         [{ maxDepth: 512 }, /^Field "kids\[0\][^"]*" is nested too deeply$/],
       ]) {
         const Node = named('Node', definition, { ...options, ...limit });
-        const expected = { name: 'EncodeError', code: 'depth', schema: 'Node', message };
+        const expected = {
+          name: 'EncodeError',
+          code: 'ALX_ERR_ENCODE_DEPTH',
+          schema: 'Node',
+          message,
+        };
         assert.throws(() => Node.encode(value), expected);
         assert.throws(() => Node.encode(cycle), expected);
         assert.throws(() => Node.stringify(cycle), expected);
@@ -665,7 +722,7 @@ for (const [backend, options] of BACKENDS) {
         // An enum value outside the enum travels as null; the discriminator of a
         // union picks the branch, so one outside the union cannot be written.
         assert.deepEqual(E.encode({ role: value }), [null]);
-        assert.throws(() => P.encode({ k: value }), { code: 'union', path: 'k' });
+        assert.throws(() => P.encode({ k: value }), { code: 'ALX_ERR_ENCODE_UNION', path: 'k' });
       }
     });
 
@@ -689,31 +746,90 @@ for (const [backend, options] of BACKENDS) {
       for (const validate of [true, false]) {
         const mode = { ...options, validate };
         const User = named('User', { id: 'number', home: { city: 'string' } }, mode);
-        assert.throws(() => User.encode([1]), { code: 'object', path: '', schema: 'User' });
+        assert.throws(() => User.encode([1]), {
+          code: 'ALX_ERR_ENCODE_OBJECT',
+          path: '',
+          schema: 'User',
+        });
         assert.throws(() => User.encode({ id: 1, home: ['Kyiv'] }), {
-          code: 'object',
+          code: 'ALX_ERR_ENCODE_OBJECT',
           path: 'home',
         });
-        assert.throws(() => User.list.encode([[1]]), { code: 'object', path: '[0]' });
+        assert.throws(() => User.list.encode([[1]]), {
+          code: 'ALX_ERR_ENCODE_OBJECT',
+          path: '[0]',
+        });
         const Packet = define({ union: [{ k: { enum: ['a'] } }], discriminator: 'k' }, mode);
-        assert.throws(() => Packet.encode([0]), { code: 'object', path: '' });
+        assert.throws(() => Packet.encode([0]), { code: 'ALX_ERR_ENCODE_OBJECT', path: '' });
         const Sparse = define({ a: '?number' }, { ...mode, sparse: true });
-        assert.throws(() => Sparse.encode([1]), { code: 'object', path: '' });
+        assert.throws(() => Sparse.encode([1]), { code: 'ALX_ERR_ENCODE_OBJECT', path: '' });
         const Outer = define({ s: { a: '?number' } }, { ...mode, sparse: ['s'] });
-        assert.throws(() => Outer.encode({ s: [1] }), { code: 'object', path: 's' });
+        assert.throws(() => Outer.encode({ s: [1] }), { code: 'ALX_ERR_ENCODE_OBJECT', path: 's' });
       }
     });
   });
 }
 
 describe('Errors', () => {
-  it('should read a code of the caller as itself and read nothing from a prototype', () => {
-    assert.equal(new DecodeError('custom', 'x').message, 'Field "x" custom');
-    assert.equal(new DecodeError('toString', '').message, 'Value toString');
-    assert.equal(new DecodeError('structure', '', 'toString').message, 'Value toString');
-    assert.equal(new EncodeError('constructor').message, 'Value constructor');
-    assert.equal(new DecodeError('schema', '', 'v1').id, 'v1');
-    assert.equal(new DecodeError('type', '', 'number').id, undefined);
+  it("should take Error's (message, options), the code and the fields in options", () => {
+    const cause = new Error('inner');
+    const definition = new SchemaDefinitionError('Broken', {
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
+      schema: 'User',
+      field: 'address.city',
+      cause,
+    });
+    assert.ok(definition instanceof TypeError);
+    assert.equal(definition.name, 'SchemaDefinitionError');
+    assert.equal(definition.message, 'Broken');
+    assert.equal(definition.code, 'ALX_ERR_INVALID_SNAPSHOT');
+    assert.equal(definition.schema, 'User');
+    assert.equal(definition.field, 'address.city');
+    assert.equal(definition.cause, cause);
+    const encoding = new EncodeError('Bad', { code: 'ALX_ERR_ENCODE_OBJECT', path: 'a', cause });
+    assert.equal(encoding.name, 'EncodeError');
+    assert.deepEqual(
+      [encoding.message, encoding.code, encoding.path, encoding.schema, encoding.cause],
+      ['Bad', 'ALX_ERR_ENCODE_OBJECT', 'a', '', cause],
+    );
+    const decoding = new DecodeError('Unknown', {
+      code: 'ALX_ERR_DECODE_SCHEMA',
+      schema: 'User',
+      id: 'v1',
+      cause,
+    });
+    assert.equal(decoding.name, 'DecodeError');
+    assert.deepEqual(
+      [decoding.message, decoding.code, decoding.path, decoding.schema, decoding.id],
+      ['Unknown', 'ALX_ERR_DECODE_SCHEMA', '', 'User', 'v1'],
+    );
+    assert.equal(decoding.cause, cause);
+  });
+
+  it('should default the code and set cause only when given', () => {
+    const definition = new SchemaDefinitionError('Broken');
+    assert.deepEqual(
+      [definition.code, definition.schema, definition.field],
+      ['ALX_ERR_INVALID_DEFINITION', '', ''],
+    );
+    const encoding = new EncodeError('Bad');
+    assert.deepEqual(
+      [encoding.code, encoding.path, encoding.schema],
+      ['ALX_ERR_ENCODE_TYPE', '', ''],
+    );
+    const decoding = new DecodeError('Bad');
+    assert.deepEqual(
+      [decoding.code, decoding.path, decoding.schema],
+      ['ALX_ERR_DECODE_TYPE', '', ''],
+    );
+    for (const error of [definition, encoding, decoding]) {
+      assert.equal(Object.hasOwn(error, 'cause'), false, error.name);
+      assert.equal(Object.hasOwn(error, 'id'), false, error.name);
+    }
+    assert.deepEqual(Object.keys(definition), ['code', 'schema', 'field']);
+    assert.deepEqual(Object.keys(decoding), ['code', 'path', 'schema']);
+    // A cause of undefined is a cause given, as Error's is.
+    assert.equal(Object.hasOwn(new DecodeError('Bad', { cause: undefined }), 'cause'), true);
   });
 
   it('should pass through encode whatever a getter throws', () => {
@@ -754,10 +870,18 @@ describe('Errors', () => {
       );
       for (const [key, path] of cases) {
         const label = `${backend} ${key.slice(0, 20)}`;
-        assert.throws(() => scalars.decode([{ [key]: 'x' }]), { code: 'type', path }, label);
+        assert.throws(
+          () => scalars.decode([{ [key]: 'x' }]),
+          { code: 'ALX_ERR_DECODE_TYPE', path },
+          label,
+        );
         assert.throws(() => records.decode([{ [key]: ['x'] }]), { path: `${path}.n` }, label);
         assert.throws(() => lists.decode([{ [key]: 5 }]), { path }, label);
-        assert.throws(() => records.encode({ d: { [key]: 5 } }), { code: 'object', path }, label);
+        assert.throws(
+          () => records.encode({ d: { [key]: 5 } }),
+          { code: 'ALX_ERR_ENCODE_OBJECT', path },
+          label,
+        );
         assert.throws(
           () => scalars.decode([{ [key]: 'x' }]),
           (error) => !error.message.includes('\n') && error.message.length < 200,
@@ -778,7 +902,7 @@ describe('Errors', () => {
       assert.throws(
         () => Node.decode(wire),
         (error) => {
-          assert.equal(error.code, 'type', backend);
+          assert.equal(error.code, 'ALX_ERR_DECODE_TYPE', backend);
           assert.equal(error.path, `${'next.'.repeat(31)}next[…].${'next.'.repeat(32)}name`);
           assert.ok(error.message.includes(error.path));
           return true;
@@ -801,8 +925,16 @@ describe('Errors', () => {
         },
         options,
       );
-      assert.throws(() => schema.encode({ m: fake('Map') }), { code: 'map', path: 'm' }, backend);
-      assert.throws(() => schema.encode({ s: fake('Set') }), { code: 'set', path: 's' }, backend);
+      assert.throws(
+        () => schema.encode({ m: fake('Map') }),
+        { code: 'ALX_ERR_ENCODE_MAP', path: 'm' },
+        backend,
+      );
+      assert.throws(
+        () => schema.encode({ s: fake('Set') }),
+        { code: 'ALX_ERR_ENCODE_SET', path: 's' },
+        backend,
+      );
       assert.deepEqual(schema.encode({ d: Object.assign(fake('Date'), { valueOf: () => 5 }) }), [
         null,
         null,

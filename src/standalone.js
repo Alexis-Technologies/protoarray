@@ -48,7 +48,7 @@ const { inspect, readsNumbers } = require('./binary/inspect.js');
 const { SchemaDefinitionError } = errors;
 const { PLAN, CODEC, children, isSchema } = require('./plan.js');
 
-const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text);
+const invalid = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
 
 // A collection in a layout of its own inside a record: its record's codec in
 // the layout, and the string table where the schema has one. Closed.
@@ -101,7 +101,7 @@ const runtime = {
     const text =
       `The module was generated for ABI ${abi} of protoarray, this version takes 1 to ${ABI}: ` +
       'generate it again';
-    throw new SchemaDefinitionError('ERR_COMPILED_MISMATCH', text);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_COMPILED_MISMATCH' });
   },
 };
 
@@ -110,7 +110,7 @@ const runtime = {
 // kernels it runs on (the wire kernel among them), and written into a module
 // only with `binary`, so one without it carries nothing of that wire.
 const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
-  const { DecodeError, boundary } = kernelErrors;
+  const { DecodeError, decodeError, boundary } = kernelErrors;
   // The binary wire's `toBinary` and `fromBinary` of a schema: one writer and
   // one reader, reset on each message; a call made while the schema is
   // encoding (from a toJSON of a json value) takes ones of its own, and
@@ -150,7 +150,7 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
     };
     schema.fromBinary = (bytes) => {
       if (!kernelTypes.isBytes(bytes)) {
-        throw boundary(new DecodeError('structure', '', 'bytes'), spec.name, true);
+        throw decodeError('structure', '', 'bytes', { schema: spec.name });
       }
       let r = null;
       if (busy) r = new kernelWire.Reader();
@@ -164,7 +164,7 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
       try {
         value = read(r.reset(bytes, spec.numbers));
         // Nothing follows a message: bytes past it are another schema's, or garbage.
-        if (r.pos !== r.end) throw new DecodeError('extra', '');
+        if (r.pos !== r.end) throw decodeError('extra', '');
       } catch (error) {
         busy = was;
         r.release();
@@ -187,7 +187,7 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
 // it runs on, and given `nesting` from outside, since its source is written
 // into the module apart.
 const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
-  const { EncodeError, DecodeError, boundary } = kernelErrors;
+  const { encodeError, decodeError, boundary } = kernelErrors;
   const define = (spec) => {
     let codec = spec.codec;
     const { validate } = spec;
@@ -199,8 +199,8 @@ const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
     const run = (call) => (spec.interned ? kernelLayouts.isolated(call) : call());
     const encodeWith = (target, value, method) => {
       if (spec.kind !== 'scalar' && (value === null || typeof value !== 'object')) {
-        const code = spec.kind === 'array' || spec.kind === 'tuple' ? 'array' : 'object';
-        throw boundary(new EncodeError(code), spec.name, false);
+        const form = spec.kind === 'array' || spec.kind === 'tuple' ? 'array' : 'object';
+        throw encodeError(form, '', '', { schema: spec.name });
       }
       try {
         return run(() => target[method](value));
@@ -232,7 +232,7 @@ const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
         try {
           array = JSON.parse(text);
         } catch (error) {
-          throw boundary(new DecodeError('json', '', '', error), spec.name, true);
+          throw decodeError('json', '', '', { schema: spec.name, cause: error });
         }
         return schema.decode(array, options);
       },
@@ -288,10 +288,9 @@ const optionsOf = (options) => {
 const exportsOf = (input) => {
   if (isSchema(input)) return [[null, input]];
   if (input === null || typeof input !== 'object') {
-    throw new SchemaDefinitionError(
-      'ERR_SCHEMA_EXPECTED',
-      'A schema or a record of schemas expected',
-    );
+    throw new SchemaDefinitionError('A schema or a record of schemas expected', {
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
+    });
   }
   const keys = Object.keys(input);
   const entries = [];
@@ -300,7 +299,9 @@ const exportsOf = (input) => {
     const schema = input[key];
     if (!IDENTIFIER.test(key)) throw invalid(`"${key}" is not a name a module can export`);
     if (!isSchema(schema)) {
-      throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', `"${key}" is not a schema`);
+      throw new SchemaDefinitionError(`"${key}" is not a schema`, {
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
+      });
     }
     entries.push([key, schema]);
   }

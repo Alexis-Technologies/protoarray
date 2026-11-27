@@ -111,7 +111,7 @@ limit; without it, nothing is wrapped and a stack overflow becomes a `DecodeErro
 ```mermaid
 flowchart TB
     P["a plan"] --> Q{"{ codegen }"}
-    Q -->|"true"| G["codegen.build<br/>or ERR_CODEGEN_UNAVAILABLE"]
+    Q -->|"true"| G["codegen.build<br/>or ALX_ERR_CODEGEN_UNAVAILABLE"]
     Q -->|"false"| CL["closures"]
     Q -->|"auto (default)"| PR{"new Function allowed?<br/>probed once, on the first schema"}
     PR -->|"yes"| G2["codegen.build"]
@@ -151,7 +151,8 @@ discriminator, the values of a list of differences), and validating the values i
 on the same definition. `decode` checks the wire by default. Paths like `orders[1].sku` are built
 only on error branches: generated code embeds the static keys and loop indices in its `throw`, and
 nested calls re-throw through `nest()`, which prepends a step. `boundary()` puts the schema's
-name on the error, writes its path once, and turns a stack overflow into a `depth` error. For a
+name on the error, writes its path once, and turns a stack overflow into a depth error (`ALX_ERR_DECODE_STRUCTURE`,
+`ALX_ERR_ENCODE_DEPTH`) with the engine's error as its `cause`. For a
 record of converted types, `stringify` can write the JSON text while it encodes, without the
 intermediate array (see [Runtimes](/guide/runtimes#how-stringify-writes-the-text)).
 

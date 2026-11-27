@@ -131,13 +131,15 @@ for (const [backend, options] of BACKENDS) {
       const schema = define({ id: 'number' }, options);
       assert.deepEqual(schema.decode([1, 'future']), { id: 1 });
       assert.throws(() => schema.decode([1, 'future'], { strict: true }), {
-        code: 'extra',
+        code: 'ALX_ERR_DECODE_EXTRA',
         path: '',
         message: 'Value has extra elements',
       });
       const nested = define({ inner: { id: 'number' } }, options);
       assert.throws(() => nested.decode([[1, 2]], { strict: true }), { path: 'inner' });
-      assert.throws(() => nested.parse('[[1, 2]]', { strict: true }), { code: 'extra' });
+      assert.throws(() => nested.parse('[[1, 2]]', { strict: true }), {
+        code: 'ALX_ERR_DECODE_EXTRA',
+      });
     });
 
     it('should ignore keys not in the schema', () => {
@@ -154,7 +156,7 @@ for (const [backend, options] of BACKENDS) {
             assert.ok(error instanceof EncodeError);
             assert.ok(error instanceof TypeError);
             assert.equal(error.name, 'EncodeError');
-            assert.equal(error.code, 'object');
+            assert.equal(error.code, 'ALX_ERR_ENCODE_OBJECT');
             assert.equal(error.message, 'Value is not an object');
             assert.equal(error.schema, '');
             return true;
@@ -187,7 +189,10 @@ for (const [backend, options] of BACKENDS) {
       );
       assert.deepEqual(User.encode({ home: { city: 'Kyiv' } }), [['Kyiv']]);
       assert.deepEqual(User.decode([['Kyiv']]), { home: { city: 'Kyiv' }, work: null });
-      assert.throws(() => User.decode([['Kyiv'], [1]]), { path: 'work.city', code: 'type' });
+      assert.throws(() => User.decode([['Kyiv'], [1]]), {
+        path: 'work.city',
+        code: 'ALX_ERR_DECODE_TYPE',
+      });
       assert.throws(() => User.decode([[1]]), {
         message: 'Field "home.city" is not of expected type: string',
       });
@@ -207,8 +212,14 @@ for (const [backend, options] of BACKENDS) {
       // The list calls the record codec it already has instead of compiling it again.
       assert.equal(User.list.id, define({ array: User.source }, options).id);
       assert.equal(User.list.toString(), '[{id:number,name:?string}]');
-      assert.throws(() => User.list.decode([[1], [2, 3]]), { code: 'type', path: '[1].name' });
-      assert.throws(() => User.list.decode([[1], 2]), { code: 'structure', path: '[1]' });
+      assert.throws(() => User.list.decode([[1], [2, 3]]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: '[1].name',
+      });
+      assert.throws(() => User.list.decode([[1], 2]), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: '[1]',
+      });
     });
 
     it('should make a root reference by name an alias of that schema', () => {
@@ -219,9 +230,13 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(Alias.toString(), '@Address');
       assert.deepEqual(Alias.encode({ city: 'Kyiv' }), ['Kyiv']);
       assert.deepEqual(Alias.decode(['Kyiv']), { city: 'Kyiv' });
-      assert.throws(() => Alias.decode([1]), { code: 'type', path: 'city', schema: 'Alias' });
-      assert.throws(() => Alias.decode('x'), { code: 'structure', path: '' });
-      assert.throws(() => Alias.encode(5), { code: 'object', path: '' });
+      assert.throws(() => Alias.decode([1]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'city',
+        schema: 'Alias',
+      });
+      assert.throws(() => Alias.decode('x'), { code: 'ALX_ERR_DECODE_STRUCTURE', path: '' });
+      assert.throws(() => Alias.encode(5), { code: 'ALX_ERR_ENCODE_OBJECT', path: '' });
     });
 
     it('should give a collection inside a record a layout of its own', () => {
@@ -239,17 +254,20 @@ for (const [backend, options] of BACKENDS) {
         ],
         c: [{ a: 1 }, { a: 2 }],
       });
-      assert.throws(() => Outer.decode([[1]]), { code: 'structure', path: 'items' });
-      assert.throws(() => Outer.decode([[1, 'x']]), { code: 'type', path: 'items[0].b' });
+      assert.throws(() => Outer.decode([[1]]), { code: 'ALX_ERR_DECODE_STRUCTURE', path: 'items' });
+      assert.throws(() => Outer.decode([[1, 'x']]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'items[0].b',
+      });
       assert.throws(() => Outer.encode({ items: [{ a: 1 }, 5] }), { path: 'items[1]' });
       for (const layout of [{ items: 'nope' }, { items: 'flat', missing: 'flat' }, { c: 'flat' }]) {
         if (layout.c !== undefined) continue;
         assert.throws(() => define(Outer.source, { ...options, layout }), {
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
         });
       }
       assert.throws(() => define({ a: 'number' }, { ...options, layout: { a: 'flat' } }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: 'Option "layout" "flat" takes an array of records at "a"',
       });
     });
@@ -262,8 +280,11 @@ for (const [backend, options] of BACKENDS) {
       // A trusting record over a strict entity validates inside it, and the
       // other way round.
       const { Outer } = model(entities, { ...options, entities: { Outer: { validate: false } } });
-      assert.throws(() => Outer.decode([['x']]), { code: 'type', path: 's.n' });
-      assert.throws(() => Outer.decode([[1], [['x']]]), { code: 'type', path: 'list[0].n' });
+      assert.throws(() => Outer.decode([['x']]), { code: 'ALX_ERR_DECODE_TYPE', path: 's.n' });
+      assert.throws(() => Outer.decode([[1], [['x']]]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'list[0].n',
+      });
       assert.deepEqual(Outer.decode([[1], [[2]]]), { s: { n: 1 }, list: [{ n: 2 }] });
       const Sparse = model(entities, { ...options, entities: { Inner: { sparse: true } } }).Outer;
       assert.deepEqual(Sparse.encode({ s: { n: 1 }, list: [] }), [[1, 1], []]);
@@ -280,8 +301,8 @@ for (const [backend, options] of BACKENDS) {
       const list = [1, 2, 3];
       assert.equal(Numbers.encode(list), list);
       assert.equal(Numbers.decode(list), list);
-      assert.throws(() => Numbers.decode([1, 'x']), { path: '[1]', code: 'type' });
-      assert.throws(() => Numbers.decode([1, null]), { path: '[1]', code: 'type' });
+      assert.throws(() => Numbers.decode([1, 'x']), { path: '[1]', code: 'ALX_ERR_DECODE_TYPE' });
+      assert.throws(() => Numbers.decode([1, null]), { path: '[1]', code: 'ALX_ERR_DECODE_TYPE' });
       const Loose = define({ array: 'number' }, { ...options, validate: false });
       assert.deepEqual(Loose.decode([1, 'x']), [1, 'x']);
     });
@@ -293,10 +314,13 @@ for (const [backend, options] of BACKENDS) {
       );
       assert.deepEqual(schema.decode(['x']), { id: 'x', inner: null });
       assert.throws(() => schema.decode({ id: 1 }), {
-        code: 'structure',
+        code: 'ALX_ERR_DECODE_STRUCTURE',
         message: 'Value is not an array',
       });
-      assert.throws(() => schema.decode([1, 'no']), { code: 'structure', path: 'inner' });
+      assert.throws(() => schema.decode([1, 'no']), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+        path: 'inner',
+      });
     });
 
     it('should trust the values on encode and leave checking them to metaschema', () => {
@@ -312,11 +336,11 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(schema.encode(null), null);
       assert.equal(schema.decode(null), null);
       assert.throws(() => define('string', options).decode(null), {
-        code: 'required',
+        code: 'ALX_ERR_DECODE_REQUIRED',
         path: '',
       });
       assert.equal(define('json', options).decode(null), null);
-      assert.throws(() => schema.decode(1), { code: 'type', path: '' });
+      assert.throws(() => schema.decode(1), { code: 'ALX_ERR_DECODE_TYPE', path: '' });
       const date = define('date', options);
       assert.deepEqual(date.decode(5), new Date(5));
     });
@@ -330,11 +354,15 @@ describe('Codec', () => {
     assert.deepEqual(decode(schema, [1]), { id: 1, name: null });
     assert.equal(stringify(schema, { id: 1 }), '[1]');
     assert.deepEqual(parse(schema, '[1]'), { id: 1, name: null });
-    assert.throws(() => decode(schema, [1, 'x', 2], { strict: true }), { code: 'extra' });
-    assert.throws(() => parse(schema, '[1, "x", 2]', { strict: true }), { code: 'extra' });
+    assert.throws(() => decode(schema, [1, 'x', 2], { strict: true }), {
+      code: 'ALX_ERR_DECODE_EXTRA',
+    });
+    assert.throws(() => parse(schema, '[1, "x", 2]', { strict: true }), {
+      code: 'ALX_ERR_DECODE_EXTRA',
+    });
     for (const fn of [encode, decode, stringify, parse]) {
       assert.throws(() => fn({ id: 'number' }, {}), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: 'Schema instance expected',
       });
     }
@@ -396,7 +424,7 @@ describe('Codec', () => {
     assert.equal(new Schema(Base.snapshot).name, '');
     assert.equal(new Schema(Base.snapshot).source, null);
     assert.equal(new Schema(Base.snapshot).toString(), Base.toString());
-    assert.throws(() => Schema.from(Base.list), { code: 'ERR_SCHEMA_EXPECTED' });
+    assert.throws(() => Schema.from(Base.list), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   });
 });
 
@@ -504,7 +532,7 @@ for (const [backend, options] of BACKENDS) {
       assert.equal(Native.stringify({ a: 1 }), '[1]');
       assert.equal(Native[Symbol.for('alexify.protoarray.codec')].stringify, undefined);
       assert.throws(() => define({ a: 'number' }, { stringify: 'fast' }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
       });
     });
   });

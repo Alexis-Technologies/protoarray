@@ -40,14 +40,14 @@ for (const [backend, options] of BACKENDS) {
       // Only integers have exact differences: checked whatever `validate` says.
       for (const schema of [C, Schema.from(C, { ...loose, layout: 'columns', delta })]) {
         assert.throws(() => schema.encode([{ ...rows[0], n: 1.5 }]), {
-          code: 'type',
+          code: 'ALX_ERR_ENCODE_TYPE',
           path: '[0].n',
           message: 'Field "[0].n" is not of expected type: number',
         });
         assert.throws(
           () => schema.encode([rows[0], { ...rows[1], n: Number.MAX_SAFE_INTEGER }, rows[2]]),
           {
-            code: 'type',
+            code: 'ALX_ERR_ENCODE_TYPE',
             path: '[2].n',
           },
         );
@@ -59,13 +59,13 @@ for (const [backend, options] of BACKENDS) {
         [Number.MAX_SAFE_INTEGER, 1],
       ]) {
         assert.throws(() => C.decode(ids(column)), {
-          code: 'type',
+          code: 'ALX_ERR_DECODE_TYPE',
           path: '[1].id',
           message: 'Field "[1].id" is not of expected type: integer',
         });
       }
       // A column that is missing is a column of nulls, as without delta.
-      assert.throws(() => C.decode([[1]]), { code: 'required', path: '[0].price' });
+      assert.throws(() => C.decode([[1]]), { code: 'ALX_ERR_DECODE_REQUIRED', path: '[0].price' });
       const Loose = Schema.from(C, { ...loose, layout: 'columns', delta });
       const looseRows = Loose.decode([[1, 'x', 2], null, [1, 1, 1], [0, 0, 0], ['a', 'b', 'c']]);
       assert.deepEqual(
@@ -89,7 +89,10 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Prices.encode({ p: [1.5, 1.75] }), [[150, 25]]);
       assert.deepEqual(Prices.decode([[150, 25]]), { p: [1.5, 1.75] });
       for (const bad of ['1.5', 1e300]) {
-        assert.throws(() => Prices.encode({ p: [1, bad] }), { code: 'type', path: 'p' });
+        assert.throws(() => Prices.encode({ p: [1, bad] }), {
+          code: 'ALX_ERR_ENCODE_TYPE',
+          path: 'p',
+        });
       }
     });
 
@@ -121,24 +124,30 @@ for (const [backend, options] of BACKENDS) {
         [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
       ]) {
         assert.throws(() => S.encode({ ids, prices: [] }), {
-          code: 'type',
+          code: 'ALX_ERR_ENCODE_TYPE',
           path: 'ids',
           message: 'Field "ids" is not of expected type: [integer]',
         });
       }
       // Checked on encode whatever `validate` says.
       const Loose = Schema.from(S, { ...loose, delta });
-      assert.throws(() => Loose.encode({ ids: [0.5], prices: [] }), { code: 'type', path: 'ids' });
+      assert.throws(() => Loose.encode({ ids: [0.5], prices: [] }), {
+        code: 'ALX_ERR_ENCODE_TYPE',
+        path: 'ids',
+      });
       assert.deepEqual(Loose.encode({ ids: [2], prices: [] }), [[2], null, []]);
       for (const ids of [[1.5], [null], ['x'], 'x', [Number.MAX_SAFE_INTEGER, 1]]) {
-        assert.throws(() => S.decode([ids, null, []]), { code: 'type', path: 'ids' });
+        assert.throws(() => S.decode([ids, null, []]), {
+          code: 'ALX_ERR_DECODE_TYPE',
+          path: 'ids',
+        });
       }
       // A date of another realm is a date; an object that claims the tag is not.
       const realm = require('node:vm').runInNewContext('new Date(10)');
       assert.deepEqual(S.encode({ ids: [], at: [realm], prices: [] })[1], [10]);
       const fake = { [Symbol.toStringTag]: 'Date', valueOf: () => 10 };
       assert.throws(() => S.encode({ ids: [], at: [fake], prices: [] }), {
-        code: 'type',
+        code: 'ALX_ERR_ENCODE_TYPE',
         path: 'at',
       });
       // Values a JSON text cannot hold are checked before they are added.
@@ -148,7 +157,10 @@ for (const [backend, options] of BACKENDS) {
         },
       };
       for (const ids of [[1n], [Symbol('x')], [hostile], [1, 2n]]) {
-        assert.throws(() => S.decode([ids, null, []]), { name: 'DecodeError', code: 'type' });
+        assert.throws(() => S.decode([ids, null, []]), {
+          name: 'DecodeError',
+          code: 'ALX_ERR_DECODE_TYPE',
+        });
       }
       assert.deepEqual(Loose.decode([[1, 'x', 2], null, 'y']), {
         ids: [1, 'x', 3],
@@ -165,19 +177,19 @@ for (const [backend, options] of BACKENDS) {
       ]) {
         assert.throws(() => define({ a }, { ...options, delta: ['a'] }), {
           name: 'SchemaDefinitionError',
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
           field: 'a',
           message:
             'Option "delta" takes an integer, a number, a date or decimals, or a list of them at "a"',
         });
       }
       assert.throws(() => define({ a: { array: 'integer' } }, { ...options, delta: ['b'] }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: 'Option "delta" names no place of the schema at "b"',
       });
       for (const invalid of [true, 1, 'a', [1]]) {
         assert.throws(() => define({ a: { array: 'integer' } }, { ...options, delta: invalid }), {
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
           message: 'Invalid option "delta"',
         });
       }
@@ -240,23 +252,25 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(User.encode({ ...value, role: 1 })[0][0], 1);
       for (const bad of [null, [], [[]], [['a'], [], 1], {}, [{}, []]]) {
         assert.throws(() => User.decode(bad), {
-          code: 'structure',
+          code: 'ALX_ERR_DECODE_STRUCTURE',
           message: 'Value is not an interned payload: [table, body]',
         });
       }
-      assert.throws(() => User.decode([[1], ['A', 0, [0, 'x'], null, []]]), { code: 'structure' });
+      assert.throws(() => User.decode([[1], ['A', 0, [0, 'x'], null, []]]), {
+        code: 'ALX_ERR_DECODE_STRUCTURE',
+      });
       // A hole in the table (a sparse array decoded in process) is passed over; an index
       // that points at it reads no string.
       const holed = ['admin'];
       holed[2] = 'Kyiv';
       assert.deepEqual(User.decode([holed, ['A', 0, [2, 'x'], null, []]]).home.city, 'Kyiv');
       assert.throws(() => User.decode([holed, ['A', 1, [2, 'x'], null, []]]), {
-        code: 'type',
+        code: 'ALX_ERR_DECODE_TYPE',
         path: 'role',
       });
       for (const index of [5, -1, 0.5, 'admin']) {
         assert.throws(() => User.decode([['admin'], ['A', index, [0, 'x'], null, []]]), {
-          code: 'type',
+          code: 'ALX_ERR_DECODE_TYPE',
           path: 'role',
           message: 'Field "role" is not of expected type: string',
         });
@@ -323,7 +337,7 @@ for (const [backend, options] of BACKENDS) {
       for (const n of ['number', 'date']) {
         assert.throws(() => define({ n }, { ...options, intern: ['n'] }), {
           name: 'SchemaDefinitionError',
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
           field: 'n',
           message: 'Option "intern" takes a string at "n"',
         });
@@ -331,17 +345,17 @@ for (const [backend, options] of BACKENDS) {
       for (const n of [{ array: 'string' }, { enum: ['x'] }, { s: 'string' }]) {
         assert.throws(() => define({ n }, { ...options, intern: ['n'] }), {
           name: 'SchemaDefinitionError',
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
           field: 'n',
         });
       }
       assert.throws(() => define({ n: 'string' }, { ...options, intern: ['x'] }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         message: 'Option "intern" names no place of the schema at "x"',
       });
       for (const intern of ['yes', 1, [1], { n: true }]) {
         assert.throws(() => define({ n: 'string' }, { ...options, intern }), {
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
           message: 'Invalid option "intern"',
         });
       }
@@ -363,7 +377,7 @@ for (const [backend, options] of BACKENDS) {
         [{ n: { s: 'string' } }, 'n'],
       ]) {
         assert.throws(() => define(definition, { ...options, intern: [place] }), {
-          code: 'ERR_INVALID_OPTIONS',
+          code: 'ALX_ERR_INVALID_OPTIONS',
           message: `Option "intern" takes a string at "${place}"`,
         });
       }
@@ -386,7 +400,10 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(Outer.encode(value), [['outer'], [0, { s: 'x' }]]);
       assert.deepEqual(inner, [['inner'], [0]]);
       // A failed call leaves no table behind.
-      assert.throws(() => Outer.encode({ s: 'a', raw: null, o: 5 }), { code: 'object', path: 'o' });
+      assert.throws(() => Outer.encode({ s: 'a', raw: null, o: 5 }), {
+        code: 'ALX_ERR_ENCODE_OBJECT',
+        path: 'o',
+      });
       assert.deepEqual(Inner.encode({ s: 'y' }), [['y'], [0]]);
     });
 
@@ -492,7 +509,7 @@ for (const [backend, options] of BACKENDS) {
             [1, 2],
             [5, 'x'],
           ]),
-        { code: 'type', path: '[1].n' },
+        { code: 'ALX_ERR_DECODE_TYPE', path: '[1].n' },
       );
     });
   });

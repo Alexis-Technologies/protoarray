@@ -12,7 +12,7 @@ type Decoded<S extends AnySchema> = ReturnType<S['decode']>;
 /**
  * The bytes of a value on the binary wire, a `Uint8Array` of their own. Throws `EncodeError` for
  * a value with no form (the wrong shape, `null` at the root, a union value outside the union, a
- * decimal past the safe integers), `SchemaDefinitionError` `ERR_NO_BINARY_FORM` for a schema
+ * decimal past the safe integers), `SchemaDefinitionError` `ALX_ERR_NO_BINARY_FORM` for a schema
  * with interned strings, lists of differences or a flat or columns layout (a schema from
  * `resolve` reads and writes its writer's wire).
  */

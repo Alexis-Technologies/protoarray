@@ -17,7 +17,7 @@ export interface ResolveOptions {
  * What `writer` wrote, read as `reader` objects, and `reader` objects written as `writer` writes
  * them: the writer's wire, id and layout under the reader's keys, types and defaults. Fields
  * match by key, by the reader's `aliases` (metaschema's) or by the `aliases` option. Throws
- * `ERR_INCOMPATIBLE` for what cannot be read.
+ * `ALX_ERR_INCOMPATIBLE` for what cannot be read.
  */
 export function resolve<S extends AnySchema>(
   writer: AnySchema,

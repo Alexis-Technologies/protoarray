@@ -26,7 +26,7 @@ export class SchemaRegistry implements Iterable<AnySchema> {
   /**
    * Adds a schema under its id (again for the same canonical form is a no-op); the latest one
    * added under a name is the one `find` returns. A different schema under a known id throws
-   * `ERR_ID_COLLISION`.
+   * `ALX_ERR_ID_COLLISION`.
    */
   add(schema: AnySchema): this;
   get(id: string): AnySchema | undefined;

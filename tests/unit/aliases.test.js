@@ -18,7 +18,7 @@ describe('Resolve: the aliases option', () => {
     keys[1] = '';
     assert.throws(
       () => resolve(define({ a: 'string' }), define({ b: 'string' }), { aliases: { b: keys } }),
-      { code: 'ERR_INVALID_OPTIONS', message: 'Invalid aliases for "b"' },
+      { code: 'ALX_ERR_INVALID_OPTIONS', message: 'Invalid aliases for "b"' },
     );
   });
 });

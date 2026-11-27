@@ -109,7 +109,7 @@ function encode<S extends AnySchema>(schema: S, value: Parameters<S['encode']>[0
 ```
 
 `schema.encode(value)` as a function, for any schema or collection. Throws
-`SchemaDefinitionError` with code `ERR_SCHEMA_EXPECTED` when `schema` is not a `Schema`.
+`SchemaDefinitionError` with code `ALX_ERR_SCHEMA_EXPECTED` when `schema` is not a `Schema`.
 
 ## `decode(schema, array, options?)`
 
@@ -124,7 +124,7 @@ function decode<S extends AnySchema>(schema: S, array: Parameters<S['decode']>[0
 ## `parse(schema, text, options?)`
 
 `schema.parse(text, options)`: `schema.decode(JSON.parse(text), options)`; text that is not JSON
-throws `DecodeError` with code `json` and the `SyntaxError` as `cause`.
+throws `DecodeError` with code `ALX_ERR_DECODE_JSON` and the `SyntaxError` as `cause`.
 
 ## `encodeEach(schema, values)`, `decodeEach(schema, arrays, options?)`
 
@@ -187,10 +187,23 @@ Whether `next` reads what `previous` writes by position, with every rule a chang
 
 ## Errors
 
+Each takes `Error`'s `(message, options = {})`: the code and the fields in `options`, which goes
+to `Error` whole, so `cause` is set only when given. Every code starts with `ALX_ERR_` (see
+[Errors](/guide/errors)).
+
 ```ts
-class SchemaDefinitionError extends TypeError { code: SchemaErrorCode; schema: string; field: string }
-class EncodeError extends TypeError { code: EncodeErrorCode; path: string; schema: string }
-class DecodeError extends TypeError { code: DecodeErrorCode; path: string; schema: string; cause?: unknown; offset?: number }
+class SchemaDefinitionError extends TypeError {
+  constructor(message: string, options?: DefinitionErrorOptions); // { code, schema, field, cause }
+  code: SchemaErrorCode; schema: string; field: string; cause?: unknown;
+}
+class EncodeError extends TypeError {
+  constructor(message: string, options?: EncodeErrorOptions); // { code, path, schema, cause }
+  code: EncodeErrorCode; path: string; schema: string; cause?: unknown;
+}
+class DecodeError extends TypeError {
+  constructor(message: string, options?: DecodeErrorOptions); // { code, path, schema, id, cause }
+  code: DecodeErrorCode; path: string; schema: string; cause?: unknown; id?: string; offset?: number;
+}
 ```
 
 ## Types
@@ -206,6 +219,7 @@ class DecodeError extends TypeError { code: DecodeErrorCode; path: string; schem
 | `SchemaOptions`, `ModelOptions`, `EntityOptions`, `DecodeOptions`, `Backend`, `Layout`, `WireType`, `CompiledCodec`, `Codec` | options and their values |
 | `Compatibility`, `Problem`, `Rule`, `Severity`, `CompatibleOptions`, `Baseline`, `BaselineEntry`, `BaselineOptions` | what `@alexify/protoarray/evolve` gives and takes |
 | `SchemaErrorCode`, `EncodeErrorCode`, `DecodeErrorCode` | the `code` unions |
+| `DefinitionErrorOptions`, `EncodeErrorOptions`, `DecodeErrorOptions` | what the error constructors take besides the message |
 
 See [TypeScript](/guide/typescript) for how a schema takes its types from metaschema.
 
@@ -239,6 +253,6 @@ checks the wire on decode as the schema's `validate` says. Throws `EncodeError` 
 no form (`null` at the root, the wrong shape, a union value outside the union, a decimal past the
 safe integers, a string or `bytes` slot of another type), `DecodeError` for a message that is not
 of the schema (truncated, an index out of range, a required field missing; anything but a
-`Uint8Array` is `structure`), and `SchemaDefinitionError` `ERR_NO_BINARY_FORM` for a schema with
-interned strings, lists of differences, a `flat` or `columns` layout, or one from `resolve`. Both
-sides need the same schema.
+`Uint8Array` is `ALX_ERR_DECODE_STRUCTURE`), and `SchemaDefinitionError` `ALX_ERR_NO_BINARY_FORM`
+for a schema with interned strings, lists of differences, a `flat` or `columns` layout, or one
+from `resolve`. Both sides need the same schema.

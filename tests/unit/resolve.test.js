@@ -10,7 +10,7 @@ const incompatible = (writer, reader, expected, options) => {
     () => resolve(writer, reader, options),
     (error) => {
       assert.ok(error instanceof SchemaDefinitionError);
-      assert.equal(error.code, 'ERR_INCOMPATIBLE');
+      assert.equal(error.code, 'ALX_ERR_INCOMPATIBLE');
       if (expected.field !== undefined) assert.equal(error.field, expected.field);
       if (expected.message !== undefined) assert.equal(error.message, expected.message);
       return true;
@@ -49,9 +49,11 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(V1.decode(R.encode(decoded)), { id: 1, fullName: 'Alex', legacy: null });
       assert.equal(R.stringify(decoded), '[1,"Alex"]');
       assert.deepEqual(R.parse('[1,"Alex","x"]'), decoded);
-      assert.throws(() => R.decode([1, 'Alex', 'x', 4], { strict: true }), { code: 'extra' });
-      assert.throws(() => R.decode([1]), { code: 'required', path: 'name' });
-      assert.throws(() => R.decode(['x', 'y']), { code: 'type', path: 'id' });
+      assert.throws(() => R.decode([1, 'Alex', 'x', 4], { strict: true }), {
+        code: 'ALX_ERR_DECODE_EXTRA',
+      });
+      assert.throws(() => R.decode([1]), { code: 'ALX_ERR_DECODE_REQUIRED', path: 'name' });
+      assert.throws(() => R.decode(['x', 'y']), { code: 'ALX_ERR_DECODE_TYPE', path: 'id' });
       // The same canonical form: nothing to resolve.
       const Same = define(definition, options);
       assert.equal(resolve(Same, V1), V1);
@@ -67,7 +69,7 @@ for (const [backend, options] of BACKENDS) {
       const W = define({ a: 'number', b: '?string', c: 'string' }, options);
       const R = resolve(W, define({ a: 'number', b: 'string' }, options));
       // Required on decode is the reader's.
-      assert.throws(() => R.decode([1, null, 'x']), { code: 'required', path: 'b' });
+      assert.throws(() => R.decode([1, null, 'x']), { code: 'ALX_ERR_DECODE_REQUIRED', path: 'b' });
       // Encode trusts the values: c, required by the writer, has no value in
       // the reader's object and is written as null.
       assert.deepEqual(R.encode({ a: 1, b: 'x' }), [1, 'x', null]);
@@ -147,29 +149,32 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(R.encode(decoded)[4], null);
       assert.throws(() => R.decode([1.5, 1, 1, 1, 0, 0, 'x', 0, null, 1]), { path: 'i' });
       assert.throws(() => R.decode([1, 1.5, 1, 1, 0, 0, 'x', 0, null, 1]), {
-        code: 'type',
+        code: 'ALX_ERR_DECODE_TYPE',
         path: 'big',
         message: 'Field "big" is not of expected type: integer',
       });
       assert.throws(() => R.decode([1, 1, 1, 1, 7, 0, 'x', 0, null, 1]), {
-        code: 'enum',
+        code: 'ALX_ERR_DECODE_ENUM',
         message: 'Field "e" is not of enum: c, a',
       });
       assert.throws(() => R.decode([1, 1, 1, 1, 0, 7, 'x', 0, null, 1]), {
-        code: 'enum',
+        code: 'ALX_ERR_DECODE_ENUM',
         message: 'Field "s" is not of enum: x, y',
       });
       assert.throws(() => R.decode([1, 1, 1, 1, 0, 0, 1, 0, null, 1]), {
-        code: 'enum',
+        code: 'ALX_ERR_DECODE_ENUM',
         path: 'choice',
       });
       assert.throws(() => R.decode([1, 1, 1, 1, 0, 0, 'x', 'x', null, 1]), {
-        code: 'type',
+        code: 'ALX_ERR_DECODE_TYPE',
         path: 'f',
       });
       // A value the reader cannot place in a required slot is an error.
       const Strict = resolve(W, define({ e: { enum: ['a'] } }, options));
-      assert.throws(() => Strict.decode([1, 1, 1, 1, 1]), { code: 'enum', path: 'e' });
+      assert.throws(() => Strict.decode([1, 1, 1, 1, 1]), {
+        code: 'ALX_ERR_DECODE_ENUM',
+        path: 'e',
+      });
       assert.deepEqual(Strict.decode([1, 1, 1, 1, 0]), { e: 'a' });
       // Trusted, the writer's value passes through.
       const Loose = resolve(W, define({ e: { enum: ['a'] } }, { ...options, validate: false }));
@@ -228,7 +233,10 @@ for (const [backend, options] of BACKENDS) {
         work: { city: 'b', zip: null },
         note: null,
       });
-      assert.throws(() => RT.decode([['a'], [1]]), { code: 'type', path: 'work.city' });
+      assert.throws(() => RT.decode([['a'], [1]]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'work.city',
+      });
       assert.deepEqual(RT.encode({ home: { city: 'a', zip: 'z' }, work: { city: 'b' } }), [
         ['a'],
         ['b'],
@@ -300,15 +308,18 @@ for (const [backend, options] of BACKENDS) {
       assert.throws(
         () => R.decode([[[1], ['x']], ['t'], ['k', 4], { tea: 5 }, [1, 'p', true], [9], [1]]),
         {
-          code: 'type',
+          code: 'ALX_ERR_DECODE_TYPE',
           path: 'list[1].a',
         },
       );
       assert.throws(() => R.encode({ ...decoded, list: new Set([5]) }), {
-        code: 'object',
+        code: 'ALX_ERR_ENCODE_OBJECT',
         path: 'list[0]',
       });
-      assert.throws(() => R.encode({ ...decoded, seen: { k: 1 } }), { code: 'map', path: 'seen' });
+      assert.throws(() => R.encode({ ...decoded, seen: { k: 1 } }), {
+        code: 'ALX_ERR_ENCODE_MAP',
+        path: 'seen',
+      });
       // The writer's third element of `pair` is optional: the reader's two
       // elements leave it null.
       assert.deepEqual(R.encode(decoded)[4], [1, 'p', null]);
@@ -346,10 +357,13 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(R.encode({ k: 'b', y: 'w' }), [1, 'w']);
       // The writer's branch the reader has no values of cannot be read, and the
       // reader cannot write a value the writer does not know.
-      assert.throws(() => R.decode([3]), { code: 'union', path: 'k' });
-      assert.throws(() => R.decode(W.encode({ k: 'z' })), { code: 'union', path: 'k' });
-      assert.throws(() => R.encode({ k: 'z' }), { code: 'union', path: 'k' });
-      assert.throws(() => R.encode({ k: 'q' }), { code: 'union', path: 'k' });
+      assert.throws(() => R.decode([3]), { code: 'ALX_ERR_DECODE_UNION', path: 'k' });
+      assert.throws(() => R.decode(W.encode({ k: 'z' })), {
+        code: 'ALX_ERR_DECODE_UNION',
+        path: 'k',
+      });
+      assert.throws(() => R.encode({ k: 'z' }), { code: 'ALX_ERR_ENCODE_UNION', path: 'k' });
+      assert.throws(() => R.encode({ k: 'q' }), { code: 'ALX_ERR_ENCODE_UNION', path: 'k' });
       const List = resolve(W.list, R.list);
       assert.deepEqual(List.decode([[0, 1]]), [{ k: 'a', x: 1, extra: 9 }]);
     });
@@ -367,7 +381,10 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(RT.decode(T1.encode(tree)), read);
       assert.deepEqual(RT.encode(read), [1, [[2, []]]]);
       // Errors name the reader's keys, through the recursion.
-      assert.throws(() => RT.decode([1, [['x', []]]]), { code: 'type', path: 'kids[0].value' });
+      assert.throws(() => RT.decode([1, [['x', []]]]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'kids[0].value',
+      });
       // A recursion inside a schema reached by a reference compiles a codec of its own.
       const node = { Struct: {}, id: 'number', next: '?Node' };
       const head = { Struct: {}, head: 'Node', size: 'number' };
@@ -381,18 +398,21 @@ for (const [backend, options] of BACKENDS) {
       const value = { id: 1, next: { id: 2, next: null, tag: null }, tag: null };
       assert.deepEqual(RH.decode(wire), { size: 2, head: value });
       assert.deepEqual(RH.encode({ size: 2, head: value }), wire);
-      assert.throws(() => RH.decode([[1, ['x']], 2]), { code: 'type', path: 'head.next.id' });
+      assert.throws(() => RH.decode([[1, ['x']], 2]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'head.next.id',
+      });
       // The reader's maxDepth counts the levels of either recursion.
       const levels = (depth) => (depth === 1 ? [1, []] : [1, [levels(depth - 1)]]);
       const chain = (depth) => (depth === 1 ? [1] : [depth, chain(depth - 1)]);
       const short = { ...options, maxDepth: 3 };
       const ST = resolve(T1, Schema.from(T2, short));
       assert.deepEqual(ST.decode(levels(3)), RT.decode(levels(3)));
-      assert.throws(() => ST.decode(levels(4)), { code: 'structure' });
+      assert.throws(() => ST.decode(levels(4)), { code: 'ALX_ERR_DECODE_STRUCTURE' });
       assert.equal(JSON.stringify(RT.encode(RT.decode(levels(600)))), JSON.stringify(levels(600)));
       const SH = resolve(H1, model({ Node: node, Head: head }, short).Head);
       assert.equal(SH.decode([chain(3), 3]).head.next.next.id, 1);
-      assert.throws(() => SH.decode([chain(4), 4]), { code: 'structure' });
+      assert.throws(() => SH.decode([chain(4), 4]), { code: 'ALX_ERR_DECODE_STRUCTURE' });
       assert.equal(RH.decode([chain(600), 600]).size, 600);
       // A layout inside a record reads the writer's layout.
       const P1 = define(
@@ -407,7 +427,10 @@ for (const [backend, options] of BACKENDS) {
       ];
       assert.deepEqual(RP.decode([[1, 2]]), { items });
       assert.deepEqual(RP.encode({ items }), [[1, 2]]);
-      assert.throws(() => RP.decode([[1, 'x']]), { code: 'type', path: 'items[1].a' });
+      assert.throws(() => RP.decode([[1, 'x']]), {
+        code: 'ALX_ERR_DECODE_TYPE',
+        path: 'items[1].a',
+      });
       // A reader json slot takes the writer's decoded value.
       const RJ = resolve(P1, define({ items: 'json' }, options));
       assert.deepEqual(RJ.decode([[1, 2]]), { items: [{ a: 1 }, { a: 2 }] });
@@ -450,13 +473,13 @@ for (const [backend, options] of BACKENDS) {
         f2: 2,
       });
       assert.deepEqual(RW.encode({ f2: 1, f35: 2 }), [4, 1, 16, 2]);
-      assert.throws(() => RW.decode([1, 1, 7], { strict: true }), { code: 'extra' });
+      assert.throws(() => RW.decode([1, 1, 7], { strict: true }), { code: 'ALX_ERR_DECODE_EXTRA' });
     });
 
     it('should resolve root scalars and tuples', () => {
       const R = resolve(define('?integer', options), define('bigint', options));
       assert.equal(R.decode(5), 5n);
-      assert.throws(() => R.decode(null), { code: 'required' });
+      assert.throws(() => R.decode(null), { code: 'ALX_ERR_DECODE_REQUIRED' });
       assert.equal(R.encode(null), null);
       assert.equal(R.encode(7n), 7);
       const W = define(['number', 'string'], options);
@@ -466,7 +489,7 @@ for (const [backend, options] of BACKENDS) {
       assert.deepEqual(T.encode([1]), [1, null]);
       const Required = resolve(define('integer', options), define('number', options));
       assert.equal(Required.decode(3), 3);
-      assert.throws(() => Required.decode(null), { code: 'required' });
+      assert.throws(() => Required.decode(null), { code: 'ALX_ERR_DECODE_REQUIRED' });
       assert.equal(Required.encode(null), null);
     });
   });
@@ -544,7 +567,7 @@ describe('Resolve', () => {
     for (const path of ['adress.city', 'orders.sku', 'address.city.x']) {
       const aliases = { 'address.city': 'town', 'orders[].sku': 'code', [path]: 'x' };
       assert.throws(() => resolve(W, reader, { aliases }), {
-        code: 'ERR_INVALID_OPTIONS',
+        code: 'ALX_ERR_INVALID_OPTIONS',
         field: path,
         message: `Option "aliases" names no field of the reader at "${path}"`,
       });
@@ -556,7 +579,7 @@ describe('Resolve', () => {
       { aliases: { a: 1 } },
       { aliases: { a: [''] } },
     ]) {
-      assert.throws(() => resolve(W, reader, options), { code: 'ERR_INVALID_OPTIONS' });
+      assert.throws(() => resolve(W, reader, options), { code: 'ALX_ERR_INVALID_OPTIONS' });
     }
     assert.equal(resolve(W, Schema.from(W), {}).toString(), W.toString());
     assert.equal(resolve(W, Schema.from(W), { aliases: undefined }).id, W.id);
@@ -568,7 +591,7 @@ describe('Resolve', () => {
       [W, reader.source],
     ]) {
       assert.throws(() => resolve(writer, other), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: 'Schema instance expected',
       });
     }
@@ -643,7 +666,10 @@ describe('Resolve', () => {
       const resolved = resolve(writer, reader);
       const at = values.indexOf('b');
       assert.deepEqual(resolved.decode([at, 1]), { k: 'b', n: 1 });
-      assert.throws(() => resolved.decode([1 - at, 1]), { code: 'union', path: 'k' });
+      assert.throws(() => resolved.decode([1 - at, 1]), {
+        code: 'ALX_ERR_DECODE_UNION',
+        path: 'k',
+      });
       assert.deepEqual(resolved.encode({ k: 'b', n: 2 }), [at, 2]);
       assert.deepEqual(writer.decode(resolved.encode({ k: 'b', n: 2 })), { k: 'b', n: 2 });
     }
@@ -740,7 +766,7 @@ describe('Resolve', () => {
     }
     assert.equal(resolve(define('string'), define('?string')).decode(null), null);
     assert.throws(() => resolve(define('?string'), define('string')).decode(null), {
-      code: 'required',
+      code: 'ALX_ERR_DECODE_REQUIRED',
     });
   });
 
@@ -754,12 +780,12 @@ describe('Resolve', () => {
       [writer, resolved],
     ]) {
       assert.throws(() => resolve(w, r), {
-        code: 'ERR_SCHEMA_EXPECTED',
+        code: 'ALX_ERR_SCHEMA_EXPECTED',
         message: 'A resolved schema is no version to resolve: give its writer or its reader',
       });
     }
     assert.throws(() => new SchemaRegistry([resolved]), {
-      code: 'ERR_SCHEMA_EXPECTED',
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
       message: 'A resolved schema is no version of its own: give its writer or its reader',
     });
     // It keeps the reader's options: here, no text builder.

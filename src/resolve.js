@@ -77,7 +77,11 @@ const matchOf = (field, given, byKey, fields) => {
 const resolvePlan = (writerPlan, readerPlan, context) => {
   const error = (text, path) => {
     const message = path === '' ? text : `${text} at "${path}"`;
-    return new SchemaDefinitionError('ERR_INCOMPATIBLE', message, context.name, path);
+    return new SchemaDefinitionError(message, {
+      code: 'ALX_ERR_INCOMPATIBLE',
+      schema: context.name,
+      field: path,
+    });
   };
 
   // The reader paths of the `aliases` option a field of the reader was met at.
@@ -315,7 +319,11 @@ const resolvePlan = (writerPlan, readerPlan, context) => {
     const path = paths[i];
     if (named.has(path)) continue;
     const text = `Option "aliases" names no field of the reader at "${path}"`;
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, context.name, path);
+    throw new SchemaDefinitionError(text, {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      schema: context.name,
+      field: path,
+    });
   }
   return { plan, compiled };
 };
@@ -334,7 +342,8 @@ const isKeys = (list) => {
 // The `aliases` option: reader paths, as the errors spell them
 // (`address.city`, `orders[].sku`), to the writer's keys.
 const readAliases = (options, name) => {
-  const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+  const invalid = (text) =>
+    new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   const aliases = Object.create(null);
   if (options === undefined || options === null) return aliases;
   if (typeof options !== 'object') throw invalid('Invalid options: expected an object');
@@ -364,12 +373,14 @@ const readAliases = (options, name) => {
 // `aliases` option. Compiled like any schema.
 const resolve = (writer, reader, options) => {
   if (!isSchema(writer) || !isSchema(reader)) {
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+    throw new SchemaDefinitionError('Schema instance expected', {
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
+    });
   }
   // A resolved schema reads one version as another: it is no version itself.
   if (isResolved(writer) || isResolved(reader)) {
     const text = 'A resolved schema is no version to resolve: give its writer or its reader';
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   }
   const aliases = readAliases(options, reader.name);
   // The same version, the entities it references included: nothing to bridge.
@@ -388,7 +399,11 @@ const resolve = (writer, reader, options) => {
     // too long for the stack cannot be resolved, which is no RangeError.
     if (!overflowed(error)) throw error;
     const message = 'The schemas are nested too deeply to resolve';
-    throw new SchemaDefinitionError('ERR_INCOMPATIBLE', message, reader.name, '', error);
+    throw new SchemaDefinitionError(message, {
+      code: 'ALX_ERR_INCOMPATIBLE',
+      schema: reader.name,
+      cause: error,
+    });
   }
 };
 

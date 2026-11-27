@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { ENCODE, DECODE } = require('../../src/errors.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -25,27 +26,26 @@ const union = (...sets) => new Set(sets.flatMap((set) => [...set]));
 
 const sorted = (set) => [...set].sort();
 
-// The codes thrown by src/: a SchemaDefinitionError's are `ERR_*`; an
-// EncodeError's and a DecodeError's are the first argument of `refuse`/`E`
-// and `fail`/`F` (the generated code's names for them) or of the
-// constructor, and a type node's `code`, which both backends pass on.
+// The codes thrown by src/: its `ALX_ERR_*` strings. An EncodeError's and a
+// DecodeError's are the codes of the kinds the codecs throw by (ENCODE and
+// DECODE of errors.js); a kind is the first argument of `refuse`/`E` and
+// `fail`/`F` (the generated code's names for them) or of `encodeError`/
+// `decodeError`, or a type node's `code`, which both backends pass on.
 const SRC = sources('src');
-const NODE_CODES = union(
+const CODED = /^ALX_ERR_(?:ENCODE|DECODE)_/;
+const NODE_KINDS = union(
   matches(read('src/types.js'), /\bcode: '([a-z]+)'/g),
   matches(read('src/types.js'), /\.code = '([a-z]+)'/g),
 );
+const KINDS = {
+  encode: matches(SRC, /\b(?:refuse|E|encodeError)\(['"]([a-z]+)['"]/g),
+  decode: union(matches(SRC, /\b(?:fail|F|decodeError)\(['"]([a-z]+)['"]/g), NODE_KINDS),
+};
 const THROWN = {
-  schema: matches(SRC, /'(ERR_[A-Z_]+)'/g),
-  encode: union(
-    matches(SRC, /\b(?:refuse|E)\(['"]([a-z]+)['"]/g),
-    matches(SRC, /new EncodeError\(['"]([a-z]+)['"]/g),
-  ),
-  decode: union(
-    matches(SRC, /\b(?:fail|F)\(['"]([a-z]+)['"]/g),
-    matches(SRC, /new DecodeError\(['"]([a-z]+)['"]/g),
-    NODE_CODES,
-  ),
-  cli: matches(read('bin/protoarray.js'), /\bcode = '(ERR_[A-Z_]+)'/g),
+  schema: new Set([...matches(SRC, /'(ALX_ERR_[A-Z_]+)'/g)].filter((code) => !CODED.test(code))),
+  encode: new Set(Object.values(ENCODE)),
+  decode: new Set(Object.values(DECODE)),
+  cli: matches(read('bin/protoarray.js'), /\bcode = '(ALX_ERR_[A-Z_]+)'/g),
 };
 
 const declared = (name) => {
@@ -86,14 +86,20 @@ describe('Error codes', () => {
     assert.deepEqual(sorted(documented('Command line')), sorted(THROWN.cli));
   });
 
+  it('should give a code to every kind the codecs throw, and to no other', () => {
+    assert.deepEqual(sorted(Object.keys(ENCODE)), sorted(KINDS.encode));
+    assert.deepEqual(sorted(Object.keys(DECODE)), sorted(KINDS.decode));
+  });
+
   it('should find the codes it holds the docs to', () => {
-    assert.ok(THROWN.schema.has('ERR_INVALID_SNAPSHOT'));
+    assert.ok(THROWN.schema.has('ALX_ERR_INVALID_SNAPSHOT'));
     // Thrown only under src/binary/: the walk reaches the directories in src/.
-    assert.ok(THROWN.schema.has('ERR_NO_BINARY_FORM'));
-    assert.ok(THROWN.encode.has('required'));
-    assert.ok(THROWN.encode.has('object'));
-    assert.ok(THROWN.decode.has('structure'));
-    assert.ok(NODE_CODES.has('enum'));
-    assert.ok(THROWN.cli.has('ERR_USAGE'));
+    assert.ok(THROWN.schema.has('ALX_ERR_NO_BINARY_FORM'));
+    assert.ok(KINDS.encode.has('required'));
+    assert.ok(KINDS.encode.has('object'));
+    assert.ok(KINDS.decode.has('structure'));
+    assert.ok(KINDS.decode.has('schema'));
+    assert.ok(NODE_KINDS.has('enum'));
+    assert.ok(THROWN.cli.has('ALX_ERR_USAGE'));
   });
 });

@@ -83,9 +83,12 @@ Key facts:
 - Validation: `validate: true` (default) checks the wire on decode; encode trusts its values, which
   metaschema's `check` and `parse` validate (`schema.source` is the metaschema Schema);
   `EncodeError` and `DecodeError` with `code`, `path` (`orders[1].sku`) and `schema`;
-  `SchemaDefinitionError` for a snapshot or options protoarray cannot read
+  `SchemaDefinitionError` for a snapshot or options protoarray cannot read; every code is
+  `ALX_ERR_*` (`ALX_ERR_DECODE_TYPE`, `ALX_ERR_INVALID_SNAPSHOT`), and each class takes Error's
+  `(message, options)` (3.0)
 - Exports: `Schema`, `encode`, `decode`, `stringify`, `parse`, `encodeEach`, `decodeEach`,
   `SchemaDefinitionError`, `EncodeError`, `DecodeError`
+- Upgrading from 2.x: https://protoarray.vercel.app/guide/migrating-from-2
 - Upgrading from 1.x: https://protoarray.vercel.app/guide/migrating-from-1
 - wrpc: a union of wrpc's packet types makes a packet codec (https://protoarray.vercel.app/guide/wrpc)
 - Compared feature by feature with 22 serialization libraries (Protocol Buffers, Avro, Thrift,

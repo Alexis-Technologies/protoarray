@@ -40,7 +40,11 @@ const inspect = (plan, name) => {
   const refuse = (what, path) => {
     const where = path === '' ? '' : ` at "${path}"`;
     const text = `The binary wire has no form for ${what}${where}`;
-    throw new SchemaDefinitionError('ERR_NO_BINARY_FORM', text, name, path);
+    throw new SchemaDefinitionError(text, {
+      code: 'ALX_ERR_NO_BINARY_FORM',
+      schema: name,
+      field: path,
+    });
   };
   const walk = (node, path) => {
     // A union branch the reader has no values of (Schema.resolve) has no node.

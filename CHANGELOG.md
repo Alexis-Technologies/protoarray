@@ -7,28 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The repository moves to alexiskills 1.1, the agent skills of the Alexis stack: its lint, its code
-conventions and its test style. Nothing a consumer sees changes but the typings of two error
-codes, which were missing, and the size of the bundle, which the loops of the conventions grow
-by about 850 bytes min+gzip.
+3.0 gives every error a code of the form every Alexis library uses, `ALX_ERR_*`, and `Error`'s
+constructor, `(message, options = {})`, as alexiskills 1.2 asks of every library and metaschema
+4.0 does. That is all a consumer sees change beyond two errors fixed: the wire, text and binary,
+the canonical form, the ids, the options and the subpaths are those of 2.1, and a standalone
+module written by 2.x with the `import` runtime still loads. The repository also moves to the
+lint, the code conventions and the test style of alexiskills 1.1.
+
+### Changed (breaking)
+
+- **Every error code is `ALX_ERR_*`.** A `SchemaDefinitionError`'s takes the prefix
+  (`ERR_INVALID_SNAPSHOT` is `ALX_ERR_INVALID_SNAPSHOT`), so the seven codes protoarray shares
+  with metaschema read the same as metaschema 4.0's; an `EncodeError`'s and a `DecodeError`'s
+  name the side, since the two shared words (`object` is `ALX_ERR_ENCODE_OBJECT`, `structure`
+  `ALX_ERR_DECODE_STRUCTURE`, `type` `ALX_ERR_ENCODE_TYPE` or `ALX_ERR_DECODE_TYPE`); the command
+  line's are `ALX_ERR_USAGE` and `ALX_ERR_REFUSED`, in its messages and in the `error.code` of
+  `--json`. The unions of `index.d.ts` hold the new names. The codecs still throw by a short
+  kind inside (the text generated code spells, unchanged), so an `import` module written by 2.x
+  throws the new codes; an `inline` one carries its own runtime and throws the old codes until
+  it is written again.
+- **The error classes take `(message, options = {})`, as `Error` does:**
+  `new SchemaDefinitionError(message, { code, schema, field, cause })`,
+  `new EncodeError(message, { code, path, schema, cause })` and
+  `new DecodeError(message, { code, path, schema, id, cause })`, where they took
+  `(code, message, schema, field, cause)`, `(code, path, detail)` and
+  `(code, path, detail, cause)` in 2.x. The message is the one given (2.x wrote it from the code,
+  the path and a detail), `options` goes to `Error` whole, so `cause` is set only when given, and
+  a code left out is `ALX_ERR_INVALID_DEFINITION`, `ALX_ERR_ENCODE_TYPE` or
+  `ALX_ERR_DECODE_TYPE`. The id of an `ALX_ERR_DECODE_SCHEMA` error is the option `id`, where 2.x
+  took it from the detail. `DefinitionErrorOptions`, `EncodeErrorOptions` and
+  `DecodeErrorOptions` type the options. An error thrown inside a nested value gets the longer
+  path on its way out as before; its message names it too where it begins with the place it
+  names (`Value …`, `Field "x" …`), and stays as written otherwise.
+
+### Changed
+
+- **The depth error of an exhausted stack has the engine's error as its `cause`** (a
+  `RangeError`, or SpiderMonkey's `InternalError`), as alexiskills asks of an error that crosses
+  a layer; one `maxDepth` counts has none. The command line's refusal of a baseline it cannot
+  read or parse has the error behind it as its `cause` too.
+- **The command line's errors are `UsageError` and `RefusedError`** by `name` (the second was
+  `Refusal`, and both were `Error`), with `Error`'s constructor.
 
 ### Fixed
 
-- **Every error code is declared.** `SchemaErrorCode` lacked `ERR_NO_BINARY_FORM`, which the
-  binary wire and `toSource(…, { binary: true })` throw for a place with no binary form, and
-  `EncodeErrorCode` lacked `required`, which `toBinary` throws for a `null` root (a test of the
-  types held it out since 2.0, when the text wire stopped throwing it). Both are in the unions
-  and in the tables of the [errors guide](https://protoarray.vercel.app/guide/errors) now, and
-  a test holds the codes `src/` throws, the unions and the tables to one set.
+- **A `$` in an enum or union value reads as itself in a message.** The value went into the
+  message through `String.prototype.replace`, which read `$&` and `$'` as patterns:
+  `Field "role" is not of enum: a$&b, c` came out as `a%b, , c`.
+- **Every error code is declared.** `SchemaErrorCode` lacked the code of a place with no binary
+  form (`ALX_ERR_NO_BINARY_FORM` now), which the binary wire and `toSource(…, { binary: true })`
+  throw, and `EncodeErrorCode` lacked the one of a `null` root (`ALX_ERR_ENCODE_REQUIRED`),
+  which `toBinary` throws (a test of the types held it out since 2.0, when the text wire stopped
+  throwing it). Both are in the unions and in the tables of the
+  [errors guide](https://protoarray.vercel.app/guide/errors) now, and a test holds the codes
+  `src/` throws, the unions and the tables to one set.
 
 ### Documentation
 
-- **The errors guide** has the two codes above and a table of the codes of the command line
-  (`ERR_USAGE`, exit code 2, and `ERR_REFUSED`, exit code 3).
+- **The errors guide** has the codes above, a table of the codes of the command line
+  (`ALX_ERR_USAGE`, exit code 2, and `ALX_ERR_REFUSED`, exit code 3) and how an error is built.
+- **[Migrating from 2.x](https://protoarray.vercel.app/guide/migrating-from-2)**: every code
+  of 2.x and its name in 3.0, and the constructors before and after.
 
 ### Tooling
 
-- **The skills come from `@alexify/metaskills` 1.1.2** (a devDependency), linked into
+- **The skills come from `@alexify/metaskills` 1.2.0** (a devDependency), linked into
   `.claude/skills` by the `prepare` script in place of the seven copies of metarhia/metaskills
   1.0.5; what two of them said of protoarray alone is in CLAUDE.md.
 - **The lint of alexiskills 1.1:** strict comparisons with `null` included, `func-style`,
@@ -52,6 +95,23 @@ by about 850 bytes min+gzip.
 - **CI** fails its aggregate job on a skipped job too, and tests Node.js 18.12.0, the lowest
   version pnpm 10 installs on, next to the newest 18.x, 20, 22 and 24; `engines` stays
   `>=18.0.0` (CLAUDE.md says what 18.0 to 18.11 leave untested).
+
+### Upgrading from 2.1
+
+The wire did not change, so a 3.0 peer and a 2.x peer talk to each other while they upgrade. What
+changes is the errors (the [migration guide](https://protoarray.vercel.app/guide/migrating-from-2)
+lists every code):
+
+1. Compare `error.code` with the new names: search for `'ERR_` and for the lowercase words
+   (`'structure'`, `'type'`, `'required'`, …), and give an encode or a decode code by the side
+   (`ALX_ERR_ENCODE_TYPE`, `ALX_ERR_DECODE_TYPE`). TypeScript points at every comparison left.
+2. A program that builds a protoarray error writes its message first and the code in `options`:
+   `new DecodeError('type', 'id', 'number')` is `new DecodeError('Field "id" is not of expected
+   type: number', { code: 'ALX_ERR_DECODE_TYPE', path: 'id' })`.
+3. Write the standalone modules of the `inline` runtime again (`protoarray compile`): they carry
+   the codes of the version that wrote them. Modules of the `import` runtime need nothing.
+4. A script that reads the command line's `--json` reads `ALX_ERR_USAGE` and `ALX_ERR_REFUSED`;
+   the exit codes are the same.
 
 ## [2.1.0] - 2026-10-21
 

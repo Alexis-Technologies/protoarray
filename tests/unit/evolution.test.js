@@ -26,13 +26,16 @@ for (const [backend, options] of BACKENDS) {
       const wire = V2.encode({ id: 1, name: 'Alex', email: 'a@b.c', score: 5 });
       assert.deepEqual(wire, [1, 'Alex', 'a@b.c', 5]);
       assert.deepEqual(V1.decode(wire), { id: 1, name: 'Alex' });
-      assert.throws(() => V1.decode(wire, { strict: true }), { code: 'extra', path: '' });
+      assert.throws(() => V1.decode(wire, { strict: true }), {
+        code: 'ALX_ERR_DECODE_EXTRA',
+        path: '',
+      });
     });
 
     it('should break on a new required field without a default', () => {
       const V3 = define({ id: 'number', name: 'string', org: 'string' }, options);
       assert.throws(() => V3.decode(V1.encode({ id: 1, name: 'x' })), {
-        code: 'required',
+        code: 'ALX_ERR_DECODE_REQUIRED',
         path: 'org',
       });
     });
@@ -56,7 +59,10 @@ for (const [backend, options] of BACKENDS) {
         home: { city: 'Kyiv', zip: '01001' },
       });
       assert.deepEqual(A1.decode(newer), value);
-      assert.throws(() => A1.decode(newer, { strict: true }), { code: 'extra', path: 'items[0]' });
+      assert.throws(() => A1.decode(newer, { strict: true }), {
+        code: 'ALX_ERR_DECODE_EXTRA',
+        path: 'items[0]',
+      });
     });
 
     it('should grow sparse records the same way', () => {
@@ -65,7 +71,7 @@ for (const [backend, options] of BACKENDS) {
       const newer = S2.encode({ a: 1, c: 3 });
       assert.deepEqual(newer, [5, 1, 3]);
       assert.deepEqual(S1.decode(newer), { a: 1, b: null });
-      assert.throws(() => S1.decode(newer, { strict: true }), { code: 'extra' });
+      assert.throws(() => S1.decode(newer, { strict: true }), { code: 'ALX_ERR_DECODE_EXTRA' });
       assert.deepEqual(S2.decode(S1.encode({ b: 2 })), { a: null, b: 2, c: null });
     });
 
@@ -80,7 +86,7 @@ for (const [backend, options] of BACKENDS) {
       const wire = W.encode({ f0: 1, f35: 2 });
       assert.deepEqual(wire, [1, 1, 16, 2]);
       assert.equal(N.decode(wire).f0, 1);
-      assert.throws(() => N.decode(wire, { strict: true }), { code: 'extra' });
+      assert.throws(() => N.decode(wire, { strict: true }), { code: 'ALX_ERR_DECODE_EXTRA' });
       // A newer decoder reads an older payload as is.
       assert.deepEqual(W.decode(N.encode({ f30: 7 })).f30, 7);
       assert.deepEqual(W.encode({ f30: 7 }), N.encode({ f30: 7 }));
@@ -110,7 +116,7 @@ for (const [backend, options] of BACKENDS) {
       );
       const newer = C2.encode([{ a: 1, b: 'x' }, { a: 2 }]);
       assert.deepEqual(C1.decode(newer), [{ a: 1 }, { a: 2 }]);
-      assert.throws(() => C1.decode(newer, { strict: true }), { code: 'extra' });
+      assert.throws(() => C1.decode(newer, { strict: true }), { code: 'ALX_ERR_DECODE_EXTRA' });
       assert.deepEqual(C2.decode(C1.encode([{ a: 1 }])), [{ a: 1, b: null }]);
     });
 
@@ -125,7 +131,10 @@ for (const [backend, options] of BACKENDS) {
       const E1 = define({ r: { enum: ['a', 'b'] } }, options);
       const E2 = define({ r: { enum: ['a', 'b', 'c'] } }, options);
       assert.deepEqual(E2.decode(E1.encode({ r: 'b' })), { r: 'b' });
-      assert.throws(() => E1.decode(E2.encode({ r: 'c' })), { code: 'enum', path: 'r' });
+      assert.throws(() => E1.decode(E2.encode({ r: 'c' })), {
+        code: 'ALX_ERR_DECODE_ENUM',
+        path: 'r',
+      });
     });
 
     it('should grow a union at the end, its branches like structs', () => {
@@ -154,7 +163,7 @@ for (const [backend, options] of BACKENDS) {
       });
       // A new branch needs the decoders first, like an appended enum value.
       assert.throws(() => U1.decode(U2.encode({ type: 'event', name: 'x' })), {
-        code: 'union',
+        code: 'ALX_ERR_DECODE_UNION',
         path: 'type',
       });
       // A branch inserted before the others moves every later tag: breaking.

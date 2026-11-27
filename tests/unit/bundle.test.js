@@ -54,7 +54,7 @@ const loadNode = async (minify) => {
 const checkBundle = ({ Schema, encode, decode, stringify, parse }) => {
   for (const fn of [encode, decode, stringify, parse]) assert.equal(typeof fn, 'function');
   // A definition needs metaschema, which protoarray never requires.
-  assert.throws(() => Schema.from({ a: 'number' }), { code: 'ERR_SCHEMA_EXPECTED' });
+  assert.throws(() => Schema.from({ a: 'number' }), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   for (const codegen of [true, false]) {
     const schema = Schema.from(
       snapshotOf({
@@ -78,7 +78,7 @@ const checkBundle = ({ Schema, encode, decode, stringify, parse }) => {
       JSON.stringify(parse(schema, '["Bob"]')),
       '{"name":"Bob","age":null,"tags":null,"home":null}',
     );
-    assert.throws(() => decode(schema, [1]), { code: 'type', path: 'name' });
+    assert.throws(() => decode(schema, [1]), { code: 'ALX_ERR_DECODE_TYPE', path: 'name' });
     const Blob = Schema.from(snapshotOf({ data: 'bytes' }), { codegen });
     const blob = Blob.encode({ data: new Uint8Array([137, 80, 78, 71, 0, 255]) });
     assert.equal(JSON.stringify(blob), '["iVBORwD/"]');
@@ -92,8 +92,8 @@ const checkBundle = ({ Schema, encode, decode, stringify, parse }) => {
     );
     assert.equal(JSON.stringify(Packet.encode({ k: 'b' })), '[1]');
     assert.equal(JSON.stringify(Packet.decode([0, 5])), '{"k":"a","v":5}');
-    assert.throws(() => Packet.decode([0, 'x']), { code: 'type', path: 'v' });
-    assert.throws(() => Packet.encode({ k: 'c' }), { code: 'union', path: 'k' });
+    assert.throws(() => Packet.decode([0, 'x']), { code: 'ALX_ERR_DECODE_TYPE', path: 'v' });
+    assert.throws(() => Packet.encode({ k: 'c' }), { code: 'ALX_ERR_ENCODE_UNION', path: 'k' });
     const wide = {};
     for (let i = 0; i < 40; i++) wide[`f${i}`] = '?number';
     const Wide = Schema.from(snapshotOf(wide), { codegen, sparse: true });
@@ -103,7 +103,7 @@ const checkBundle = ({ Schema, encode, decode, stringify, parse }) => {
     const Trusting = Schema.from(snapshotOf({ n: 'number' }), { codegen, validate: false });
     assert.equal(JSON.stringify(Trusting.encode({ n: 'x' })), '["x"]');
     assert.equal(Trusting.decode(['x']).n, 'x');
-    assert.throws(() => Trusting.encode(5), { code: 'object', path: '' });
+    assert.throws(() => Trusting.encode(5), { code: 'ALX_ERR_ENCODE_OBJECT', path: '' });
     // The text generated code writes, through a minifier too.
     for (const mode of ['auto', 'builder']) {
       const Typed = Schema.from(
@@ -238,7 +238,7 @@ describe('Bundle', () => {
     assert.equal(Schema.resolve, undefined);
     register();
     assert.equal(Schema.resolve, resolve);
-    assert.throws(() => resolve({}, V2), { code: 'ERR_SCHEMA_EXPECTED' });
+    assert.throws(() => resolve({}, V2), { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   });
 
   // An inline module carries the source of the kernels: minified, it still runs

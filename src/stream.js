@@ -11,17 +11,17 @@
 // of Schema for the programs that want them.
 
 const { Schema, ITEMS, each, iterable, registrar } = require('./schema.js');
-const { SchemaDefinitionError, EncodeError, DecodeError, boundary, nest } = require('./errors.js');
+const { SchemaDefinitionError, encodeError, decodeError, boundary, nest } = require('./errors.js');
 const { isSchema } = require('./plan.js');
 
 const expect = (schema) => {
   if (isSchema(schema)) return schema;
-  throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+  throw new SchemaDefinitionError('Schema instance expected', { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 };
 
 // The text of an invalid payload is a DecodeError `json`, with the cause.
 const syntax = (message, path, name) =>
-  boundary(new DecodeError('json', path, '', new SyntaxError(message)), name, true);
+  decodeError('json', path, '', { schema: name, cause: new SyntaxError(message) });
 
 // The chunks of a source as an async iterable. A ReadableStream is read
 // through its reader: not every platform makes it async-iterable. A consumer
@@ -52,7 +52,7 @@ const chunksOf = (source, name) => {
   if (present && typeof source[Symbol.asyncIterator] === 'function') return source;
   if (present && typeof source.getReader === 'function') return readStream(source);
   if (present && typeof source[Symbol.iterator] === 'function') return source;
-  throw boundary(new DecodeError('structure', '', 'iterable'), name, true);
+  throw decodeError('structure', '', 'iterable', { schema: name });
 };
 
 // The longest line or item a parser holds, in characters: a payload that never
@@ -69,7 +69,10 @@ const limitOf = (options, name) => {
     !(given > 0) ||
     (!Number.isInteger(given) && given !== Infinity)
   ) {
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', 'Invalid option "maxLength"', name);
+    throw new SchemaDefinitionError('Invalid option "maxLength"', {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      schema: name,
+    });
   }
   return Math.min(given, LONGEST);
 };
@@ -93,8 +96,7 @@ const texts = () => {
 };
 
 // What a line or an item longer than the limit is: an error at its index.
-const tooLong = (index, name) =>
-  boundary(new DecodeError('structure', `[${index}]`, 'size'), name, true);
+const tooLong = (index, name) => decodeError('structure', `[${index}]`, 'size', { schema: name });
 
 // Complete lines out of text chunks; `\r\n` ends a line too, and a blank line
 // is no value. A line is measured before it is joined, so it never grows
@@ -179,7 +181,7 @@ const decoded = (text, chunk, name) => {
   try {
     return chunk === null ? text.end() : text.push(chunk);
   } catch (error) {
-    throw boundary(new DecodeError('json', '', '', error), name, true);
+    throw decodeError('json', '', '', { schema: name, cause: error });
   }
 };
 
@@ -251,7 +253,7 @@ const piecesAsync = async function* (items, values) {
 
 const stringifyItems = (schema, values) => {
   const items = expect(schema)[ITEMS];
-  if (!iterable(values)) throw boundary(new EncodeError('iterable'), schema.name, false);
+  if (!iterable(values)) throw encodeError('iterable', '', '', { schema: schema.name });
   const async = typeof values[Symbol.asyncIterator] === 'function';
   return async ? piecesAsync(items, values) : piecesSync(items, values);
 };
@@ -390,7 +392,7 @@ const itemsOf = async function* (schema, items, chunks, options, max) {
       wire = JSON.parse(element);
     } catch (error) {
       const at = items.size === 0 ? index : Math.floor(elements.count / items.size);
-      throw boundary(new DecodeError('json', `[${at}]`, '', error), schema.name, true);
+      throw decodeError('json', `[${at}]`, '', { schema: schema.name, cause: error });
     }
     elements.count += 1;
     if (items.size !== 0) {
@@ -414,7 +416,7 @@ const itemsOf = async function* (schema, items, chunks, options, max) {
   decoded(text, null, schema.name);
   scan.end();
   if (row.length !== 0) {
-    throw boundary(new DecodeError('structure', '', 'length'), schema.name, true);
+    throw decodeError('structure', '', 'length', { schema: schema.name });
   }
 };
 

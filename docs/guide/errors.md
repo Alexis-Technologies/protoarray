@@ -173,9 +173,12 @@ Messages say where: `Unknown type "float" at "price"`.
 ## Command line
 
 The `protoarray` command reports a failure with the code of the error behind it: one of the codes
-above, a code of Node.js, the name of an error thrown by the module it loads, or one of its own:
+above, a code of Node.js, or one of its own. With `--json` the failure is
+`{ ok: false, error: { code, message } }` on stdout, and `ALX_ERR_MODULE` comes with the `name` of
+the error the module threw (or the type of what it threw):
 
 | Code | Cause | Exit code |
 | --- | --- | --- |
 | `ALX_ERR_USAGE` | a wrong command line: an unknown command or option, a missing value, `--out` naming the module it reads | 2 |
 | `ALX_ERR_REFUSED` | a module it cannot use: no schema exported, two exported under one name, a schema `--only` names that it lacks, a baseline it cannot read or that is not JSON | 3 |
+| `ALX_ERR_MODULE` | the module it loads threw an error without a code of its own (a `SyntaxError`, a `TypeError`) or something that is no error | 3 |

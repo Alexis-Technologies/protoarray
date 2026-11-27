@@ -98,6 +98,18 @@ describe('CLI', () => {
     assert.equal(clash.stderr, 'Two schemas are exported as "Point"\n');
   });
 
+  it('should print the version of the package with --version', () => {
+    const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    for (const flag of ['--version', '-v']) {
+      const result = cli(flag);
+      assert.equal(result.status, 0);
+      assert.equal(result.stdout, `${version}\n`);
+      assert.equal(result.stderr, '');
+    }
+    // Answered as it is, whatever else the command line holds.
+    assert.equal(cli('check', 'x.js', '--version').stdout, `${version}\n`);
+  });
+
   it('should refuse what it cannot handle', () => {
     const usage = /^Usage: protoarray compile <module>/m;
     // A wrong command line is exit code 2, a module that does not compile 1.
@@ -110,6 +122,7 @@ describe('CLI', () => {
       const help = cli(flag);
       assert.equal(help.status, 0);
       assert.match(help.stdout, usage);
+      assert.match(help.stdout, /^ {7}protoarray --help \| --version$/m);
       assert.equal(help.stderr, '');
     }
     const unknown = cli('compile', 'tests/fixtures/schemas.js', '--fast');
@@ -446,19 +459,32 @@ describe('CLI', () => {
         message: `SchemaDefinitionError ALX_ERR_INVALID_SNAPSHOT: ${staleMessage} (schema "User")`,
       },
     });
-    // The code of a failure is the error's own, its name where it has none, or
-    // what was thrown when it is no error.
+    // The code of a failure is the error's own, or ALX_ERR_MODULE for what the
+    // module threw without one, beside the name of that error or the type of
+    // what was thrown.
     const thrownModule = path.join(dir, 'throwing-check.js');
     fs.writeFileSync(thrownModule, "throw 'not an error';\n");
     const thrownText = cli('check', thrownModule, '--against', v1, '--json');
     assert.equal(thrownText.status, 3);
     assert.deepEqual(JSON.parse(thrownText.stdout).error, {
-      code: 'not an error',
+      code: 'ALX_ERR_MODULE',
+      name: 'string',
       message: 'not an error',
+    });
+    const symbolModule = path.join(dir, 'symbol-check.js');
+    fs.writeFileSync(symbolModule, "throw Symbol('odd');\n");
+    const symbol = cli('check', symbolModule, '--against', v1, '--json');
+    assert.equal(symbol.status, 3);
+    assert.deepEqual(JSON.parse(symbol.stdout).error, {
+      code: 'ALX_ERR_MODULE',
+      name: 'symbol',
+      message: 'Symbol(odd)',
     });
     const broken = cli('check', 'README.md', '--against', v1, '--json');
     assert.equal(broken.status, 3);
-    assert.equal(JSON.parse(broken.stdout).error.code, 'SyntaxError');
+    const syntax = JSON.parse(broken.stdout).error;
+    assert.equal(syntax.code, 'ALX_ERR_MODULE');
+    assert.equal(syntax.name, 'SyntaxError');
     const absentJson = cli('check', fixture, '--against', path.join(dir, 'absent.json'), '--json');
     assert.equal(absentJson.status, 3);
     assert.equal(JSON.parse(absentJson.stdout).error.code, 'ALX_ERR_REFUSED');

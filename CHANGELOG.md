@@ -26,6 +26,11 @@ lint, the code conventions and the test style of alexiskills 1.1.
   kind inside (the text generated code spells, unchanged), so an `import` module written by 2.x
   throws the new codes; an `inline` one carries its own runtime and throws the old codes until
   it is written again.
+- **The command line's `--json` failure of a module that throws without a code is
+  `ALX_ERR_MODULE`**, with the `name` of the error (`SyntaxError`, `TypeError`) or the type of
+  what was thrown beside it, where 2.x wrote that name, or the thrown value itself, as the
+  `code`. A code the error has (protoarray's, metaschema's, one of Node.js) is written as
+  before.
 - **The error classes take `(message, options = {})`, as `Error` does:**
   `new SchemaDefinitionError(message, { code, schema, field, cause })`,
   `new EncodeError(message, { code, path, schema, cause })` and
@@ -39,6 +44,10 @@ lint, the code conventions and the test style of alexiskills 1.1.
   `DecodeErrorOptions` type the options. An error thrown inside a nested value gets the longer
   path on its way out as before; its message names it too where it begins with the place it
   names (`Value …`, `Field "x" …`), and stays as written otherwise.
+
+### Added
+
+- **`protoarray --version`** (and `-v`) prints the version of the package.
 
 ### Changed
 

@@ -28,7 +28,9 @@
  * `{ ok, schemas }` with `--json`, each schema with the ids of its two
  * versions); `--strict` fails on warnings too.
  *
- * Exit codes: 0 done (`--help` included; `check`: compatible), 1 `check`:
+ * `--help` prints the usage and `--version` the version of protoarray.
+ *
+ * Exit codes: 0 done (`--help` and `--version` included; `check`: compatible), 1 `check`:
  * incompatible, 2 the command line is wrong, 3 the module, its schemas or the
  * baseline could not be used (as `{ ok: false, error }` on stdout with
  * `--json`).
@@ -41,12 +43,11 @@ const { Schema } = require('../index.js');
 const { toSource } = require('../standalone.js');
 const { compatible, baseline, restore } = require('../evolve.js');
 const { join, step } = require('../src/errors.js');
+const { isSchema, FOREIGN } = require('../src/plan.js');
+const { VERSION } = require('../src/version.js');
 
-const BRAND = Symbol.for('alexify.protoarray.brand');
-const FOREIGN = Symbol.for('alexify.metaschema.brand');
-const isObject = (value) => value !== null && typeof value === 'object';
-const isSchema = (value) => isObject(value) && value[BRAND] === true;
-const isForeign = (value, brand) => isObject(value) && value[FOREIGN] === brand;
+const isForeign = (value, brand) =>
+  value !== null && typeof value === 'object' && value[FOREIGN] === brand;
 
 // A mistake on the command line, and what the CLI itself refuses of a module
 // that loads: told from an error inside the module, whose stack is reported.
@@ -328,26 +329,26 @@ const COMMANDS = {
 const usageOf = (commands) => {
   const keys = Object.keys(commands);
   let out = '';
-  for (let i = 0; i < keys.length; i++) {
-    if (i > 0) out += '\n       ';
-    out += commands[keys[i]].usage;
-  }
-  return `Usage: ${out}`;
+  for (let i = 0; i < keys.length; i++) out += `${commands[keys[i]].usage}\n       `;
+  return `Usage: ${out}protoarray --help | --version`;
 };
 
 const USAGE = usageOf(COMMANDS);
 
 const HELP = new Set(['--help', '-h']);
+const VERSION_FLAGS = new Set(['--version', '-v']);
 
-const wantsHelp = (argv) => {
-  for (let i = 0; i < argv.length; i++) if (HELP.has(argv[i])) return true;
+const hasFlag = (argv, flags) => {
+  for (let i = 0; i < argv.length; i++) if (flags.has(argv[i])) return true;
   return false;
 };
 
 // `--option value`, `--option=value`, `--flag`; an option's value is never
 // another option.
+// `--help` and `--version` are answered as they are, whatever else is given.
 const parseArgs = (argv) => {
-  if (wantsHelp(argv)) return { help: true };
+  if (hasFlag(argv, HELP)) return { answer: `${USAGE}\n` };
+  if (hasFlag(argv, VERSION_FLAGS)) return { answer: `${VERSION}\n` };
   const name = argv[0];
   if (!Object.hasOwn(COMMANDS, name)) throw new UsageError(USAGE);
   const command = COMMANDS[name];
@@ -389,16 +390,20 @@ const report = (error) => {
   return error instanceof Error ? `${error.stack}` : String(error);
 };
 
-// The code of a failure: the error's own, or its name (a `TypeError` of the
-// module), or what was thrown when it is no error.
-const codeOf = (error) => {
-  if (!(error instanceof Error)) return String(error);
-  return typeof error.code === 'string' ? error.code : error.name;
+// The code of a failure: the error's own (protoarray's, metaschema's, one of
+// Node.js), or ALX_ERR_MODULE for what the module threw without one, with the
+// name of that error (or the type of what was thrown) beside it.
+const failureOf = (error) => {
+  const isError = error instanceof Error;
+  const message = report(error);
+  if (isError && typeof error.code === 'string') return { code: error.code, message };
+  const name = isError ? error.name : typeof error;
+  return { code: 'ALX_ERR_MODULE', name, message };
 };
 
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
-  if (args.help) return void process.stdout.write(`${USAGE}\n`);
+  if (args.answer !== undefined) return void process.stdout.write(args.answer);
   if (args.out !== undefined && fileOf(args.out) === fileOf(args.file)) {
     throw new UsageError(`--out names the module it reads: ${args.out}`);
   }
@@ -410,7 +415,7 @@ const main = async () => {
     // from an incompatible module by the exit code, and as JSON where the
     // result would have been JSON.
     if (args.json === true) {
-      const failure = { ok: false, error: { code: codeOf(error), message: report(error) } };
+      const failure = { ok: false, error: failureOf(error) };
       process.stdout.write(`${JSON.stringify(failure)}\n`);
     } else process.stderr.write(`${report(error)}\n`);
     process.exitCode = 3;

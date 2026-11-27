@@ -61,7 +61,10 @@ if (error instanceof DecodeError && error.code === 'ALX_ERR_DECODE_REQUIRED') re
 
 The TypeScript unions (`SchemaErrorCode`, `EncodeErrorCode`, `DecodeErrorCode`) hold the new
 names, so a comparison with an old one no longer compiles. The command line writes the new codes
-in the `error.code` of `--json` and in its messages; its exit codes are the same.
+in the `error.code` of `--json` and in its messages; its exit codes are the same. A module that
+throws an error without a code of its own (a `SyntaxError`, a `TypeError`, a thrown string) is
+`ALX_ERR_MODULE` with the error's `name` beside it, where 2.x wrote the name, or the thrown
+value, as the code.
 
 A definition metaschema refuses throws metaschema's own `SchemaDefinitionError`, with the codes of
 the metaschema installed: `ERR_UNKNOWN_TYPE` and the like in 3.x, `ALX_ERR_UNKNOWN_TYPE` in 4.0,

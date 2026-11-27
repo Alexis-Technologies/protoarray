@@ -24,7 +24,8 @@ The package also installs a `protoarray` command: `protoarray compile <module>` 
 [Standalone Modules](/guide/standalone#protoarray-compile)), `protoarray snapshot <module>` and
 `protoarray check <module> --against <baseline.json>` (see
 [Checking it in CI](/guide/evolution#checking-it-in-ci); exit codes 0 done or compatible, 1
-incompatible, 2 a wrong command line, 3 the module or the baseline could not be used). None of it requires
+incompatible, 2 a wrong command line, 3 the module or the baseline could not be used);
+`protoarray --version` prints the version. None of it requires
 `@alexify/metaschema`; schemas are built from what metaschema writes (see
 [Defining a Schema](/guide/schema)).
 

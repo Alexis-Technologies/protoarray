@@ -45,7 +45,7 @@ const THROWN = {
   schema: new Set([...matches(SRC, /'(ALX_ERR_[A-Z_]+)'/g)].filter((code) => !CODED.test(code))),
   encode: new Set(Object.values(ENCODE)),
   decode: new Set(Object.values(DECODE)),
-  cli: matches(read('bin/protoarray.js'), /\bcode = '(ALX_ERR_[A-Z_]+)'/g),
+  cli: matches(read('bin/protoarray.js'), /'(ALX_ERR_[A-Z_]+)'/g),
 };
 
 const declared = (name) => {

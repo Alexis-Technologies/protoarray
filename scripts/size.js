@@ -1,41 +1,36 @@
 /**
- * Bundle-size report, run with `pnpm size`. With `--max-gzip <KB>` it also fails
- * when either core entry exceeds that min+gzip budget (CI uses it as a gate).
- * The subpath entries are reported with what they add to the core: a consumer
- * who imports one pays that on top of the package itself.
+ * Bundle-size report and budget gate, run with `pnpm size`.
  *
- * Bundles each shipped entry point with esbuild the way a consumer's bundler
- * would, then reports:
+ * Bundles every entry of the package.json `exports` map with esbuild the way a
+ * consumer's bundler would, then reports:
  *   - raw:      bundled, un-minified
  *   - min:      fully minified (whitespace + identifier mangling + syntax)
  *   - min+gzip: the number that matters for download and cold-start budgets
  *
- * The browser entry is bundled with `platform: 'browser'`, which resolves the
- * package.json `browser` map (src/runtime/node.js → src/runtime/browser.js).
- * That makes this report a tripwire: if a Node builtin ever leaks into the
- * browser graph, esbuild cannot resolve it and the script fails.
+ * Each entry has its budget in kilobytes of min+gzip in scripts/size-budgets.json
+ * (`--budgets <file>` reads another file): an entry over its budget, or an entry
+ * without one, fails the run. The root entry is bundled twice, for Node.js and
+ * for browsers; a subpath is bundled for browsers with the core it requires, and
+ * reported with what it adds to the core, which a consumer who imports it pays
+ * on top of the package itself.
+ *
+ * The browser bundles resolve the package.json `browser` map
+ * (src/runtime/node.js → src/runtime/browser.js), which makes this report a
+ * tripwire: if a Node builtin ever leaks into the browser graph, esbuild cannot
+ * resolve it and the script fails.
  */
 
-const { gzipSync } = require('node:zlib');
+const fs = require('node:fs');
 const path = require('node:path');
+const { gzipSync } = require('node:zlib');
+
 const esbuild = require('esbuild');
 
 const ROOT = path.join(__dirname, '..');
+const BUDGETS = path.join(__dirname, 'size-budgets.json');
+const KB = 1024;
 
-const ENTRIES = [
-  { label: 'Node entry (index.js)', entry: 'index.js', platform: 'node' },
-  { label: 'Browser entry (browser.js)', entry: 'browser.js', platform: 'browser' },
-];
-
-// Subpaths, bundled for browsers, with and without the core they require.
-const SUBPATHS = [
-  { label: 'Registry (registry.js)', entry: 'registry.js' },
-  { label: 'Stream (stream.js)', entry: 'stream.js' },
-  { label: 'Resolve (resolve.js)', entry: 'resolve.js' },
-  { label: 'Standalone (standalone.js)', entry: 'standalone.js' },
-  { label: 'Evolve (evolve.js)', entry: 'evolve.js' },
-  { label: 'Binary (binary.js)', entry: 'binary.js' },
-];
+const kb = (bytes) => `${(bytes / KB).toFixed(1)} KB`;
 
 const bundle = async (entry, platform, minify) => {
   const result = await esbuild.build({
@@ -49,48 +44,76 @@ const bundle = async (entry, platform, minify) => {
   return Buffer.from(result.outputFiles[0].contents);
 };
 
-const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
-
-const budget = () => {
-  const args = process.argv.slice(2);
-  const index = args.indexOf('--max-gzip');
-  if (index === -1) return null;
-  const limit = Number(args[index + 1]);
-  if (!Number.isFinite(limit) || limit <= 0) {
-    throw new Error('--max-gzip needs a positive number of kilobytes');
-  }
-  return limit * 1024;
+const measure = async (entry, platform) => {
+  const raw = await bundle(entry, platform, false);
+  const min = await bundle(entry, platform, true);
+  const gzip = gzipSync(min, { level: 9 });
+  return { raw: raw.length, min: min.length, gzip: gzip.length };
 };
 
+const budgetsPath = () => {
+  const args = process.argv.slice(2);
+  const index = args.indexOf('--budgets');
+  if (index === -1) return BUDGETS;
+  const file = args[index + 1];
+  if (file === undefined) throw new Error('--budgets needs a file');
+  return path.resolve(file);
+};
+
+const readBudgets = (file) => {
+  const budgets = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const [entry, limit] of Object.entries(budgets)) {
+    if (!Number.isFinite(limit) || limit <= 0) {
+      throw new Error(`The budget of ${entry} needs a positive number of kilobytes`);
+    }
+  }
+  return budgets;
+};
+
+// The entries of the exports map that hold code: every key but package.json.
+const exportsOf = () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  return Object.keys(manifest.exports).filter((key) => key !== './package.json');
+};
+
+const fileOf = (entry) => (entry === '.' ? 'index.js' : `${entry.slice(2)}.js`);
+
 const main = async () => {
-  const maxGzip = budget();
-  const rows = [];
-  for (const { label, entry, platform } of ENTRIES) {
-    const raw = await bundle(entry, platform, false);
-    const min = await bundle(entry, platform, true);
-    const gzip = gzipSync(min, { level: 9 });
-    rows.push({ label, raw: raw.length, min: min.length, gzip: gzip.length });
+  const budgets = readBudgets(budgetsPath());
+  const entries = exportsOf();
+  const missing = entries.filter((entry) => !Object.hasOwn(budgets, entry));
+  for (const entry of missing) console.error(`No size budget for ${entry} in the budgets file`);
+
+  const node = await measure('index.js', 'node');
+  const core = await measure('browser.js', 'browser');
+  const rows = [
+    { label: 'Node entry (index.js)', entry: '.', ...node, extra: '' },
+    { label: 'Browser entry (browser.js)', entry: '.', ...core, extra: '' },
+  ];
+  for (const entry of entries) {
+    if (entry === '.') continue;
+    const file = fileOf(entry);
+    const size = await measure(file, 'browser');
+    const extra = `+${kb(size.min - core.min)} / +${kb(size.gzip - core.gzip)}`;
+    rows.push({ label: `${entry} (${file})`, entry, ...size, extra });
   }
-  console.log('| Entry | raw | min | min+gzip |');
-  console.log('| ----- | ---:| ---:| --------:|');
+
+  console.log('| Entry | raw | min | min+gzip | over the core (min / gzip) | budget |');
+  console.log('| ----- | ---:| ---:| --------:| --------------------------:| ------:|');
   for (const row of rows) {
-    console.log(`| ${row.label} | ${kb(row.raw)} | ${kb(row.min)} | ${kb(row.gzip)} |`);
+    const budget = Object.hasOwn(budgets, row.entry) ? `${budgets[row.entry]} KB` : 'none';
+    const sizes = `${kb(row.raw)} | ${kb(row.min)} | ${kb(row.gzip)}`;
+    console.log(`| ${row.label} | ${sizes} | ${row.extra} | ${budget} |`);
   }
-  const core = rows[1];
-  for (const { label, entry } of SUBPATHS) {
-    const min = await bundle(entry, 'browser', true);
-    const gzip = gzipSync(min, { level: 9 }).length;
-    const extra = `+${kb(min.length - core.min)} | +${kb(gzip - core.gzip)}`;
-    console.log(`| ${label}, over the core | | ${extra} |`);
-  }
-  if (maxGzip === null) return;
-  const over = rows.filter((row) => row.gzip > maxGzip);
+
+  const over = rows.filter(
+    (row) => Object.hasOwn(budgets, row.entry) && row.gzip > budgets[row.entry] * KB,
+  );
   for (const row of over) {
-    console.error(
-      `Bundle budget exceeded: ${row.label} is ${kb(row.gzip)} min+gzip, max ${kb(maxGzip)}`,
-    );
+    const limit = `${budgets[row.entry]} KB`;
+    console.error(`Bundle budget exceeded: ${row.label} is ${kb(row.gzip)} min+gzip, max ${limit}`);
   }
-  if (over.length > 0) process.exitCode = 1;
+  if (over.length > 0 || missing.length > 0) process.exitCode = 1;
 };
 
 main().catch((error) => {

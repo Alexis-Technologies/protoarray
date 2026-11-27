@@ -94,6 +94,17 @@ lint, the code conventions and the test style of alexiskills 1.1.
   at those `new Array(n)` come from. `pnpm bench` of this tree against 2.1.0's, three runs in
   turns, moved its 146 rows by −0.4% at the median, within the noise of the reference rows.
 - **A release is `pnpm publish`**: the `release` script is gone.
+- **The package says it is CommonJS** (`"type": "commonjs"`, which Deno needs to read `.js`
+  as such) and leaves notes for agents out of the tarball (`"!**/CLAUDE.md"` in `files`).
+- **`pnpm check:pack`** reads pnpm's packing list and fails on a file that stays in the
+  repository (notes for agents, tests, docs, benchmarks, scripts) or a file `package.json`
+  names that does not ship; `prepublishOnly` and CI run it.
+- **Every entry of the `exports` map has a size budget** in `scripts/size-budgets.json`, which
+  `pnpm size` enforces in CI: the core 24 KB min+gzip, as before, and each subpath with the
+  core it requires (an entry without a budget fails too).
+- **`pnpm test:consumer`** type-checks a consumer that imports the package and its six subpaths
+  by name under `nodenext`, as ES module and as CommonJS, through the `exports` map, which tsd
+  and `check:dts` never read.
 - **CI** fails its aggregate job on a skipped job too, and tests Node.js 18.12.0, the lowest
   version pnpm 10 installs on, next to the newest 18.x, 20, 22 and 24; `engines` stays
   `>=18.0.0` (CLAUDE.md says what 18.0 to 18.11 leave untested).

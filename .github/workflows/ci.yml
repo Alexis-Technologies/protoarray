@@ -31,8 +31,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       # Smoke: keeps the bundle-size script working, fails if a Node builtin
-      # ever reaches the browser bundle, and fails over the min+gzip budget.
-      - run: pnpm size --max-gzip 24
+      # ever reaches the browser bundle, and fails an entry of the exports map
+      # over its min+gzip budget (scripts/size-budgets.json) or without one.
+      - run: pnpm size
+      # What the tarball ships: no notes for agents, tests or docs, and every
+      # file package.json names.
+      - run: pnpm run check:pack
 
   types:
     runs-on: ubuntu-latest
@@ -46,6 +50,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:types
+      # A consumer of the package by its name under nodenext: tsd and check:dts
+      # read the d.ts files by path and never the exports map.
+      - run: pnpm run test:consumer
       # Compiles index.d.ts on its own — the hand-written type surface has no
       # other compiler pass over it.
       - run: pnpm run check:dts

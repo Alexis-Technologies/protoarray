@@ -16,6 +16,7 @@
     "node": ">=18.0.0"
   },
   "packageManager": "pnpm@10.34.5",
+  "type": "commonjs",
   "main": "index.js",
   "browser": {
     "./index.js": "./browser.js",
@@ -82,7 +83,8 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "!**/CLAUDE.md"
   ],
   "publishConfig": {
     "access": "public"
@@ -91,11 +93,13 @@
     "test": "node --test tests/unit/*.test.js",
     "test:coverage": "c8 --all --include 'src/**' --include 'bin/**' --100 --per-file --reporter text --reporter lcov node --test tests/unit/*.test.js",
     "test:types": "tsd",
+    "test:consumer": "tsc -p tests/consumer",
     "check:dts": "tsc --noEmit --strict --target es2022 --skipLibCheck false index.d.ts registry.d.ts resolve.d.ts stream.d.ts standalone.d.ts evolve.d.ts binary.d.ts",
     "lint": "oxlint --report-unused-disable-directives-severity=error src tests scripts bench bin",
     "format": "oxfmt src tests scripts bench bin",
     "format:check": "oxfmt --check src tests scripts bench bin",
     "size": "node scripts/size.js",
+    "check:pack": "node scripts/check-pack.js",
     "size:compare": "node scripts/size-compare.js",
     "bench": "node bench/bench.js",
     "bench:compare": "node bench/compare.js",
@@ -107,7 +111,7 @@
     "docs:preview": "vitepress preview docs",
     "docs:comparison": "node scripts/comparison.js",
     "prepare": "alexiskills claude",
-    "prepublishOnly": "pnpm run lint && pnpm run format:check && pnpm run test:coverage && pnpm run test:types && pnpm run check:dts"
+    "prepublishOnly": "pnpm run lint && pnpm run format:check && pnpm run test:coverage && pnpm run test:types && pnpm run test:consumer && pnpm run check:dts && pnpm run check:pack"
   },
   "tsd": {
     "directory": "tests/types"

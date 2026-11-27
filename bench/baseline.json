@@ -1,768 +1,768 @@
 {
   "node": "v24.14.1",
-  "date": "2026-10-21T17:47:59.329Z",
+  "date": "2026-11-27T19:37:36.855Z",
   "results": [
     {
       "name": "flat object (4 fields): JSON.stringify (keyed, reference)",
-      "opsPerSec": 5429503,
-      "spread": 2
+      "opsPerSec": 6627411,
+      "spread": 11
     },
     {
       "name": "flat object (4 fields): stringify (codegen)",
-      "opsPerSec": 6868018,
-      "spread": 2
+      "opsPerSec": 8492900,
+      "spread": 9
     },
     {
       "name": "flat object (4 fields): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 4550190,
-      "spread": 3
+      "opsPerSec": 5571898,
+      "spread": 4
     },
     {
       "name": "flat object (4 fields): stringify (closures)",
-      "opsPerSec": 5857505,
-      "spread": 2
+      "opsPerSec": 7099431,
+      "spread": 5
     },
     {
       "name": "flat object (4 fields): check (metaschema) + stringify (closures)",
-      "opsPerSec": 4046299,
-      "spread": 1
+      "opsPerSec": 4870330,
+      "spread": 4
     },
     {
       "name": "flat object (4 fields): toBinary (codegen)",
-      "opsPerSec": 6192903,
-      "spread": 3
+      "opsPerSec": 7636832,
+      "spread": 13
     },
     {
       "name": "flat object (4 fields): toBinary (closures)",
-      "opsPerSec": 4432776,
-      "spread": 2
+      "opsPerSec": 5778075,
+      "spread": 9
     },
     {
       "name": "flat object (4 fields): JSON.parse (keyed, reference)",
-      "opsPerSec": 3682961,
-      "spread": 1
+      "opsPerSec": 4702444,
+      "spread": 3
     },
     {
       "name": "flat object (4 fields): parse (codegen)",
-      "opsPerSec": 7080784,
-      "spread": 3
+      "opsPerSec": 7637133,
+      "spread": 16
     },
     {
       "name": "flat object (4 fields): parse (closures)",
-      "opsPerSec": 4026456,
-      "spread": 1
+      "opsPerSec": 5083029,
+      "spread": 16
     },
     {
       "name": "flat object (4 fields): fromBinary (codegen)",
-      "opsPerSec": 5282673,
-      "spread": 2
+      "opsPerSec": 5926630,
+      "spread": 52
     },
     {
       "name": "flat object (4 fields): fromBinary (closures)",
-      "opsPerSec": 4362069,
-      "spread": 0
+      "opsPerSec": 6391857,
+      "spread": 10
     },
     {
       "name": "nested object: JSON.stringify (keyed, reference)",
-      "opsPerSec": 1459561,
-      "spread": 3
+      "opsPerSec": 1846344,
+      "spread": 2
     },
     {
       "name": "nested object: stringify (codegen)",
-      "opsPerSec": 2118280,
-      "spread": 2
+      "opsPerSec": 2709264,
+      "spread": 4
     },
     {
       "name": "nested object: check (metaschema) + stringify (codegen)",
-      "opsPerSec": 1098732,
-      "spread": 2
+      "opsPerSec": 1499995,
+      "spread": 4
     },
     {
       "name": "nested object: stringify (closures)",
-      "opsPerSec": 1548922,
-      "spread": 2
+      "opsPerSec": 1976510,
+      "spread": 5
     },
     {
       "name": "nested object: check (metaschema) + stringify (closures)",
-      "opsPerSec": 935511,
-      "spread": 1
+      "opsPerSec": 1240320,
+      "spread": 4
     },
     {
       "name": "nested object: toBinary (codegen)",
-      "opsPerSec": 2122457,
-      "spread": 2
+      "opsPerSec": 2859267,
+      "spread": 5
     },
     {
       "name": "nested object: toBinary (closures)",
-      "opsPerSec": 1217709,
-      "spread": 2
+      "opsPerSec": 1670853,
+      "spread": 4
     },
     {
       "name": "nested object: JSON.parse (keyed, reference)",
-      "opsPerSec": 922064,
+      "opsPerSec": 1207041,
       "spread": 3
     },
     {
       "name": "nested object: parse (codegen)",
-      "opsPerSec": 1659397,
-      "spread": 2
+      "opsPerSec": 2186509,
+      "spread": 5
     },
     {
       "name": "nested object: parse (closures)",
-      "opsPerSec": 846324,
-      "spread": 2
+      "opsPerSec": 1279896,
+      "spread": 4
     },
     {
       "name": "nested object: fromBinary (codegen)",
-      "opsPerSec": 2445352,
-      "spread": 2
+      "opsPerSec": 3240285,
+      "spread": 3
     },
     {
       "name": "nested object: fromBinary (closures)",
-      "opsPerSec": 1051025,
+      "opsPerSec": 1876752,
       "spread": 3
     },
     {
       "name": "sparse object (3 of 20): JSON.stringify (keyed, reference)",
-      "opsPerSec": 6750597,
-      "spread": 1
+      "opsPerSec": 8787784,
+      "spread": 3
     },
     {
       "name": "sparse object (3 of 20): stringify (codegen)",
-      "opsPerSec": 6905364,
-      "spread": 6
+      "opsPerSec": 9147130,
+      "spread": 3
     },
     {
       "name": "sparse object (3 of 20): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 2108909,
-      "spread": 1
-    },
-    {
-      "name": "sparse object (3 of 20): stringify (closures)",
-      "opsPerSec": 2796708,
-      "spread": 1
-    },
-    {
-      "name": "sparse object (3 of 20): check (metaschema) + stringify (closures)",
-      "opsPerSec": 1458253,
-      "spread": 2
-    },
-    {
-      "name": "sparse object (3 of 20): toBinary (codegen)",
-      "opsPerSec": 3418325,
-      "spread": 2
-    },
-    {
-      "name": "sparse object (3 of 20): toBinary (closures)",
-      "opsPerSec": 1540371,
-      "spread": 1
-    },
-    {
-      "name": "sparse object (3 of 20): JSON.parse (keyed, reference)",
-      "opsPerSec": 4593907,
-      "spread": 1
-    },
-    {
-      "name": "sparse object (3 of 20): parse (codegen)",
-      "opsPerSec": 7128735,
-      "spread": 1
-    },
-    {
-      "name": "sparse object (3 of 20): parse (closures)",
-      "opsPerSec": 1691872,
-      "spread": 2
-    },
-    {
-      "name": "sparse object (3 of 20): fromBinary (codegen)",
-      "opsPerSec": 3525502,
+      "opsPerSec": 2961331,
       "spread": 4
     },
     {
+      "name": "sparse object (3 of 20): stringify (closures)",
+      "opsPerSec": 4226904,
+      "spread": 8
+    },
+    {
+      "name": "sparse object (3 of 20): check (metaschema) + stringify (closures)",
+      "opsPerSec": 2176987,
+      "spread": 3
+    },
+    {
+      "name": "sparse object (3 of 20): toBinary (codegen)",
+      "opsPerSec": 4799016,
+      "spread": 6
+    },
+    {
+      "name": "sparse object (3 of 20): toBinary (closures)",
+      "opsPerSec": 2559063,
+      "spread": 6
+    },
+    {
+      "name": "sparse object (3 of 20): JSON.parse (keyed, reference)",
+      "opsPerSec": 5923822,
+      "spread": 2
+    },
+    {
+      "name": "sparse object (3 of 20): parse (codegen)",
+      "opsPerSec": 9862982,
+      "spread": 2
+    },
+    {
+      "name": "sparse object (3 of 20): parse (closures)",
+      "opsPerSec": 4596345,
+      "spread": 3
+    },
+    {
+      "name": "sparse object (3 of 20): fromBinary (codegen)",
+      "opsPerSec": 4927107,
+      "spread": 1
+    },
+    {
       "name": "sparse object (3 of 20): fromBinary (closures)",
-      "opsPerSec": 1117200,
+      "opsPerSec": 2617246,
       "spread": 3
     },
     {
       "name": "typed object (enum, flags, date): JSON.stringify (keyed, reference)",
-      "opsPerSec": 2949597,
-      "spread": 2
+      "opsPerSec": 3986500,
+      "spread": 5
     },
     {
       "name": "typed object (enum, flags, date): stringify (codegen)",
-      "opsPerSec": 4708945,
-      "spread": 2
+      "opsPerSec": 6261150,
+      "spread": 4
     },
     {
       "name": "typed object (enum, flags, date): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 2247768,
-      "spread": 2
+      "opsPerSec": 3145674,
+      "spread": 12
     },
     {
       "name": "typed object (enum, flags, date): stringify (closures)",
-      "opsPerSec": 3123895,
-      "spread": 2
+      "opsPerSec": 4525054,
+      "spread": 5
     },
     {
       "name": "typed object (enum, flags, date): check (metaschema) + stringify (closures)",
-      "opsPerSec": 1774184,
-      "spread": 2
-    },
-    {
-      "name": "typed object (enum, flags, date): toBinary (codegen)",
-      "opsPerSec": 4059692,
-      "spread": 3
-    },
-    {
-      "name": "typed object (enum, flags, date): toBinary (closures)",
-      "opsPerSec": 2661349,
+      "opsPerSec": 2633248,
       "spread": 6
     },
     {
+      "name": "typed object (enum, flags, date): toBinary (codegen)",
+      "opsPerSec": 5825253,
+      "spread": 5
+    },
+    {
+      "name": "typed object (enum, flags, date): toBinary (closures)",
+      "opsPerSec": 3853804,
+      "spread": 9
+    },
+    {
       "name": "typed object (enum, flags, date): JSON.parse (keyed, reference)",
-      "opsPerSec": 2111370,
-      "spread": 3
+      "opsPerSec": 2884003,
+      "spread": 1
     },
     {
       "name": "typed object (enum, flags, date): parse (codegen)",
-      "opsPerSec": 4035023,
-      "spread": 2
+      "opsPerSec": 5529025,
+      "spread": 5
     },
     {
       "name": "typed object (enum, flags, date): parse (closures)",
-      "opsPerSec": 2059803,
-      "spread": 2
+      "opsPerSec": 3564419,
+      "spread": 6
     },
     {
       "name": "typed object (enum, flags, date): fromBinary (codegen)",
-      "opsPerSec": 5063009,
-      "spread": 1
+      "opsPerSec": 6970475,
+      "spread": 9
     },
     {
       "name": "typed object (enum, flags, date): fromBinary (closures)",
-      "opsPerSec": 2310091,
-      "spread": 1
-    },
-    {
-      "name": "packet (union): JSON.stringify (keyed, reference)",
-      "opsPerSec": 3703922,
-      "spread": 1
-    },
-    {
-      "name": "packet (union): stringify (codegen)",
-      "opsPerSec": 4994997,
-      "spread": 3
-    },
-    {
-      "name": "packet (union): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 2821608,
-      "spread": 3
-    },
-    {
-      "name": "packet (union): stringify (closures)",
-      "opsPerSec": 4139912,
+      "opsPerSec": 4730721,
       "spread": 2
     },
     {
+      "name": "packet (union): JSON.stringify (keyed, reference)",
+      "opsPerSec": 4861226,
+      "spread": 4
+    },
+    {
+      "name": "packet (union): stringify (codegen)",
+      "opsPerSec": 6581540,
+      "spread": 5
+    },
+    {
+      "name": "packet (union): check (metaschema) + stringify (codegen)",
+      "opsPerSec": 3976287,
+      "spread": 4
+    },
+    {
+      "name": "packet (union): stringify (closures)",
+      "opsPerSec": 5575224,
+      "spread": 4
+    },
+    {
       "name": "packet (union): check (metaschema) + stringify (closures)",
-      "opsPerSec": 2339848,
+      "opsPerSec": 3473880,
       "spread": 3
     },
     {
       "name": "packet (union): toBinary (codegen)",
-      "opsPerSec": 4448138,
-      "spread": 2
+      "opsPerSec": 6414086,
+      "spread": 6
     },
     {
       "name": "packet (union): toBinary (closures)",
-      "opsPerSec": 2857968,
-      "spread": 1
+      "opsPerSec": 4230189,
+      "spread": 6
     },
     {
       "name": "packet (union): JSON.parse (keyed, reference)",
-      "opsPerSec": 2263336,
+      "opsPerSec": 2884805,
       "spread": 2
     },
     {
       "name": "packet (union): parse (codegen)",
-      "opsPerSec": 4235940,
-      "spread": 1
+      "opsPerSec": 5596076,
+      "spread": 5
     },
     {
       "name": "packet (union): parse (closures)",
-      "opsPerSec": 2316125,
-      "spread": 1
+      "opsPerSec": 4071910,
+      "spread": 3
     },
     {
       "name": "packet (union): fromBinary (codegen)",
-      "opsPerSec": 3645605,
-      "spread": 2
+      "opsPerSec": 4860525,
+      "spread": 10
     },
     {
       "name": "packet (union): fromBinary (closures)",
-      "opsPerSec": 2257702,
-      "spread": 3
+      "opsPerSec": 4114817,
+      "spread": 4
     },
     {
       "name": "money (decimals): JSON.stringify (keyed, reference)",
-      "opsPerSec": 4908190,
-      "spread": 1
+      "opsPerSec": 6564200,
+      "spread": 2
     },
     {
       "name": "money (decimals): stringify (codegen)",
-      "opsPerSec": 10163566,
-      "spread": 2
+      "opsPerSec": 13377654,
+      "spread": 4
     },
     {
       "name": "money (decimals): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 5077019,
-      "spread": 2
+      "opsPerSec": 7345677,
+      "spread": 5
     },
     {
       "name": "money (decimals): stringify (closures)",
-      "opsPerSec": 6175344,
-      "spread": 1
+      "opsPerSec": 10186238,
+      "spread": 5
     },
     {
       "name": "money (decimals): check (metaschema) + stringify (closures)",
-      "opsPerSec": 3829473,
-      "spread": 1
+      "opsPerSec": 6328662,
+      "spread": 6
     },
     {
       "name": "money (decimals): toBinary (codegen)",
-      "opsPerSec": 7245801,
-      "spread": 1
+      "opsPerSec": 10940149,
+      "spread": 9
     },
     {
       "name": "money (decimals): toBinary (closures)",
-      "opsPerSec": 4648994,
-      "spread": 1
+      "opsPerSec": 7038394,
+      "spread": 8
     },
     {
       "name": "money (decimals): JSON.parse (keyed, reference)",
-      "opsPerSec": 4166950,
-      "spread": 3
+      "opsPerSec": 5732309,
+      "spread": 1
     },
     {
       "name": "money (decimals): parse (codegen)",
-      "opsPerSec": 8882682,
-      "spread": 1
+      "opsPerSec": 11703650,
+      "spread": 14
     },
     {
       "name": "money (decimals): parse (closures)",
-      "opsPerSec": 4671735,
-      "spread": 3
+      "opsPerSec": 8690461,
+      "spread": 4
     },
     {
       "name": "money (decimals): fromBinary (codegen)",
-      "opsPerSec": 9434371,
-      "spread": 1
+      "opsPerSec": 12486570,
+      "spread": 19
     },
     {
       "name": "money (decimals): fromBinary (closures)",
-      "opsPerSec": 5059532,
-      "spread": 0
+      "opsPerSec": 11171425,
+      "spread": 9
     },
     {
       "name": "sparse object (3 of 70): JSON.stringify (keyed, reference)",
-      "opsPerSec": 6706099,
-      "spread": 1
+      "opsPerSec": 8721796,
+      "spread": 2
     },
     {
       "name": "sparse object (3 of 70): stringify (codegen)",
-      "opsPerSec": 6349310,
-      "spread": 2
+      "opsPerSec": 7885065,
+      "spread": 7
     },
     {
       "name": "sparse object (3 of 70): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 775492,
-      "spread": 1
+      "opsPerSec": 1176605,
+      "spread": 7
     },
     {
       "name": "sparse object (3 of 70): stringify (closures)",
-      "opsPerSec": 1109323,
-      "spread": 1
+      "opsPerSec": 1665598,
+      "spread": 6
     },
     {
       "name": "sparse object (3 of 70): check (metaschema) + stringify (closures)",
-      "opsPerSec": 496050,
-      "spread": 1
+      "opsPerSec": 753983,
+      "spread": 3
     },
     {
       "name": "sparse object (3 of 70): toBinary (codegen)",
-      "opsPerSec": 3470643,
-      "spread": 1
+      "opsPerSec": 4589192,
+      "spread": 5
     },
     {
       "name": "sparse object (3 of 70): toBinary (closures)",
-      "opsPerSec": 623777,
-      "spread": 3
+      "opsPerSec": 1231019,
+      "spread": 5
     },
     {
       "name": "sparse object (3 of 70): JSON.parse (keyed, reference)",
-      "opsPerSec": 4487005,
-      "spread": 2
+      "opsPerSec": 6131690,
+      "spread": 5
     },
     {
       "name": "sparse object (3 of 70): parse (codegen)",
-      "opsPerSec": 5104713,
-      "spread": 2
-    },
-    {
-      "name": "sparse object (3 of 70): parse (closures)",
-      "opsPerSec": 465808,
-      "spread": 2
-    },
-    {
-      "name": "sparse object (3 of 70): fromBinary (codegen)",
-      "opsPerSec": 3164109,
+      "opsPerSec": 6892258,
       "spread": 3
     },
     {
+      "name": "sparse object (3 of 70): parse (closures)",
+      "opsPerSec": 1940688,
+      "spread": 6
+    },
+    {
+      "name": "sparse object (3 of 70): fromBinary (codegen)",
+      "opsPerSec": 4233262,
+      "spread": 6
+    },
+    {
       "name": "sparse object (3 of 70): fromBinary (closures)",
-      "opsPerSec": 289253,
-      "spread": 1
+      "opsPerSec": 753344,
+      "spread": 5
     },
     {
       "name": "wide flags (70 names): JSON.stringify (keyed, reference)",
-      "opsPerSec": 5237339,
+      "opsPerSec": 6835176,
       "spread": 3
     },
     {
       "name": "wide flags (70 names): stringify (codegen)",
-      "opsPerSec": 1259315,
-      "spread": 2
+      "opsPerSec": 1667327,
+      "spread": 4
     },
     {
       "name": "wide flags (70 names): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 1055824,
-      "spread": 5
+      "opsPerSec": 1443673,
+      "spread": 15
     },
     {
       "name": "wide flags (70 names): stringify (closures)",
-      "opsPerSec": 1059898,
-      "spread": 3
+      "opsPerSec": 1582722,
+      "spread": 4
     },
     {
       "name": "wide flags (70 names): check (metaschema) + stringify (closures)",
-      "opsPerSec": 933200,
-      "spread": 3
+      "opsPerSec": 1431878,
+      "spread": 5
     },
     {
       "name": "wide flags (70 names): toBinary (codegen)",
-      "opsPerSec": 1083254,
-      "spread": 2
+      "opsPerSec": 1475057,
+      "spread": 5
     },
     {
       "name": "wide flags (70 names): toBinary (closures)",
-      "opsPerSec": 1030708,
+      "opsPerSec": 1538750,
       "spread": 1
     },
     {
       "name": "wide flags (70 names): JSON.parse (keyed, reference)",
-      "opsPerSec": 3236899,
-      "spread": 1
-    },
-    {
-      "name": "wide flags (70 names): parse (codegen)",
-      "opsPerSec": 2875132,
+      "opsPerSec": 4212135,
       "spread": 4
     },
     {
-      "name": "wide flags (70 names): parse (closures)",
-      "opsPerSec": 2168555,
+      "name": "wide flags (70 names): parse (codegen)",
+      "opsPerSec": 3838485,
       "spread": 2
+    },
+    {
+      "name": "wide flags (70 names): parse (closures)",
+      "opsPerSec": 3572883,
+      "spread": 6
     },
     {
       "name": "wide flags (70 names): fromBinary (codegen)",
-      "opsPerSec": 3388728,
-      "spread": 2
+      "opsPerSec": 3888516,
+      "spread": 21
     },
     {
       "name": "wide flags (70 names): fromBinary (closures)",
-      "opsPerSec": 2531850,
-      "spread": 2
+      "opsPerSec": 4551403,
+      "spread": 8
     },
     {
       "name": "wide object (128 fields): JSON.stringify (keyed, reference)",
-      "opsPerSec": 209723,
-      "spread": 0
+      "opsPerSec": 283960,
+      "spread": 3
     },
     {
       "name": "wide object (128 fields): stringify (codegen)",
-      "opsPerSec": 370844,
-      "spread": 1
+      "opsPerSec": 482419,
+      "spread": 6
     },
     {
       "name": "wide object (128 fields): check (metaschema) + stringify (codegen)",
-      "opsPerSec": 154335,
-      "spread": 1
+      "opsPerSec": 201309,
+      "spread": 5
     },
     {
       "name": "wide object (128 fields): stringify (closures)",
-      "opsPerSec": 186565,
-      "spread": 1
+      "opsPerSec": 242753,
+      "spread": 2
     },
     {
       "name": "wide object (128 fields): check (metaschema) + stringify (closures)",
-      "opsPerSec": 108847,
-      "spread": 1
+      "opsPerSec": 140694,
+      "spread": 4
     },
     {
       "name": "wide object (128 fields): toBinary (codegen)",
-      "opsPerSec": 888452,
+      "opsPerSec": 1180673,
       "spread": 3
     },
     {
       "name": "wide object (128 fields): toBinary (closures)",
-      "opsPerSec": 209153,
-      "spread": 3
+      "opsPerSec": 330459,
+      "spread": 2
     },
     {
       "name": "wide object (128 fields): JSON.parse (keyed, reference)",
-      "opsPerSec": 74369,
-      "spread": 1
+      "opsPerSec": 92857,
+      "spread": 2
     },
     {
       "name": "wide object (128 fields): parse (codegen)",
-      "opsPerSec": 320589,
-      "spread": 2
+      "opsPerSec": 424440,
+      "spread": 4
     },
     {
       "name": "wide object (128 fields): parse (closures)",
-      "opsPerSec": 101137,
-      "spread": 2
+      "opsPerSec": 193305,
+      "spread": 9
     },
     {
       "name": "wide object (128 fields): fromBinary (codegen)",
-      "opsPerSec": 638119,
-      "spread": 3
-    },
-    {
-      "name": "wide object (128 fields): fromBinary (closures)",
-      "opsPerSec": 123687,
+      "opsPerSec": 856353,
       "spread": 2
     },
     {
+      "name": "wide object (128 fields): fromBinary (closures)",
+      "opsPerSec": 309309,
+      "spread": 8
+    },
+    {
       "name": "bytes (1 KB): JSON.stringify + base64 (reference)",
-      "opsPerSec": 998084,
-      "spread": 1
+      "opsPerSec": 1335512,
+      "spread": 3
     },
     {
       "name": "bytes (1 KB): stringify (codegen)",
-      "opsPerSec": 1083047,
+      "opsPerSec": 1457890,
       "spread": 2
     },
     {
       "name": "bytes (1 KB): stringify (closures)",
-      "opsPerSec": 1052419,
-      "spread": 4
+      "opsPerSec": 1412438,
+      "spread": 3
     },
     {
       "name": "bytes (1 KB): toBinary (codegen)",
-      "opsPerSec": 1964921,
-      "spread": 14
+      "opsPerSec": 3730544,
+      "spread": 2
     },
     {
       "name": "bytes (1 KB): toBinary (closures)",
-      "opsPerSec": 1776236,
-      "spread": 16
+      "opsPerSec": 3411443,
+      "spread": 9
     },
     {
       "name": "bytes (1 KB): JSON.parse + base64 (reference)",
-      "opsPerSec": 978750,
-      "spread": 4
+      "opsPerSec": 1296384,
+      "spread": 1
     },
     {
       "name": "bytes (1 KB): parse (codegen)",
-      "opsPerSec": 729176,
-      "spread": 1
+      "opsPerSec": 963108,
+      "spread": 8
     },
     {
       "name": "bytes (1 KB): parse (closures)",
-      "opsPerSec": 685660,
-      "spread": 2
+      "opsPerSec": 958073,
+      "spread": 1
     },
     {
       "name": "bytes (1 KB): fromBinary (codegen)",
-      "opsPerSec": 2589550,
-      "spread": 6
+      "opsPerSec": 3761081,
+      "spread": 9
     },
     {
       "name": "bytes (1 KB): fromBinary (closures)",
-      "opsPerSec": 2208391,
-      "spread": 3
+      "opsPerSec": 3539062,
+      "spread": 9
     },
     {
       "name": "bytes (1 KB): parse (codegen, validate: false)",
-      "opsPerSec": 722562,
-      "spread": 4
-    },
-    {
-      "name": "flat object (4 fields): stringify (codegen, validate: false)",
-      "opsPerSec": 7228944,
+      "opsPerSec": 962901,
       "spread": 5
     },
     {
+      "name": "flat object (4 fields): stringify (codegen, validate: false)",
+      "opsPerSec": 9147499,
+      "spread": 3
+    },
+    {
       "name": "1000 records: JSON.stringify (keyed, reference)",
-      "opsPerSec": 1756,
-      "spread": 4
+      "opsPerSec": 2334,
+      "spread": 1
     },
     {
       "name": "1000 records: stringify (rows)",
-      "opsPerSec": 2201,
-      "spread": 3
+      "opsPerSec": 2983,
+      "spread": 6
     },
     {
       "name": "1000 records: stringify (flat)",
-      "opsPerSec": 2096,
-      "spread": 3
+      "opsPerSec": 2858,
+      "spread": 4
     },
     {
       "name": "1000 records: stringify (columns)",
-      "opsPerSec": 2207,
-      "spread": 1
-    },
-    {
-      "name": "1000 records: toBinary (rows)",
-      "opsPerSec": 4140,
-      "spread": 1
-    },
-    {
-      "name": "1000 records: JSON.parse (keyed, reference)",
-      "opsPerSec": 1244,
+      "opsPerSec": 2952,
       "spread": 2
     },
     {
+      "name": "1000 records: toBinary (rows)",
+      "opsPerSec": 5496,
+      "spread": 4
+    },
+    {
+      "name": "1000 records: JSON.parse (keyed, reference)",
+      "opsPerSec": 1622,
+      "spread": 4
+    },
+    {
       "name": "1000 records: parse (rows)",
-      "opsPerSec": 1928,
+      "opsPerSec": 2565,
       "spread": 3
     },
     {
       "name": "1000 records: parse (flat)",
-      "opsPerSec": 1952,
-      "spread": 1
+      "opsPerSec": 2515,
+      "spread": 6
     },
     {
       "name": "1000 records: parse (columns)",
-      "opsPerSec": 1964,
-      "spread": 1
+      "opsPerSec": 2783,
+      "spread": 4
     },
     {
       "name": "1000 records: fromBinary (rows)",
-      "opsPerSec": 2557,
-      "spread": 1
+      "opsPerSec": 3371,
+      "spread": 4
     },
     {
       "name": "converted record: stringify + read (codegen, stringify: auto, the builder)",
-      "opsPerSec": 6525895,
+      "opsPerSec": 8668558,
       "spread": 2
     },
     {
       "name": "converted record: stringify + read (codegen, stringify: native)",
-      "opsPerSec": 5305500,
-      "spread": 3
+      "opsPerSec": 7038060,
+      "spread": 5
     },
     {
       "name": "nested object: stringify + read (codegen, stringify: builder)",
-      "opsPerSec": 1653110,
-      "spread": 4
+      "opsPerSec": 2149704,
+      "spread": 8
     },
     {
       "name": "nested object: stringify + read (codegen, stringify: native)",
-      "opsPerSec": 2159141,
-      "spread": 2
+      "opsPerSec": 2857342,
+      "spread": 4
     },
     {
       "name": "typed object (enum, flags, date): stringify + read (codegen, stringify: builder)",
-      "opsPerSec": 5100452,
-      "spread": 1
+      "opsPerSec": 6663505,
+      "spread": 3
     },
     {
       "name": "resolved (renamed, defaulted): parse (codegen)",
-      "opsPerSec": 6910612,
-      "spread": 1
+      "opsPerSec": 9185964,
+      "spread": 4
     },
     {
       "name": "resolved (renamed, defaulted): stringify (codegen)",
-      "opsPerSec": 3705515,
-      "spread": 1
-    },
-    {
-      "name": "1000 records: stringify (columns, delta + intern)",
-      "opsPerSec": 2366,
+      "opsPerSec": 4699929,
       "spread": 2
     },
     {
+      "name": "1000 records: stringify (columns, delta + intern)",
+      "opsPerSec": 3138,
+      "spread": 5
+    },
+    {
       "name": "1000 records: parse (columns, delta + intern)",
-      "opsPerSec": 2055,
-      "spread": 1
+      "opsPerSec": 2836,
+      "spread": 2
     },
     {
       "name": "nested object: stringify (standalone, inline)",
-      "opsPerSec": 2136158,
-      "spread": 1
+      "opsPerSec": 2851512,
+      "spread": 8
     },
     {
       "name": "nested object: parse (standalone, inline)",
-      "opsPerSec": 1715951,
+      "opsPerSec": 2199302,
       "spread": 2
     },
     {
       "name": "Schema.from (nested definition, codegen)",
-      "opsPerSec": 15826,
-      "spread": 3
+      "opsPerSec": 20301,
+      "spread": 8
     },
     {
       "name": "Schema.from (nested definition, closures)",
-      "opsPerSec": 24137,
-      "spread": 2
+      "opsPerSec": 34474,
+      "spread": 5
     },
     {
       "name": "Schema.from (nested snapshot, codegen)",
-      "opsPerSec": 27578,
-      "spread": 2
+      "opsPerSec": 35281,
+      "spread": 10
     },
     {
       "name": "1000 records: parseItems (stream, 64 KB chunks)",
-      "opsPerSec": 865,
-      "spread": 1
+      "opsPerSec": 1165,
+      "spread": 4
     },
     {
       "name": "1000 records: parse (rows, whole text)",
-      "opsPerSec": 1930,
-      "spread": 2
+      "opsPerSec": 2662,
+      "spread": 7
     }
   ],
   "coldStart": [
     {
       "name": "nested object (codegen)",
-      "requireMs": 12.995583,
-      "buildMs": 4.076208000000005,
-      "firstCallMs": 0.23695800000000133
+      "requireMs": 9.865958000000001,
+      "buildMs": 2.9804160000000017,
+      "firstCallMs": 0.173250000000003
     },
     {
       "name": "nested object (closures)",
-      "requireMs": 12.800041,
-      "buildMs": 3.612874999999999,
-      "firstCallMs": 0.24004099999999795
+      "requireMs": 9.943083000000001,
+      "buildMs": 2.740000000000002,
+      "firstCallMs": 0.18524999999999991
     },
     {
       "name": "packet (union, codegen)",
-      "requireMs": 12.951790999999998,
-      "buildMs": 4.263542000000001,
-      "firstCallMs": 0.16249999999999432
+      "requireMs": 10.000792,
+      "buildMs": 3.1424999999999983,
+      "firstCallMs": 0.11704200000000142
     },
     {
       "name": "sparse object (70 fields, codegen)",
-      "requireMs": 12.932541999999998,
-      "buildMs": 4.372708999999997,
-      "firstCallMs": 0.4429579999999973
+      "requireMs": 10.120416999999998,
+      "buildMs": 3.3192909999999998,
+      "firstCallMs": 0.3336660000000009
     },
     {
       "name": "nested object (snapshot, codegen)",
-      "requireMs": 4.851832999999999,
-      "buildMs": 2.7122499999999974,
-      "firstCallMs": 0.23508400000000051
+      "requireMs": 3.7619170000000004,
+      "buildMs": 1.9539589999999976,
+      "firstCallMs": 0.17612500000000253
     }
   ]
 }

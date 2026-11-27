@@ -105,4 +105,4 @@ const readsNumbers = (schema) => {
   return walk(schema[PLAN]);
 };
 
-module.exports = { inspect, readsNumbers, byteTag, wordsOf, inHeader, wireOf, droppedBit };
+module.exports = { byteTag, wordsOf, inHeader, wireOf, droppedBit, inspect, readsNumbers };

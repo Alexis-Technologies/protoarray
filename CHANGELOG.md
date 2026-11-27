@@ -100,6 +100,13 @@ lint, the code conventions and the test style of alexiskills 1.1.
   of an interned payload, reads as in 2.1. The loops cost the core about 850 bytes: the
   Node.js entry is 23.6 KB min+gzip (22.7 before), the browser one 23.4 KB (22.6), so the size
   gate of CI is 24 KB.
+- **The layout of alexiskills 1.2 in `src/` and `bin/`**, with no behaviour change and the
+  generated code of both wires the same text: each module's literal constants come before its
+  functions and its classes after them, its exports in the order it declares them, its requires
+  in three groups (Node.js, packages, the project's own); a condition that wraps is a named
+  boolean, an arrow whose body does not fit on its line a block of named steps, and a fixed table
+  keyed by input a `{ __proto__: null }` literal. `./resolve`'s `register()` is the
+  `registrar` the other subpaths use.
 - **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
   `test()` calls, 566 tests before and after.
 - **The tests read no clock**: the bound of a binary count is its `offset` (the reader refuses a

@@ -2,7 +2,9 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const vm = require('node:vm');
+
 const esbuild = require('esbuild');
+
 const { define, named } = require('../support/schema.js');
 
 const ROOT = path.join(__dirname, '../..');

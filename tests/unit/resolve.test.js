@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { Schema, SchemaDefinitionError } = require('../../index.js');
 const { resolve, register } = require('../../resolve.js');
 const { BACKENDS, normalize } = require('../support/backends.js');

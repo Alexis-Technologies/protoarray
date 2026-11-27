@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { ENCODE, DECODE } = require('../../src/errors.js');
 
 const ROOT = path.join(__dirname, '..', '..');

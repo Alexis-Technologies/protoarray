@@ -82,8 +82,6 @@ const CODEC = Symbol.for('alexify.protoarray.codec');
 // The error that made the automatic backend choice fall back to closures.
 const FALLBACK = Symbol.for('alexify.protoarray.fallback');
 
-const isSchema = (value) => value !== null && typeof value === 'object' && value[BRAND] === true;
-
 // metaschema's brand: its Schema, Model and field types carry it. protoarray
 // tells them by it, never by requiring metaschema.
 const FOREIGN = Symbol.for('alexify.metaschema.brand');
@@ -92,18 +90,41 @@ const FOREIGN = Symbol.for('alexify.metaschema.brand');
 // of a schema it calls: read by the plans that call it through a slot.
 const INTERNED = Symbol('interned');
 
-// A compiled schema in a slot: the codec it runs, the schema itself, whose
-// plan Schema.resolve reads, and whether it holds interned strings.
-const slotOf = (schema) => ({ codec: schema[CODEC], schema, interned: schema[INTERNED] });
-
 // A name or a value prints as itself unless it could be read as part of the
 // form around it (its punctuation, a leading quote, nothing at all), and a
 // string among enum values unless it reads as a number: then it prints as a
 // JSON string. Two schemas that print the same are the same schema.
 const UNSAFE = /[:,{}[\]()|?=@;*~<>]|^"|^$/;
+
+// The list of a struct, a union and a tuple: entries that each hold a node.
+const ENTRIES = { struct: 'fields', union: 'branches', tuple: 'items' };
+
+// FNV-1a over UTF-16 code units, 32-bit by default: enough to tell schema
+// versions apart in a handshake, and cheap enough to compute on every page
+// load. Both widths hash a text a piece at a time, so the id of a signature
+// is computed without joining it.
+const OFFSET = 0x811c9dc5;
+
+// The 64-bit width, for a registry of many schemas, where 32 bits collide, on
+// two 32-bit halves `[hi, lo]`: a BigInt a code unit is eight times slower,
+// and a BigInt literal is syntax the core would ask of every bundler's
+// target. The prime is 2^40 + 0x1b3, so the product of the hash and the prime
+// is lo·0x1b3 (in 16-bit parts, for the carry into the high half), plus
+// hi·0x1b3 and lo·2^8 into the high half, everything above 2^64 dropped.
+const OFFSET64 = [0xcbf29ce4, 0x84222325];
+const PRIME64_LOW = 0x1b3;
+
+const isSchema = (value) => value !== null && typeof value === 'object' && value[BRAND] === true;
+
+// A compiled schema in a slot: the codec it runs, the schema itself, whose
+// plan Schema.resolve reads, and whether it holds interned strings.
+const slotOf = (schema) => ({ codec: schema[CODEC], schema, interned: schema[INTERNED] });
+
 const print = (text) => (UNSAFE.test(text) ? JSON.stringify(text) : text);
-const enumValue = (item) =>
-  typeof item === 'string' && `${Number(item)}` === item ? JSON.stringify(item) : print(`${item}`);
+const enumValue = (item) => {
+  const isNumeric = typeof item === 'string' && `${Number(item)}` === item;
+  return isNumeric ? JSON.stringify(item) : print(`${item}`);
+};
 
 // The texts of a list's items in their order, between separators.
 const joined = (list, format, separator) => {
@@ -161,9 +182,6 @@ const canonical = (node) => {
   // Only a root scalar carries its own optionality; a field's is on the field.
   return node.required === false ? `?${type}` : type;
 };
-
-// The list of a struct, a union and a tuple: entries that each hold a node.
-const ENTRIES = { struct: 'fields', union: 'branches', tuple: 'items' };
 
 // The nodes a node that is no scalar holds, in their order: what every walk
 // over a plan visits. What a slot calls is its schema's plan, which each walk
@@ -223,12 +241,6 @@ const signature = (text, entities) => {
   return out;
 };
 
-// FNV-1a over UTF-16 code units, 32-bit by default: enough to tell schema
-// versions apart in a handshake, and cheap enough to compute on every page
-// load. Both widths hash a text a piece at a time, so the id of a signature
-// is computed without joining it.
-const OFFSET = 0x811c9dc5;
-
 const hashed = (hash, text) => {
   let out = hash;
   for (let i = 0; i < text.length; i++) {
@@ -239,15 +251,6 @@ const hashed = (hash, text) => {
 };
 
 const hex = (hash) => (hash >>> 0).toString(16).padStart(8, '0');
-
-// The 64-bit width, for a registry of many schemas, where 32 bits collide, on
-// two 32-bit halves `[hi, lo]`: a BigInt a code unit is eight times slower,
-// and a BigInt literal is syntax the core would ask of every bundler's
-// target. The prime is 2^40 + 0x1b3, so the product of the hash and the prime
-// is lo·0x1b3 (in 16-bit parts, for the carry into the high half), plus
-// hi·0x1b3 and lo·2^8 into the high half, everything above 2^64 dropped.
-const OFFSET64 = [0xcbf29ce4, 0x84222325];
-const PRIME64_LOW = 0x1b3;
 
 const hashed64 = (hash, text) => {
   let hi = hash[0];
@@ -268,10 +271,11 @@ const hex64 = (hash) => hex(hash[0]) + hex(hash[1]);
 
 // A built-in hash, by the name the `fingerprint` option takes: its seed, its
 // step over a piece of text and the hex digits of the result.
-const HASHES = Object.assign(Object.create(null), {
+const HASHES = {
+  __proto__: null,
   fnv1a32: { seed: OFFSET, step: hashed, digits: hex },
   fnv1a64: { seed: OFFSET64, step: hashed64, digits: hex64 },
-});
+};
 
 // The built-in fingerprints, each a function of the whole text.
 const FINGERPRINTS = Object.create(null);
@@ -310,20 +314,20 @@ const isResolved = (schema) => schema[PLAN].text !== undefined;
 module.exports = {
   BRAND,
   PLAN,
-  isJson,
-  isNull,
-  isResolved,
   CODEC,
   FALLBACK,
   FOREIGN,
   INTERNED,
-  children,
   isSchema,
   slotOf,
   canonical,
+  children,
   referenced,
   signature,
   FINGERPRINTS,
   fingerprint,
   identify,
+  isJson,
+  isNull,
+  isResolved,
 };

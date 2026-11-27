@@ -48,16 +48,6 @@ const { inspect, readsNumbers } = require('./binary/inspect.js');
 const { SchemaDefinitionError } = errors;
 const { PLAN, CODEC, children, isSchema } = require('./plan.js');
 
-const invalid = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
-
-// A collection in a layout of its own inside a record: its record's codec in
-// the layout, and the string table where the schema has one. Closed.
-const nesting = (kernelLayouts) => (spec) => {
-  let codec = kernelLayouts[spec.layout](spec.codec, spec.record, spec.validate);
-  if (spec.interned) codec = kernelLayouts.withTable(codec, spec.validate.decode);
-  return { codec };
-};
-
 // What an import module is written against: the helpers of generated code,
 // the recipes of types.js, the runtime below. A module written for a later
 // ABI refuses to load rather than run against helpers it does not know; one
@@ -67,6 +57,28 @@ const nesting = (kernelLayouts) => (spec) => {
 // major. 1: 2.0. 2: the binary codec next to the text one (`compiled.binary`,
 // `R.depth`, the slots' `write` and `read`, the recipe `T.isBytes`).
 const ABI = 2;
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+const RUNTIMES = new Set(['import', 'inline']);
+const FORMATS = new Set(['cjs', 'esm']);
+const OPTION_KEYS = new Set(['runtime', 'format', 'binary']);
+
+// The options a schema of the module is built with again, without its
+// compiled codecs. A built-in fingerprint travels by name when it is not the
+// default, so what the module derives at runtime (`list`) has the same id as
+// here; a fingerprint function has no source: the id travels instead. A limit
+// of the nesting is written only when there is one, since JSON has no
+// Infinity.
+const OPTIONS = ['validate', 'sparse', 'layout', 'intern', 'delta', 'stringify', 'references'];
+
+const invalid = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
+
+// A collection in a layout of its own inside a record: its record's codec in
+// the layout, and the string table where the schema has one. Closed.
+const nesting = (kernelLayouts) => (spec) => {
+  let codec = kernelLayouts[spec.layout](spec.codec, spec.record, spec.validate);
+  if (spec.interned) codec = kernelLayouts.withTable(codec, spec.validate.decode);
+  return { codec };
+};
 
 const runtime = {
   types,
@@ -257,12 +269,6 @@ const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
   };
 };
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-const RUNTIMES = new Set(['import', 'inline']);
-const FORMATS = new Set(['cjs', 'esm']);
-
-const OPTION_KEYS = new Set(['runtime', 'format', 'binary']);
-
 const optionsOf = (options) => {
   const source = options === undefined || options === null ? {} : options;
   if (typeof source !== 'object') throw invalid('Invalid options: expected an object');
@@ -382,14 +388,6 @@ const binarySource = (schema, names) => {
   const { body, helpers } = binaryCodegen.generate(schema[PLAN], context);
   return `(function(H,F,N,E){${body}})([${recipesOf(helpers, names)}],F,N,E)`;
 };
-
-// The options a schema of the module is built with again, without its
-// compiled codecs. A built-in fingerprint travels by name when it is not the
-// default, so what the module derives at runtime (`list`) has the same id as
-// here; a fingerprint function has no source: the id travels instead. A limit
-// of the nesting is written only when there is one, since JSON has no
-// Infinity.
-const OPTIONS = ['validate', 'sparse', 'layout', 'intern', 'delta', 'stringify', 'references'];
 
 const settingsSource = (schema) => {
   const settings = schema[SETTINGS];
@@ -669,7 +667,7 @@ const register = registrar(Schema.prototype, {
   },
 });
 
-module.exports = { toSource, runtime, register };
+module.exports = { runtime, toSource, register };
 // The inline kernel itself, for the tests that run it in process; not
 // enumerable, so not part of the subpath's exports.
 Object.defineProperty(module.exports, 'inline', { value: inline });

@@ -68,42 +68,83 @@ const SAME = Symbol('same');
 const SHAPE = Symbol('shape');
 // Whether a recursion goes through the schema: its codec counts the levels.
 const RECURSIVE = Symbol('recursive');
+const STRINGIFY = new Set(['auto', 'builder', 'native']);
+const REFERENCES = new Set(['kind', 'embed', 'id']);
 
-const isCodec = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  typeof value.encode === 'function' &&
-  typeof value.decode === 'function';
+// The options that are lists or records, copied: a schema keeps what it was
+// built with, whatever the caller does with its objects afterwards. A record
+// is a dictionary, never read from a prototype.
+const LISTS = new Set(['sparse', 'intern', 'delta']);
+const RECORDS = new Set(['layout', 'types', 'entities']);
+
+// The records whose text the builder writes faster than JSON.stringify of
+// their wire on every engine measured (Node.js 18 to 24): booleans, enums,
+// flags, dates, integers and decimals, nested records of them included. A
+// string, a float and a collection are written faster by the native
+// serializer since V8 12 (Node.js 22), up to 30% on string-heavy records, so
+// `auto` leaves them to it; `builder` writes them by hand anyway, which pays on
+// older engines (bench/bench.js has the numbers).
+const CONVERTED = /^(integer|boolean|date|enum|flags|null)$/;
+
+// The options an entity reached by a reference is built with: the ones that
+// shape no place of the schema that refers to it, then its own (`entities`).
+const SHARED = [
+  'codegen',
+  'validate',
+  'stringify',
+  'fingerprint',
+  'maxDepth',
+  'references',
+  'types',
+];
+
+// What an entity's own options cannot hold: its name is its key, its snapshot
+// is the one of the schema around it.
+const OWN = ['entity', 'entities', 'metaschema'];
+
+// What a schema built from another one's plan is compiled with: a collection
+// nested in a layout of its own, the list of a schema's records, a resolved
+// schema (the reader's, with the writer's fingerprint).
+const INHERITED = ['codegen', 'validate', 'stringify', 'fingerprint', 'maxDepth'];
+
+// The options that shape one schema, which Schema.fromModel takes by entity.
+const SINGLE = ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema'];
+
+// What a generated module's collection nested in a layout of its own fills
+// in its slot on first read.
+const FILLED = ['codec', 'schema'];
+
+const isCodec = (value) => {
+  if (value === null || typeof value !== 'object') return false;
+  return typeof value.encode === 'function' && typeof value.decode === 'function';
+};
 
 // The binary codec of a plan (./binary), as a generated module passes it:
 // `write(w, v)` into a writer, `read(r)` from a reader.
-const isBinaryCodec = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  typeof value.write === 'function' &&
-  typeof value.read === 'function';
+const isBinaryCodec = (value) => {
+  if (value === null || typeof value !== 'object') return false;
+  return typeof value.write === 'function' && typeof value.read === 'function';
+};
 
 // What a generated module passes as `compiled`: the codec of the plan, the
 // canonical form it was generated from, the codec of one record of a rows
 // collection, for the stream helpers, and the binary codec where the module
 // carries one.
-const isCompiled = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  typeof value.canonical === 'string' &&
-  isCodec(value.codec) &&
-  (value.items === undefined || isCodec(value.items)) &&
-  (value.binary === undefined || isBinaryCodec(value.binary));
-const STRINGIFY = new Set(['auto', 'builder', 'native']);
-const REFERENCES = new Set(['kind', 'embed', 'id']);
+const isCompiled = (value) => {
+  if (value === null || typeof value !== 'object') return false;
+  const isCodecOf = typeof value.canonical === 'string' && isCodec(value.codec);
+  const isItemsValid = value.items === undefined || isCodec(value.items);
+  const isBinaryValid = value.binary === undefined || isBinaryCodec(value.binary);
+  return isCodecOf && isItemsValid && isBinaryValid;
+};
 const isBoolean = (value) => typeof value === 'boolean';
 
 // What a caller injects to build from a definition: metaschema itself, or
 // its ./definition entry. protoarray never requires it.
-const isMetaschema = (value) =>
-  value !== null &&
-  (typeof value === 'object' || typeof value === 'function') &&
-  typeof value.Schema === 'function';
+const isMetaschema = (value) => {
+  const isHolder = typeof value === 'object' || typeof value === 'function';
+  return value !== null && isHolder && typeof value.Schema === 'function';
+};
 
 // The wire types a custom type of metaschema with a check of its own may take.
 const isWireTypes = (value) => {
@@ -125,7 +166,8 @@ const isRecords = (value) => {
 };
 
 // What each option accepts; a key not in the table is not an option.
-const VALID = Object.assign(Object.create(null), {
+const VALID = {
+  __proto__: null,
   codegen: isBoolean,
   validate: isBoolean,
   sparse: (value) => isBoolean(value) || isPaths(value),
@@ -142,13 +184,7 @@ const VALID = Object.assign(Object.create(null), {
   entity: (value) => typeof value === 'string',
   entities: isRecords,
   metaschema: isMetaschema,
-});
-
-// The options that are lists or records, copied: a schema keeps what it was
-// built with, whatever the caller does with its objects afterwards. A record
-// is a dictionary, never read from a prototype.
-const LISTS = new Set(['sparse', 'intern', 'delta']);
-const RECORDS = new Set(['layout', 'types', 'entities']);
+};
 
 // The first place a record of layouts names wrongly.
 const invalidPlace = (value) => {
@@ -215,15 +251,6 @@ const readOptions = (options, name) => {
 // What a codec checks: the wire on decode, unless `validate: false` trusts it.
 // The values given to encode are trusted; checking them is metaschema's.
 const checks = (validate) => ({ decode: validate });
-
-// The records whose text the builder writes faster than JSON.stringify of
-// their wire on every engine measured (Node.js 18 to 24): booleans, enums,
-// flags, dates, integers and decimals, nested records of them included. A
-// string, a float and a collection are written faster by the native
-// serializer since V8 12 (Node.js 22), up to 30% on string-heavy records, so
-// `auto` leaves them to it; `builder` writes them by hand anyway, which pays on
-// older engines (bench/bench.js has the numbers).
-const CONVERTED = /^(integer|boolean|date|enum|flags|null)$/;
 
 const converted = (node) => {
   if (node === null) return true;
@@ -306,12 +333,11 @@ const build = (plan, backend, settings) => {
 
 // An iterable of values, or an async one; a string is iterable and surely a
 // mistake.
-const iterable = (values) =>
-  values !== undefined &&
-  values !== null &&
-  typeof values !== 'string' &&
-  (typeof values[Symbol.iterator] === 'function' ||
-    typeof values[Symbol.asyncIterator] === 'function');
+const iterable = (values) => {
+  if (values === undefined || values === null || typeof values === 'string') return false;
+  const isSync = typeof values[Symbol.iterator] === 'function';
+  return isSync || typeof values[Symbol.asyncIterator] === 'function';
+};
 
 // One result per value of an iterable, lazily, in its order: a generator for
 // an iterable, an async generator for an async one. An error names the index
@@ -420,32 +446,10 @@ const itemCodec = (plan, backend, settings, name) => {
 // The codec of an entity a recursion goes through, counted when `maxDepth`
 // limits its nesting; by default nothing is counted and the stack is the
 // limit.
-const limited = (codec, settings) =>
-  settings.maxDepth === Infinity ? codec : layouts.guarded(codec, settings.maxDepth);
-
-// The options an entity reached by a reference is built with: the ones that
-// shape no place of the schema that refers to it, then its own (`entities`).
-const SHARED = [
-  'codegen',
-  'validate',
-  'stringify',
-  'fingerprint',
-  'maxDepth',
-  'references',
-  'types',
-];
-// What an entity's own options cannot hold: its name is its key, its snapshot
-// is the one of the schema around it.
-const OWN = ['entity', 'entities', 'metaschema'];
-// What a schema built from another one's plan is compiled with: a collection
-// nested in a layout of its own, the list of a schema's records, a resolved
-// schema (the reader's, with the writer's fingerprint).
-const INHERITED = ['codegen', 'validate', 'stringify', 'fingerprint', 'maxDepth'];
-// The options that shape one schema, which Schema.fromModel takes by entity.
-const SINGLE = ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema'];
-// What a generated module's collection nested in a layout of its own fills
-// in its slot on first read.
-const FILLED = ['codec', 'schema'];
+const limited = (codec, settings) => {
+  const { maxDepth } = settings;
+  return maxDepth === Infinity ? codec : layouts.guarded(codec, maxDepth);
+};
 
 const inherited = (settings) => {
   const out = {};
@@ -474,8 +478,10 @@ const assemblyOf = (snapshot, settings, name) => {
   const shared = {};
   for (let i = 0; i < SHARED.length; i++) shared[SHARED[i]] = settings[SHARED[i]];
   const { entities } = settings;
-  const invalid = (text) =>
-    new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
+  const invalid = (text) => {
+    const fields = { code: 'ALX_ERR_INVALID_OPTIONS', schema: name };
+    return new SchemaDefinitionError(text, fields);
+  };
   const keys = Object.keys(entities);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
@@ -746,12 +752,16 @@ const assemble = (assembly, compile) => {
   }
 };
 
-const brandOf = (value) =>
-  value !== null && typeof value === 'object' ? value[FOREIGN] : undefined;
+const brandOf = (value) => {
+  if (value === null || typeof value !== 'object') return undefined;
+  return value[FOREIGN];
+};
 
 // An option of the constructor's, where the caller gave options at all.
-const optionOf = (options, key) =>
-  options === undefined || options === null ? undefined : options[key];
+const optionOf = (options, key) => {
+  if (options === undefined || options === null) return undefined;
+  return options[key];
+};
 
 // What `schema.backend` says: the backend that compiled the codec, or the
 // generated module that carries it.
@@ -837,6 +847,24 @@ const sourceOf = (source, settings, name) => {
     throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   }
   return { snapshot, entity, origin };
+};
+
+// The `register()` of a subpath: installs its methods on Schema (or its
+// prototype), non-enumerable like the class's own members, once per process
+// however often it is called.
+const registrar = (target, members) => {
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    const descriptors = Object.getOwnPropertyDescriptors(members);
+    const names = Object.keys(descriptors);
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      descriptors[name].enumerable = false;
+      Object.defineProperty(target, name, descriptors[name]);
+    }
+  };
 };
 
 class Schema {
@@ -1152,37 +1180,19 @@ class Schema {
   }
 }
 
-// The `register()` of a subpath: installs its methods on Schema (or its
-// prototype), non-enumerable like the class's own members, once per process
-// however often it is called.
-const registrar = (target, members) => {
-  let done = false;
-  return () => {
-    if (done) return;
-    done = true;
-    const descriptors = Object.getOwnPropertyDescriptors(members);
-    const names = Object.keys(descriptors);
-    for (let i = 0; i < names.length; i++) {
-      const name = names[i];
-      descriptors[name].enumerable = false;
-      Object.defineProperty(target, name, descriptors[name]);
-    }
-  };
-};
-
 module.exports = {
-  Schema,
+  INTERNAL,
   ITEMS,
   SETTINGS,
   ENTITY,
   SIGNATURE,
   SAME,
-  INTERNAL,
-  inherited,
   SHAPE,
   RECURSIVE,
-  registrar,
-  each,
-  iterable,
   codecOptions,
+  iterable,
+  each,
+  inherited,
+  registrar,
+  Schema,
 };

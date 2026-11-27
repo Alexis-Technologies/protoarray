@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { Schema, encode, decode, stringify, parse, EncodeError } = require('../../index.js');
 const { BACKENDS, normalize } = require('../support/backends.js');
 const { VECTORS } = require('../support/vectors.js');

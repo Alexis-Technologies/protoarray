@@ -40,8 +40,10 @@ const expect = (schema) => {
 // A codec counted against `maxDepth` where the schema asked for one and a
 // recursion goes through it, as the text codec is (layouts.guarded): both
 // wires refuse a payload at the same depth, on either backend.
-const guard = (fns, settings, recursive) =>
-  recursive && settings.maxDepth !== Infinity ? layouts.guardedBinary(fns, settings.maxDepth) : fns;
+const guard = (fns, settings, recursive) => {
+  const isCounted = recursive && settings.maxDepth !== Infinity;
+  return isCounted ? layouts.guardedBinary(fns, settings.maxDepth) : fns;
+};
 
 // The codec of a schema, built on first use by the backend the schema runs:
 // generated code falls back to closures where the runtime refuses its source,

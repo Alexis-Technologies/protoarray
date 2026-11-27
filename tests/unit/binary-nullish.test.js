@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { toBinary, fromBinary } = require('../../binary.js');
 const { BACKENDS } = require('../support/backends.js');
 const { define } = require('../support/schema.js');

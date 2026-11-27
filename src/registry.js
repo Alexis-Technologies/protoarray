@@ -22,8 +22,10 @@ const expect = (schema) => {
   return schema;
 };
 
-const isEnvelope = (value) =>
-  Array.isArray(value) && value.length === 2 && typeof value[0] === 'string';
+const isEnvelope = (value) => {
+  const isPair = Array.isArray(value) && value.length === 2;
+  return isPair && typeof value[0] === 'string';
+};
 
 // Whether a schema is on the default hash, which a wider one remedies.
 const isNarrow = (schema) => schema[SETTINGS].fingerprint === 'fnv1a32';

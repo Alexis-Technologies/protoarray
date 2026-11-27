@@ -39,6 +39,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
 const { Schema } = require('../index.js');
 const { toSource } = require('../standalone.js');
 const { compatible, baseline, restore } = require('../evolve.js');
@@ -46,31 +47,20 @@ const { join, step } = require('../src/errors.js');
 const { isSchema, FOREIGN } = require('../src/plan.js');
 const { VERSION } = require('../src/version.js');
 
-const isForeign = (value, brand) =>
-  value !== null && typeof value === 'object' && value[FOREIGN] === brand;
+const SEVERITIES = ['error', 'warning', 'info'];
+const HELP = new Set(['--help', '-h']);
+const VERSION_FLAGS = new Set(['--version', '-v']);
 
-// A mistake on the command line, and what the CLI itself refuses of a module
-// that loads: told from an error inside the module, whose stack is reported.
-// Each takes Error's `(message, options = {})` and has a code of its own, as
-// the errors of protoarray do, for the JSON of a failure.
-class UsageError extends Error {
-  code = 'ALX_ERR_USAGE';
-}
-UsageError.prototype.name = 'UsageError';
-
-class RefusedError extends Error {
-  code = 'ALX_ERR_REFUSED';
-}
-RefusedError.prototype.name = 'RefusedError';
+const isForeign = (value, brand) => {
+  if (value === null || typeof value !== 'object') return false;
+  return value[FOREIGN] === brand;
+};
 
 // A key of a record as given, `__proto__` included: an ES module may export it.
-const put = (object, key, value) =>
-  Object.defineProperty(object, key, {
-    value,
-    enumerable: true,
-    writable: true,
-    configurable: true,
-  });
+const put = (object, key, value) => {
+  const descriptor = { value, enumerable: true, writable: true, configurable: true };
+  return Object.defineProperty(object, key, descriptor);
+};
 
 // CommonJS first; an ES module through import(), which require() cannot load
 // on older Node.js versions.
@@ -209,8 +199,6 @@ const readBaseline = (file) => {
   }
 };
 
-const SEVERITIES = ['error', 'warning', 'info'];
-
 // The ids of the two versions compared, where a schema has problems; one
 // line per problem; then a summary that counts what was compared, what the
 // module no longer exports and what the baseline does not have.
@@ -335,9 +323,6 @@ const usageOf = (commands) => {
 
 const USAGE = usageOf(COMMANDS);
 
-const HELP = new Set(['--help', '-h']);
-const VERSION_FLAGS = new Set(['--version', '-v']);
-
 const hasFlag = (argv, flags) => {
   for (let i = 0; i < argv.length; i++) if (flags.has(argv[i])) return true;
   return false;
@@ -421,6 +406,20 @@ const main = async () => {
     process.exitCode = 3;
   }
 };
+
+// A mistake on the command line, and what the CLI itself refuses of a module
+// that loads: told from an error inside the module, whose stack is reported.
+// Each takes Error's `(message, options = {})` and has a code of its own, as
+// the errors of protoarray do, for the JSON of a failure.
+class UsageError extends Error {
+  code = 'ALX_ERR_USAGE';
+}
+UsageError.prototype.name = 'UsageError';
+
+class RefusedError extends Error {
+  code = 'ALX_ERR_REFUSED';
+}
+RefusedError.prototype.name = 'RefusedError';
 
 // What reaches here is the command line (`parseArgs`, the guard of `--out`,
 // a command's own usage): everything a command runs into is reported above.

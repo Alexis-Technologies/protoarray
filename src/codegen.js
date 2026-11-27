@@ -46,14 +46,18 @@ const available = () => {
 
 // True when `v` is not of an identity scalar's type: typeof, or a call for
 // the one type typeof cannot tell.
-const invalid = (node, v) =>
-  node.type === 'integer' ? `!Number.isInteger(${v})` : `typeof ${v}!==${str(node.type)}`;
+const invalid = (node, value) => {
+  if (node.type === 'integer') return `!Number.isInteger(${value})`;
+  return `typeof ${value}!==${str(node.type)}`;
+};
 
 // An item or a value that travels as it is.
 const identity = (item) => item.kind === 'scalar' && item.pack === null;
 
-const isRecord = (node) =>
-  node.slot !== undefined || node.kind === 'struct' || node.kind === 'union';
+const isRecord = (node) => {
+  if (node.slot !== undefined) return true;
+  return node.kind === 'struct' || node.kind === 'union';
+};
 
 // Whether a union has a branch the reader has no values of (Schema.resolve).
 const dropsBranch = (node) => {
@@ -117,8 +121,10 @@ const generate = (plan, options) => {
 
   // An own key of a fresh object; `__proto__` goes through put, which keeps it
   // from setting the prototype.
-  const assign = (r, k, x) =>
-    `if(${k}==='__proto__')${slot(put)}(${r},${k},${x});else ${r}[${k}]=${x};`;
+  const assign = (target, key, value) => {
+    const guarded = `if(${key}==='__proto__')${slot(put)}(${target},${key},${value});`;
+    return `${guarded}else ${target}[${key}]=${value};`;
+  };
 
   // Statements that set `dst` to the wire form of `src`, null for a nullish
   // one. Nothing is checked but the shapes the wire is built from and the
@@ -719,4 +725,4 @@ const build = (plan, options) => {
   return codec;
 };
 
-module.exports = { available, build, compile, generate };
+module.exports = { available, generate, compile, build };

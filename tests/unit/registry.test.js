@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { Schema, DecodeError } = require('../../index.js');
 const { SchemaRegistry } = require('../../registry.js');
 const { ms, named } = require('../support/schema.js');

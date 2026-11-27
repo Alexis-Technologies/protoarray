@@ -23,7 +23,7 @@
 const { SchemaDefinitionError, overflowed, join, step } = require('./errors.js');
 const { PLAN, canonical, isSchema, isJson, isNull, isResolved } = require('./plan.js');
 const { bridge } = require('./types.js');
-const { Schema, SETTINGS, SAME, INTERNAL, inherited } = require('./schema.js');
+const { Schema, SETTINGS, SAME, INTERNAL, inherited, registrar } = require('./schema.js');
 
 // What a slot falls back to when the writer's value has no reader value (an
 // enum value the reader dropped): its default, null for an optional slot,
@@ -342,8 +342,10 @@ const isKeys = (list) => {
 // The `aliases` option: reader paths, as the errors spell them
 // (`address.city`, `orders[].sku`), to the writer's keys.
 const readAliases = (options, name) => {
-  const invalid = (text) =>
-    new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
+  const invalid = (text) => {
+    const fields = { code: 'ALX_ERR_INVALID_OPTIONS', schema: name };
+    return new SchemaDefinitionError(text, fields);
+  };
   const aliases = Object.create(null);
   if (options === undefined || options === null) return aliases;
   if (typeof options !== 'object') throw invalid('Invalid options: expected an object');
@@ -407,17 +409,7 @@ const resolve = (writer, reader, options) => {
   }
 };
 
-let registered = false;
-
 // Installs `Schema.resolve`, non-enumerable, once.
-const register = () => {
-  if (registered) return;
-  registered = true;
-  Object.defineProperty(Schema, 'resolve', {
-    value: resolve,
-    writable: true,
-    configurable: true,
-  });
-};
+const register = registrar(Schema, { resolve });
 
 module.exports = { resolve, register };

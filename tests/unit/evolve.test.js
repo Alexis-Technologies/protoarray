@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { Schema } = require('../../index.js');
 const { compatible, baseline, restore, register } = require('../../evolve.js');
 const { resolve } = require('../../resolve.js');

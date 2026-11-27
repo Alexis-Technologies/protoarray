@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+
 const { DecodeError, EncodeError } = require('../../index.js');
 const { resolve } = require('../../resolve.js');
 const { normalize } = require('../support/backends.js');

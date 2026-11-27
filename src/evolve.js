@@ -24,7 +24,8 @@ const { VERSION } = require('./version.js');
 // becomes optional, or retired, is a warning: the newer version may write a
 // null (or anything) where an older validating reader holds the slot to its
 // type, so readers deploy before writers, as for a value appended to an enum.
-const RULES = Object.assign(Object.create(null), {
+const RULES = {
+  __proto__: null,
   inserted: 'error',
   moved: 'error',
   removed: 'error',
@@ -38,16 +39,36 @@ const RULES = Object.assign(Object.create(null), {
   flat: 'error',
   default: 'warning',
   fingerprint: 'info',
-});
-
-// A list of differences is a scalar node over its item: a list all the same.
-const isDeltas = (node) => node.kind === 'scalar' && node.type === 'deltas';
-const isList = (node) => node.kind === 'array' || isDeltas(node);
+};
 
 // A key, a value or a name in a message: quoted, a number as it is. A list of
 // them names the first few and counts the rest, so a message stays a line
 // however wide the record or the enum.
 const MOST = 5;
+
+// The severities that fail a comparison, without and with `strict`.
+const FAILING = new Set(['error']);
+const FAILING_STRICT = new Set(['error', 'warning']);
+
+// The options that shape the wire and the canonical form, which a baseline
+// carries: the ones that shape the codec (`codegen`, `validate`,
+// `stringify`, `maxDepth`) change neither.
+const WIRE = ['sparse', 'layout', 'intern', 'delta', 'references', 'types'];
+
+// The options as the schema takes them again: the ones of the wire and the
+// fingerprint, which is all a baseline carries (`wireOptions`); anything else
+// is no option of a baseline, however the schema would take it. A fingerprint
+// written as null (a function of the caller's own) is left out, so the
+// default one applies.
+const CARRIED = new Set(WIRE.concat('fingerprint'));
+
+// A form cut to a line, for a message.
+const CUT = 120;
+
+// A list of differences is a scalar node over its item: a list all the same.
+const isDeltas = (node) => node.kind === 'scalar' && node.type === 'deltas';
+const isList = (node) => node.kind === 'array' || isDeltas(node);
+
 const show = (value) => JSON.stringify(value);
 const listed = (values) => {
   const count = Math.min(values.length, MOST);
@@ -252,10 +273,8 @@ const comparePlans = (previousPlan, nextPlan) => {
       return void node(from, to, path);
     }
     if (isList(p) && isList(n)) return void list(p, n, path);
-    if (
-      p.kind !== n.kind ||
-      (p.kind === 'scalar' && (p.type !== n.type || p.decimals !== n.decimals))
-    ) {
+    const isOtherScalar = p.kind === 'scalar' && (p.type !== n.type || p.decimals !== n.decimals);
+    if (p.kind !== n.kind || isOtherScalar) {
       return void report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
     }
     if (p.kind === 'scalar') scalar(p, n, path);
@@ -460,10 +479,6 @@ const expectVersion = (schema) => {
   }
 };
 
-// The severities that fail a comparison, without and with `strict`.
-const FAILING = new Set(['error']);
-const FAILING_STRICT = new Set(['error', 'warning']);
-
 const passes = (problems, failing) => {
   for (let i = 0; i < problems.length; i++) {
     if (failing.has(problems[i].severity)) return false;
@@ -513,17 +528,14 @@ const compatible = (previous, next, options) => {
   return { ok, problems };
 };
 
-// The options that shape the wire and the canonical form, which a baseline
-// carries: the ones that shape the codec (`codegen`, `validate`,
-// `stringify`, `maxDepth`) change neither.
-const WIRE = ['sparse', 'layout', 'intern', 'delta', 'references', 'types'];
-
 // The fingerprint as a baseline carries it: a built-in one by its name (the
 // default `fnv1a32` too, so a baseline says how its ids were computed), and a
 // function of your own, which cannot travel in JSON, as null, so the id is
 // recorded and not checked.
-const named = (settings) =>
-  typeof settings.fingerprint === 'string' ? settings.fingerprint : null;
+const named = (settings) => {
+  const { fingerprint } = settings;
+  return typeof fingerprint === 'string' ? fingerprint : null;
+};
 
 const wireOptions = (settings) => {
   const out = {};
@@ -584,27 +596,21 @@ const baseline = (schemas) => {
   return out;
 };
 
-const broken = (text, name) =>
-  new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_SNAPSHOT', schema: name });
+const broken = (text, name) => {
+  const fields = { code: 'ALX_ERR_INVALID_SNAPSHOT', schema: name };
+  return new SchemaDefinitionError(text, fields);
+};
 
-const isEntry = (entry) =>
-  isObject(entry) &&
-  Number.isInteger(entry.snapshot) &&
-  typeof entry.entity === 'string' &&
-  isObject(entry.options) &&
-  (entry.options.fingerprint === undefined ||
-    entry.options.fingerprint === null ||
-    typeof entry.options.fingerprint === 'string') &&
-  typeof entry.canonical === 'string' &&
-  typeof entry.signature === 'string' &&
-  typeof entry.id === 'string';
+// The fingerprint an entry names: a built-in one, or null for a function of the caller's own.
+const isFingerprint = (value) => value === undefined || value === null || typeof value === 'string';
 
-// The options as the schema takes them again: the ones of the wire and the
-// fingerprint, which is all a baseline carries (`wireOptions`); anything else
-// is no option of a baseline, however the schema would take it. A fingerprint
-// written as null (a function of the caller's own) is left out, so the
-// default one applies.
-const CARRIED = new Set(WIRE.concat('fingerprint'));
+const isEntry = (entry) => {
+  if (!isObject(entry) || !isObject(entry.options)) return false;
+  const isPlaced = Number.isInteger(entry.snapshot) && typeof entry.entity === 'string';
+  const isWritten = typeof entry.canonical === 'string' && typeof entry.signature === 'string';
+  const isNamed = typeof entry.id === 'string' && isFingerprint(entry.options.fingerprint);
+  return isPlaced && isWritten && isNamed;
+};
 
 const carried = (options, name, inner) => {
   const out = Object.create(null);
@@ -623,23 +629,18 @@ const carried = (options, name, inner) => {
   return out;
 };
 
-// A form cut to a line, for a message.
-const CUT = 120;
+// The version of protoarray that wrote a baseline, where it says one.
+const isGenerator = (value) => value === undefined || typeof value === 'string';
+
 const shown = (text) => (text.length > CUT ? `${text.slice(0, CUT)}…` : text);
 
 // The schemas of a baseline, built again from its snapshots and checked
 // against the canonical form, the signature and (unless a fingerprint of the
 // caller's own computed it) the id each one was written with.
 const restore = (source) => {
-  if (
-    !isObject(source) ||
-    source.format !== 1 ||
-    !Array.isArray(source.snapshots) ||
-    !isObject(source.schemas) ||
-    (source.generator !== undefined && typeof source.generator !== 'string')
-  ) {
-    throw broken('A baseline of format 1 with snapshots and schemas expected');
-  }
+  const isShaped = isObject(source) && source.format === 1 && Array.isArray(source.snapshots);
+  const isBaseline = isShaped && isObject(source.schemas) && isGenerator(source.generator);
+  if (!isBaseline) throw broken('A baseline of format 1 with snapshots and schemas expected');
   const out = Object.create(null);
   const names = Object.keys(source.schemas);
   for (let i = 0; i < names.length; i++) {
@@ -684,13 +685,14 @@ const restore = (source) => {
     // What differs is named with both values: a baseline that another version
     // of protoarray wrote, or one edited by hand, should be told from a
     // schema that changed, before anyone writes the baseline again.
-    const differs = (what, written, now) =>
-      broken(
-        `The entry ${show(name)} rebuilds to another ${what} than it was written with ` +
-          `(written: ${shown(written)}, now: ${shown(now)}): another version of protoarray wrote ` +
-          'the baseline, or it was edited; compare the versions before writing it again',
-        name,
-      );
+    const differs = (what, written, now) => {
+      const values = `(written: ${shown(written)}, now: ${shown(now)})`;
+      const text =
+        `The entry ${show(name)} rebuilds to another ${what} than it was written with ${values}: ` +
+        'another version of protoarray wrote the baseline, or it was edited; compare the ' +
+        'versions before writing it again';
+      return broken(text, name);
+    };
     if (schema.toString() !== entry.canonical) {
       throw differs('canonical form', entry.canonical, schema.toString());
     }

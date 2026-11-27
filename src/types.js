@@ -40,8 +40,10 @@ const kernel = (base64) => {
       return false;
     }
   };
-  const isDate = (v) =>
-    v instanceof Date || (TAG.call(v) === '[object Date]' && branded(Date.prototype.getTime, v));
+  const isDate = (value) => {
+    if (value instanceof Date) return true;
+    return TAG.call(value) === '[object Date]' && branded(Date.prototype.getTime, value);
+  };
 
   // The epoch milliseconds of a valid date or a finite timestamp, or undefined.
   const timestamp = (v) => {
@@ -53,8 +55,10 @@ const kernel = (base64) => {
 
   // A view from another realm fails instanceof; its tag tells it apart from the
   // other views, and isView from an object that merely claims the tag.
-  const isBytes = (v) =>
-    v instanceof Uint8Array || (ArrayBuffer.isView(v) && TAG.call(v) === '[object Uint8Array]');
+  const isBytes = (value) => {
+    if (value instanceof Uint8Array) return true;
+    return ArrayBuffer.isView(value) && TAG.call(value) === '[object Uint8Array]';
+  };
 
   const scalar = (type, rest) => ({ kind: 'scalar', type, expected: type, code: 'type', ...rest });
 
@@ -76,10 +80,14 @@ const kernel = (base64) => {
   };
 
   // Whether a value is a Set or a Map, from this realm or another one.
-  const isSet = (v) =>
-    v instanceof Set || (TAG.call(v) === '[object Set]' && branded(Set.prototype.has, v));
-  const isMap = (v) =>
-    v instanceof Map || (TAG.call(v) === '[object Map]' && branded(Map.prototype.has, v));
+  const isSet = (value) => {
+    if (value instanceof Set) return true;
+    return TAG.call(value) === '[object Set]' && branded(Set.prototype.has, value);
+  };
+  const isMap = (value) => {
+    if (value instanceof Map) return true;
+    return TAG.call(value) === '[object Map]' && branded(Map.prototype.has, value);
+  };
 
   // The elements of a Set as an array, or undefined for anything else.
   const listOf = (v) => (isSet(v) ? Array.from(v) : undefined);
@@ -132,7 +140,8 @@ const kernel = (base64) => {
     return node;
   };
 
-  const SCALARS = Object.assign(Object.create(null), {
+  const SCALARS = {
+    __proto__: null,
     string: () => identity('string'),
     number: () => identity('number'),
     boolean: () => identity('boolean'),
@@ -188,7 +197,7 @@ const kernel = (base64) => {
         },
         checkedUnpack: (v) => (typeof v === 'string' && DIGITS.test(v) ? BigInt(v) : undefined),
       }),
-  });
+  };
   const scalarNames = Object.keys(SCALARS);
   for (let i = 0; i < scalarNames.length; i++) {
     const name = scalarNames[i];

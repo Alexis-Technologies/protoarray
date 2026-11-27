@@ -1,6 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+
 const { Schema, SchemaDefinitionError, DecodeError, EncodeError } = require('../../index.js');
 const { BACKENDS } = require('../support/backends.js');
 const { define, named, model } = require('../support/schema.js');

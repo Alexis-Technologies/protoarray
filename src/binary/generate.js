@@ -54,14 +54,18 @@ const str = JSON.stringify;
 
 // A decode check made in every mode, as one of the structure of the wire is;
 // `path` is a source expression.
-const always = (condition, code, path, detail) =>
-  `if(${condition})F(${str(code)},${path},${str(detail)});`;
+const always = (condition, code, path, detail) => {
+  const failure = `F(${str(code)},${path},${str(detail)});`;
+  return `if(${condition})${failure}`;
+};
 const structure = (condition, path, detail) => always(condition, 'structure', path, detail);
 const truncated = (path) => structure('r.pos>r.end', path, 'length');
 
 // Statements that write a string, which must be one: the writer measures it.
-const writeString = (x, path) =>
-  `if(typeof ${x}!=='string')E('type',${path},'string');w.string(${x});`;
+const writeString = (x, path) => {
+  const refusal = `E('type',${path},'string');`;
+  return `if(typeof ${x}!=='string')${refusal}w.string(${x});`;
+};
 
 // A collection's count: read, then bounded by the bytes left, of which
 // every item takes at least one (a required item does, since a `null` is
@@ -74,8 +78,10 @@ const readCount = (c, path, perByte) => {
 
 // A bitmap of `count` bits at `s`, which the count's bound made fit; `b` is
 // the bytes.
-const readBitmap = (b, s, count) =>
-  `const ${b}=r.bytes,${s}=r.pos;r.pos=${s}+Math.ceil(${count}/8);`;
+const readBitmap = (bits, start, count) => {
+  const end = `${start}+Math.ceil(${count}/8)`;
+  return `const ${bits}=r.bytes,${start}=r.pos;r.pos=${end};`;
+};
 const bit = (b, s, i) => `(${b}[${s}+(${i}>>3)]&(1<<(${i}&7)))!==0`;
 
 // The bytes of a struct's header: a presence bit per field, then a bit per
@@ -343,12 +349,12 @@ const generate = (plan, context) => {
   const readScalar = (node, dst, path) => {
     if (node.writer !== undefined) return readBridged(node, dst, path);
     const t = uid('t');
-    const converted = (raw, unpack) =>
-      `const ${t}=${raw};${truncated(path)}` +
-      (validate
-        ? `${dst}=${slot(node)}.checkedUnpack(${t});` +
-          `if(${dst}===undefined)F(${str(node.code)},${path},${str(node.expected)});`
-        : `${dst}=${unpack};`);
+    const converted = (raw, unpack) => {
+      const head = `const ${t}=${raw};${truncated(path)}`;
+      if (!validate) return `${head}${dst}=${unpack};`;
+      const failure = `F(${str(node.code)},${path},${str(node.expected)});`;
+      return `${head}${dst}=${slot(node)}.checkedUnpack(${t});if(${dst}===undefined)${failure}`;
+    };
     if (node.decimals !== undefined) {
       const scale = 10 ** node.decimals;
       return `const ${t}=r.svar();${truncated(path)}${safe(t, path, node.expected)}${dst}=${t}/${scale};`;
@@ -688,4 +694,4 @@ const build = (plan, context) => {
   return codegen.compile(body)(helpers);
 };
 
-module.exports = { build, generate };
+module.exports = { generate, build };

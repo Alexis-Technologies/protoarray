@@ -1,6 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+
 const { Schema, DecodeError, EncodeError, SchemaDefinitionError } = require('../../index.js');
 const { toBinary, fromBinary, register } = require('../../binary.js');
 const { resolve } = require('../../resolve.js');

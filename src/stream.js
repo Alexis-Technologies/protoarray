@@ -14,14 +14,30 @@ const { Schema, ITEMS, each, iterable, registrar } = require('./schema.js');
 const { SchemaDefinitionError, encodeError, decodeError, boundary, nest } = require('./errors.js');
 const { isSchema } = require('./plan.js');
 
+// The longest line or item a parser holds, in characters: a payload that never
+// ends one is an error, not a string that grows until memory runs out. The
+// largest limit is the shortest string an engine refuses to build.
+const MAX_LENGTH = 16 * 1024 * 1024;
+const LONGEST = 2 ** 29 - 24;
+
+// No item yet: a flat row still filling up.
+const NONE = Symbol('none');
+
+// What the scanner of a JSON array is at.
+const BEFORE = 0;
+const INSIDE = 1;
+const AFTER = 2;
+
 const expect = (schema) => {
   if (isSchema(schema)) return schema;
   throw new SchemaDefinitionError('Schema instance expected', { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 };
 
 // The text of an invalid payload is a DecodeError `json`, with the cause.
-const syntax = (message, path, name) =>
-  decodeError('json', path, '', { schema: name, cause: new SyntaxError(message) });
+const syntax = (message, path, name) => {
+  const cause = new SyntaxError(message);
+  return decodeError('json', path, '', { schema: name, cause });
+};
 
 // The chunks of a source as an async iterable. A ReadableStream is read
 // through its reader: not every platform makes it async-iterable. A consumer
@@ -55,20 +71,12 @@ const chunksOf = (source, name) => {
   throw decodeError('structure', '', 'iterable', { schema: name });
 };
 
-// The longest line or item a parser holds, in characters: a payload that never
-// ends one is an error, not a string that grows until memory runs out. The
-// largest limit is the shortest string an engine refuses to build.
-const MAX_LENGTH = 16 * 1024 * 1024;
-const LONGEST = 2 ** 29 - 24;
-
 const limitOf = (options, name) => {
   const given = options === undefined || options === null ? undefined : options.maxLength;
   if (given === undefined) return MAX_LENGTH;
-  if (
-    typeof given !== 'number' ||
-    !(given > 0) ||
-    (!Number.isInteger(given) && given !== Infinity)
-  ) {
+  const isWhole = Number.isInteger(given) || given === Infinity;
+  const isLimit = typeof given === 'number' && given > 0 && isWhole;
+  if (!isLimit) {
     throw new SchemaDefinitionError('Invalid option "maxLength"', {
       code: 'ALX_ERR_INVALID_OPTIONS',
       schema: name,
@@ -257,14 +265,6 @@ const stringifyItems = (schema, values) => {
   const async = typeof values[Symbol.asyncIterator] === 'function';
   return async ? piecesAsync(items, values) : piecesSync(items, values);
 };
-
-// No item yet: a flat row still filling up.
-const NONE = Symbol('none');
-
-// What the scanner of a JSON array is at.
-const BEFORE = 0;
-const INSIDE = 1;
-const AFTER = 2;
 
 const SPACE = (code) => code === 32 || code === 10 || code === 13 || code === 9;
 

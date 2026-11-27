@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
+
 const esbuild = require('esbuild');
+
 const { Schema, SchemaDefinitionError } = require('../../index.js');
 const standalone = require('../../standalone.js');
 const binary = require('../../binary.js');

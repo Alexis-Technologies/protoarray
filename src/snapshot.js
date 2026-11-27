@@ -25,6 +25,9 @@ const INTEGER_KEY = /^\d+$/;
 // The options that name places by path: one that names no place is an error.
 const PLACED = ['intern', 'delta', 'sparse', 'layout'];
 
+// The types of metaschema that open a structure rather than name a scalar.
+const FORMS = /^(enum|flags|array|set|map|object|tuple|schema|union)$/;
+
 // Whether a default is a value of its slot's type: one that is not stays
 // metaschema's, never decoded where the field is missing as a value the
 // schema has no wire for.
@@ -36,8 +39,6 @@ const fits = (node, value) => {
   if (node.type === 'boolean') return typeof value === 'boolean';
   return typeof value === 'number';
 };
-// The types of metaschema that open a structure rather than name a scalar.
-const FORMS = /^(enum|flags|array|set|map|object|tuple|schema|union)$/;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -50,8 +51,10 @@ const isPrimitive = (value) => {
   return type === 'string' || type === 'boolean' || (type === 'number' && Number.isFinite(value));
 };
 
-const isSnapshot = (value) =>
-  isObject(value) && value.format === FORMAT && isObject(value.entities);
+const isSnapshot = (value) => {
+  if (!isObject(value)) return false;
+  return value.format === FORMAT && isObject(value.entities);
+};
 
 // A list of unique names or values, as enum and flags take them: values are
 // strings or numbers (an enum's only), never `__proto__`.
@@ -90,8 +93,10 @@ const embeds = (references, source, target) => {
   return undefined;
 };
 
-const isIntegral = (node) =>
-  node.kind === 'scalar' && (INTEGERS.test(node.type) || node.decimals !== undefined);
+const isIntegral = (node) => {
+  if (node.kind !== 'scalar') return false;
+  return INTEGERS.test(node.type) || node.decimals !== undefined;
+};
 
 // `context`: `name` (of the schema, for errors), `entity` (the entity read),
 // `snapshot`, `selfSlot`, `slotOf(name)` (the slot of another entity, built on
@@ -247,13 +252,8 @@ const readSnapshot = (context) => {
     // A default the wire has no use for (a factory, a Date, a bigint) stays
     // metaschema's to apply; -0 has no JSON form and would tell the backends
     // apart.
-    if (
-      value !== undefined &&
-      node.kind === 'scalar' &&
-      isPrimitive(value) &&
-      DEFAULTABLE.test(node.type) &&
-      fits(node, value)
-    ) {
+    const isScalarDefault = value !== undefined && node.kind === 'scalar' && isPrimitive(value);
+    if (isScalarDefault && DEFAULTABLE.test(node.type) && fits(node, value)) {
       def = value === 0 ? 0 : value;
       required = false;
     }
@@ -511,4 +511,4 @@ const isLayouts = (value) => {
   return true;
 };
 
-module.exports = { isSnapshot, isObject, readSnapshot, placesOf, isPaths, isLayouts };
+module.exports = { isObject, isSnapshot, readSnapshot, placesOf, isPaths, isLayouts };

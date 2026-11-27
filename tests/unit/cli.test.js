@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
+
 const { Schema } = require('../../index.js');
 const { toBinary, fromBinary } = require('../../binary.js');
 const { define } = require('../support/schema.js');

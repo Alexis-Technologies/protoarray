@@ -336,6 +336,14 @@
             "skipComments": true
           }
         ],
+        "id-length": [
+          "error",
+          {
+            "min": 2,
+            "exceptions": ["i", "j", "k", "x", "y", "a", "b", "_"],
+            "properties": "never"
+          }
+        ],
         "unicorn/no-array-for-each": "error",
         "unicorn/no-array-reduce": "error",
         "unicorn/no-useless-spread": "error",

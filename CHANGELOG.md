@@ -107,6 +107,13 @@ lint, the code conventions and the test style of alexiskills 1.1.
   boolean, an arrow whose body does not fit on its line a block of named steps, and a fixed table
   keyed by input a `{ __proto__: null }` literal. `./resolve`'s `register()` is the
   `registrar` the other subpaths use.
+- **The names of alexiskills 1.2 in `src/`**: a boolean, a local or a field of a plan node, is
+  `is…`, `has…`, `can…` (`isRequired`, `isSparse`, `isItemRequired`, `hasNumbers`), a name is a
+  word (`writer` and `reader`, not `w` and `r`; `defaultValue`, not `def`), and a numeric
+  constant names its unit (`RETAIN_BYTES`, `WORD_BITS`). `id-length` in the lint of `src/`
+  keeps it so. What a standalone module of 2.x passes to the runtime keeps its name (a node's
+  `delta`, the `decode` of `validate`, the `interned` of `R.nested`), so it still loads, and
+  the generated code of both wires is the same text as before.
 - **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
   `test()` calls, 566 tests before and after.
 - **The tests read no clock**: the bound of a binary count is its `offset` (the reader refuses a
@@ -130,7 +137,8 @@ lint, the code conventions and the test style of alexiskills 1.1.
   names that does not ship; `prepublishOnly` and CI run it.
 - **Every entry of the `exports` map has a size budget** in `scripts/size-budgets.json`, which
   `pnpm size` enforces in CI: the core 24 KB min+gzip, as before, and each subpath with the
-  core it requires (an entry without a budget fails too).
+  core it requires (an entry without a budget fails too). The core's is 25 KB: the names below
+  took the Node.js entry from 24,470 to 24,687 bytes min+gzip, past the 24 KB of 2.1.
 - **`pnpm test:consumer`** type-checks a consumer that imports the package and its six subpaths
   by name under `nodenext`, as ES module and as CommonJS, through the `exports` map, which tsd
   and `check:dts` never read.

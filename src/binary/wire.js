@@ -28,14 +28,14 @@ const kernel = (runtime) => {
   // three bytes a character its doubled length still fits one varint byte);
   // a longer one as UTF-16 through the runtime. Measured on Node 24: the loop
   // wins up to about 24 characters, the runtime's call past them.
-  const SHORT = 21;
+  const SHORT_CHARS = 21;
   // UTF-8 of up to this many bytes is read by a loop a character at a time;
-  // up to MEDIUM bytes that begin with a non-ASCII byte by a loop into the
+  // up to MEDIUM_BYTES bytes that begin with a non-ASCII byte by a loop into the
   // character codes; anything else through the runtime, whose call costs
   // about as much as the loop over 8 ASCII bytes or 64 bytes of two-byte
   // characters.
-  const SMALL = 8;
-  const MEDIUM = 64;
+  const SMALL_BYTES = 8;
+  const MEDIUM_BYTES = 64;
 
   // The string of the UTF-8 between two positions, its character codes joined
   // at once: for short text, cheaper than a call into the runtime. The bytes
@@ -47,42 +47,45 @@ const kernel = (runtime) => {
     const codes = [];
     let i = start;
     while (i < end) {
-      const b = bytes[i++];
-      if (b < 0x80) {
-        codes.push(b);
+      const byte = bytes[i++];
+      if (byte < 0x80) {
+        codes.push(byte);
         continue;
       }
       let more = 3;
-      if (b < 0xe0) more = 1;
-      else if (b < 0xf0) more = 2;
+      if (byte < 0xe0) more = 1;
+      else if (byte < 0xf0) more = 2;
       if (i + more > end) {
         codes.push(0xfffd);
         break;
       }
-      if (more === 1) codes.push(((b & 0x1f) << 6) | (bytes[i++] & 0x3f));
+      if (more === 1) codes.push(((byte & 0x1f) << 6) | (bytes[i++] & 0x3f));
       else if (more === 2) {
-        codes.push(((b & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));
+        codes.push(((byte & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));
       } else {
-        const c =
-          ((b & 0x07) << 18) |
+        const codePoint =
+          ((byte & 0x07) << 18) |
           ((bytes[i++] & 0x3f) << 12) |
           ((bytes[i++] & 0x3f) << 6) |
           (bytes[i++] & 0x3f);
-        codes.push(0xd800 + ((c - 0x10000) >> 10), 0xdc00 + ((c - 0x10000) & 0x3ff));
+        codes.push(
+          0xd800 + ((codePoint - 0x10000) >> 10),
+          0xdc00 + ((codePoint - 0x10000) & 0x3ff),
+        );
       }
     }
     return String.fromCharCode.apply(null, codes);
   };
 
   // A writer starts with a small buffer and doubles it as a message needs;
-  // one grown past RETAIN is let go after the message, so a rare large one
+  // one grown past RETAIN_BYTES is let go after the message, so a rare large one
   // does not pin its memory for the life of the schema the writer is kept on.
-  const INITIAL = 1024;
-  const RETAIN = 1 << 20;
+  const INITIAL_BYTES = 1024;
+  const RETAIN_BYTES = 1 << 20;
 
   class Writer {
     constructor() {
-      this.bytes = new Uint8Array(INITIAL);
+      this.bytes = new Uint8Array(INITIAL_BYTES);
       this.view = new DataView(this.bytes.buffer);
       this.pos = 0;
     }
@@ -91,26 +94,26 @@ const kernel = (runtime) => {
       this.pos = 0;
     }
 
-    // Room for n more bytes; the buffer and its view are replaced when it
+    // Room for `needed` more bytes; the buffer and its view are replaced when it
     // grows, so a caller reads them again after any write.
-    ensure(n) {
-      if (this.pos + n <= this.bytes.length) return;
+    ensure(needed) {
+      if (this.pos + needed <= this.bytes.length) return;
       let size = this.bytes.length * 2;
-      while (size < this.pos + n) size *= 2;
+      while (size < this.pos + needed) size *= 2;
       const bytes = new Uint8Array(size);
       bytes.set(this.bytes);
       this.bytes = bytes;
       this.view = new DataView(bytes.buffer);
     }
 
-    u8(v) {
+    u8(byte) {
       this.ensure(1);
-      this.bytes[this.pos++] = v;
+      this.bytes[this.pos++] = byte;
     }
 
-    f64(v) {
+    f64(value) {
       this.ensure(8);
-      this.view.setFloat64(this.pos, v, true);
+      this.view.setFloat64(this.pos, value, true);
       this.pos += 8;
     }
 
@@ -118,21 +121,21 @@ const kernel = (runtime) => {
     // 31 bits, arithmetic above. Ten bytes at most, so the loop ends on any
     // value (an infinity would never leave it): the backends refuse what has
     // no form before it is written.
-    uvar(u) {
+    uvar(value) {
       this.ensure(10);
       const bytes = this.bytes;
       let pos = this.pos;
       const stop = pos + 9;
-      while (u >= 0x80 && pos < stop) {
-        if (u < 0x80000000) {
-          bytes[pos++] = (u & 0x7f) | 0x80;
-          u >>>= 7;
+      while (value >= 0x80 && pos < stop) {
+        if (value < 0x80000000) {
+          bytes[pos++] = (value & 0x7f) | 0x80;
+          value >>>= 7;
         } else {
-          bytes[pos++] = (u % 0x80) | 0x80;
-          u = Math.floor(u / 0x80);
+          bytes[pos++] = (value % 0x80) | 0x80;
+          value = Math.floor(value / 0x80);
         }
       }
-      bytes[pos++] = u;
+      bytes[pos++] = value;
       this.pos = pos;
     }
 
@@ -141,34 +144,34 @@ const kernel = (runtime) => {
     // 2^52 would round: exact over the safe integers. The low six bits of the
     // magnitude are exact for any integer (ToInt32 keeps them); the rest is
     // shifted by arithmetic once it leaves 31 bits.
-    svar(n) {
+    svar(value) {
       this.ensure(10);
       const bytes = this.bytes;
       let pos = this.pos;
       const stop = pos + 9;
-      let s = 0;
-      let m = n;
-      if (n < 0) {
-        s = 1;
-        m = -n - 1;
+      let sign = 0;
+      let magnitude = value;
+      if (value < 0) {
+        sign = 1;
+        magnitude = -value - 1;
       }
-      if (m < 0x40) {
-        bytes[pos++] = (m << 1) | s;
+      if (magnitude < 0x40) {
+        bytes[pos++] = (magnitude << 1) | sign;
         this.pos = pos;
         return;
       }
-      bytes[pos++] = ((m & 0x3f) << 1) | s | 0x80;
-      m = m < 0x80000000 ? m >>> 6 : Math.floor(m / 0x40);
-      while (m >= 0x80 && pos < stop) {
-        if (m < 0x80000000) {
-          bytes[pos++] = (m & 0x7f) | 0x80;
-          m >>>= 7;
+      bytes[pos++] = ((magnitude & 0x3f) << 1) | sign | 0x80;
+      magnitude = magnitude < 0x80000000 ? magnitude >>> 6 : Math.floor(magnitude / 0x40);
+      while (magnitude >= 0x80 && pos < stop) {
+        if (magnitude < 0x80000000) {
+          bytes[pos++] = (magnitude & 0x7f) | 0x80;
+          magnitude >>>= 7;
         } else {
-          bytes[pos++] = (m % 0x80) | 0x80;
-          m = Math.floor(m / 0x80);
+          bytes[pos++] = (magnitude % 0x80) | 0x80;
+          magnitude = Math.floor(magnitude / 0x80);
         }
       }
-      bytes[pos++] = m;
+      bytes[pos++] = magnitude;
       this.pos = pos;
     }
 
@@ -188,41 +191,41 @@ const kernel = (runtime) => {
     // which UTF-8 has no form for: then as UTF-16 like a long one, so every
     // string comes back as it was. A long one goes through the runtime as
     // UTF-16, behind its doubled byte length with the form bit set.
-    string(s) {
-      const length = s.length;
-      if (length <= SHORT) {
+    string(text) {
+      const length = text.length;
+      if (length <= SHORT_CHARS) {
         this.ensure(1 + length * 3);
         const bytes = this.bytes;
         const start = this.pos + 1;
         let pos = start;
         for (let i = 0; i < length; i++) {
-          let c = s.charCodeAt(i);
-          if (c < 0x80) {
-            bytes[pos++] = c;
+          let code = text.charCodeAt(i);
+          if (code < 0x80) {
+            bytes[pos++] = code;
             continue;
           }
-          if (c < 0x800) {
-            bytes[pos++] = 0xc0 | (c >> 6);
-            bytes[pos++] = 0x80 | (c & 0x3f);
+          if (code < 0x800) {
+            bytes[pos++] = 0xc0 | (code >> 6);
+            bytes[pos++] = 0x80 | (code & 0x3f);
             continue;
           }
-          if (c >= 0xd800 && c < 0xe000) {
-            const d = i + 1 < length ? s.charCodeAt(i + 1) : 0;
-            if (c >= 0xdc00 || (d & 0xfc00) !== 0xdc00) {
-              this.utf16(s, start);
+          if (code >= 0xd800 && code < 0xe000) {
+            const nextCode = i + 1 < length ? text.charCodeAt(i + 1) : 0;
+            if (code >= 0xdc00 || (nextCode & 0xfc00) !== 0xdc00) {
+              this.utf16(text, start);
               return;
             }
             i++;
-            c = 0x10000 + ((c & 0x3ff) << 10) + (d & 0x3ff);
-            bytes[pos++] = 0xf0 | (c >> 18);
-            bytes[pos++] = 0x80 | ((c >> 12) & 0x3f);
-            bytes[pos++] = 0x80 | ((c >> 6) & 0x3f);
-            bytes[pos++] = 0x80 | (c & 0x3f);
+            code = 0x10000 + ((code & 0x3ff) << 10) + (nextCode & 0x3ff);
+            bytes[pos++] = 0xf0 | (code >> 18);
+            bytes[pos++] = 0x80 | ((code >> 12) & 0x3f);
+            bytes[pos++] = 0x80 | ((code >> 6) & 0x3f);
+            bytes[pos++] = 0x80 | (code & 0x3f);
             continue;
           }
-          bytes[pos++] = 0xe0 | (c >> 12);
-          bytes[pos++] = 0x80 | ((c >> 6) & 0x3f);
-          bytes[pos++] = 0x80 | (c & 0x3f);
+          bytes[pos++] = 0xe0 | (code >> 12);
+          bytes[pos++] = 0x80 | ((code >> 6) & 0x3f);
+          bytes[pos++] = 0x80 | (code & 0x3f);
         }
         bytes[this.pos] = (pos - start) << 1;
         this.pos = pos;
@@ -231,14 +234,14 @@ const kernel = (runtime) => {
       const size = length * 2;
       this.uvar(size * 2 + 1);
       this.ensure(size);
-      writeUtf16(this.bytes, s, this.pos);
+      writeUtf16(this.bytes, text, this.pos);
       this.pos += size;
     }
 
     // A short string as UTF-16, at `start`, its length byte before it.
-    utf16(s, start) {
-      const size = s.length * 2;
-      writeUtf16(this.bytes, s, start);
+    utf16(text, start) {
+      const size = text.length * 2;
+      writeUtf16(this.bytes, text, start);
       this.bytes[start - 1] = (size << 1) | 1;
       this.pos = start + size;
     }
@@ -250,9 +253,9 @@ const kernel = (runtime) => {
       this.pos += bytes.length;
     }
 
-    // A presence bitmap of n bits, cleared; returns where it starts, for mark.
-    bitmap(n) {
-      const size = (n + 7) >> 3;
+    // A presence bitmap of `count` bits, cleared; returns where it starts, for mark.
+    bitmap(count) {
+      const size = (count + 7) >> 3;
       this.ensure(size);
       const start = this.pos;
       this.bytes.fill(0, start, start + size);
@@ -267,8 +270,8 @@ const kernel = (runtime) => {
     // A copy: the buffer is reused, unless it grew past what is worth keeping.
     finish() {
       const out = this.bytes.slice(0, this.pos);
-      if (this.bytes.length > RETAIN) {
-        this.bytes = new Uint8Array(INITIAL);
+      if (this.bytes.length > RETAIN_BYTES) {
+        this.bytes = new Uint8Array(INITIAL_BYTES);
         this.view = new DataView(this.bytes.buffer);
       }
       return out;
@@ -276,13 +279,13 @@ const kernel = (runtime) => {
   }
 
   // Making a DataView costs about as much as reading sixteen float64s
-  // through one, so a message of up to COPIED bytes (sixteen doubles at
+  // through one, so a message of up to COPIED_BYTES bytes (sixteen doubles at
   // most) is not given a view of its own: it is copied into a buffer of the
   // reader's, whose view is made once, and read there at the same positions.
   // A longer message gets a view of its own, made for it. Measured by the
   // `fromBinary` rows of `pnpm bench` (bench/bench.js) and the spike kept in
   // bench/results/binary.json.
-  const COPIED = 128;
+  const COPIED_BYTES = 128;
 
   // Reset on each message; a view is made only for a codec that reads
   // numbers, so a message without them never pays for one.
@@ -296,16 +299,16 @@ const kernel = (runtime) => {
       this.copied = null;
     }
 
-    reset(bytes, numbers) {
+    reset(bytes, hasNumbers) {
       this.bytes = bytes;
       this.pos = 0;
       this.end = bytes.length;
-      if (!numbers) this.view = null;
-      else if (bytes.length > COPIED) {
+      if (!hasNumbers) this.view = null;
+      else if (bytes.length > COPIED_BYTES) {
         this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       } else {
         if (this.copy === null) {
-          this.copy = new Uint8Array(COPIED);
+          this.copy = new Uint8Array(COPIED_BYTES);
           this.copied = new DataView(this.copy.buffer);
         }
         this.copy.set(bytes);
@@ -329,9 +332,9 @@ const kernel = (runtime) => {
     // generated code, which cost a record of 32 numbers a third of its decode
     // (the `fromBinary` rows of `pnpm bench`).
     f64() {
-      const v = this.view.getFloat64(this.pos, true);
+      const value = this.view.getFloat64(this.pos, true);
       this.pos += 8;
-      return v;
+      return value;
     }
 
     // A varint truncated by the message ends on an undefined byte: the loop
@@ -342,20 +345,20 @@ const kernel = (runtime) => {
     uvar() {
       const bytes = this.bytes;
       let pos = this.pos;
-      let b = bytes[pos++];
-      let u = b & 0x7f;
+      let byte = bytes[pos++];
+      let value = byte & 0x7f;
       let shift = 7;
-      while (b >= 0x80) {
+      while (byte >= 0x80) {
         if (shift === 56) {
           this.pos = this.end + 1;
           return 0;
         }
-        b = bytes[pos++];
-        u = shift < 28 ? u | ((b & 0x7f) << shift) : u + (b & 0x7f) * 2 ** shift;
+        byte = bytes[pos++];
+        value = shift < 28 ? value | ((byte & 0x7f) << shift) : value + (byte & 0x7f) * 2 ** shift;
         shift += 7;
       }
       this.pos = pos;
-      return u;
+      return value;
     }
 
     // The inverse of Writer.svar: the sign from the first byte, the magnitude
@@ -363,21 +366,24 @@ const kernel = (runtime) => {
     svar() {
       const bytes = this.bytes;
       let pos = this.pos;
-      let b = bytes[pos++];
-      const s = b & 1;
-      let m = (b >> 1) & 0x3f;
+      let byte = bytes[pos++];
+      const sign = byte & 1;
+      let magnitude = (byte >> 1) & 0x3f;
       let shift = 6;
-      while (b >= 0x80) {
+      while (byte >= 0x80) {
         if (shift === 55) {
           this.pos = this.end + 1;
           return 0;
         }
-        b = bytes[pos++];
-        m = shift < 25 ? m | ((b & 0x7f) << shift) : m + (b & 0x7f) * 2 ** shift;
+        byte = bytes[pos++];
+        magnitude =
+          shift < 25
+            ? magnitude | ((byte & 0x7f) << shift)
+            : magnitude + (byte & 0x7f) * 2 ** shift;
         shift += 7;
       }
       this.pos = pos;
-      return s === 1 ? -m - 1 : m;
+      return sign === 1 ? -magnitude - 1 : magnitude;
     }
 
     // Filled by index: with push, "wide flags (70 names): fromBinary (codegen)" of
@@ -394,36 +400,36 @@ const kernel = (runtime) => {
     string() {
       const bytes = this.bytes;
       let pos = this.pos;
-      let v = bytes[pos] | 0;
-      if (v < 0x80) pos++;
+      let head = bytes[pos] | 0;
+      if (head < 0x80) pos++;
       else {
-        v = this.uvar();
+        head = this.uvar();
         pos = this.pos;
       }
-      const form = v & 1;
-      const n = (v - form) / 2;
-      const end = pos + n;
-      if (!(end <= this.end) || (form === 1 && (n & 1) === 1)) return undefined;
+      const form = head & 1;
+      const length = (head - form) / 2;
+      const end = pos + length;
+      if (!(end <= this.end) || (form === 1 && (length & 1) === 1)) return undefined;
       this.pos = end;
       if (form === 1) return readUtf16(bytes, pos, end);
-      if (n <= SMALL) {
-        let s = '';
+      if (length <= SMALL_BYTES) {
+        let text = '';
         for (let i = pos; i < end; i++) {
-          const c = bytes[i];
-          if (c >= 0x80) return decodeUtf8(bytes, pos, end);
-          s += String.fromCharCode(c);
+          const byte = bytes[i];
+          if (byte >= 0x80) return decodeUtf8(bytes, pos, end);
+          text += String.fromCharCode(byte);
         }
-        return s;
+        return text;
       }
-      if (n <= MEDIUM && bytes[pos] >= 0x80) return decodeUtf8(bytes, pos, end);
+      if (length <= MEDIUM_BYTES && bytes[pos] >= 0x80) return decodeUtf8(bytes, pos, end);
       return readUtf8(bytes, pos, end);
     }
 
     // A copy: a view would keep the whole message alive. Undefined when the
     // length runs past the message.
     raw() {
-      const n = this.uvar();
-      const end = this.pos + n;
+      const length = this.uvar();
+      const end = this.pos + length;
       if (!(end <= this.end)) return undefined;
       const out = new Uint8Array(this.bytes.subarray(this.pos, end));
       this.pos = end;

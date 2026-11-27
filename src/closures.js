@@ -3,7 +3,7 @@
 // is the reference the codegen backend is checked against in the test suite.
 
 const { expectedOf, fail, nest, refuse, step } = require('./errors.js');
-const { WORD, literal, isMap, listOf, put, member } = require('./types.js');
+const { WORD_BITS, literal, isMap, listOf, put, member } = require('./types.js');
 
 // Paths are passed as a key or an element index and only formatted on error.
 const at = (path) => (typeof path === 'number' ? `[${path}]` : path);
@@ -11,12 +11,12 @@ const at = (path) => (typeof path === 'number' ? `[${path}]` : path);
 const keyAt = (key) => member('', key);
 
 // A scalar slot as a function of a non-null value, or null when the value
-// travels as it is. A list of differences (`always`) checks its values
+// travels as it is. A list of differences (`isEncodeChecked`) checks its values
 // whatever `validate` says, since only integers have exact differences; it
 // knows its own path (a key or an index, formatted only on error).
 const scalarEncoder = (node, path) => {
   const { pack, checkedPack, code, expected } = node;
-  if (node.always !== true) return pack;
+  if (node.isEncodeChecked !== true) return pack;
   return (value) => {
     const wire = checkedPack(value);
     if (wire === undefined) refuse(code, at(path), expected);
@@ -79,10 +79,10 @@ const build = (plan, options) => {
     const { item } = node;
     // Identity items travel in the same array.
     const encode = item.kind === 'scalar' ? scalarEncoder(item, '') : encoder(item);
-    const set = node.container === 'set';
+    const isSet = node.container === 'set';
     return (input) => {
       // A Set travels as the array of its elements; an array is taken as it is.
-      const list = set && !Array.isArray(input) ? listOf(input) : input;
+      const list = isSet && !Array.isArray(input) ? listOf(input) : input;
       if (list === undefined) refuse('set', '');
       if (!Array.isArray(list)) refuse('array', '');
       if (encode === null) return list;
@@ -159,11 +159,11 @@ const build = (plan, options) => {
   const dictEncoder = (node) => {
     const { value } = node;
     // Identity values travel in the same object.
-    const identity = value.kind === 'scalar' && scalarEncoder(value, '') === null;
+    const isIdentity = value.kind === 'scalar' && scalarEncoder(value, '') === null;
     const element = elementEncoder(value, keyAt);
     return (object) => {
       if (typeof object !== 'object' || Array.isArray(object)) refuse('object', '');
-      if (identity) return object;
+      if (isIdentity) return object;
       const keys = Object.keys(object);
       const out = {};
       for (let i = 0; i < keys.length; i++) put(out, keys[i], element(object[keys[i]], keys[i]));
@@ -174,7 +174,7 @@ const build = (plan, options) => {
   // A dense record and a sparse one get a loop each. A branch of a union has
   // a tag: it leads the wire, so every position moves one place to the right.
   const structEncoder = (node) => {
-    const { tail, sparse } = node;
+    const { tail, isSparse } = node;
     // A field only the writer has (Schema.resolve) has no key: it is null on
     // the wire.
     const { keys, paths, bits } = shapeOf(node);
@@ -186,17 +186,17 @@ const build = (plan, options) => {
     const encoders = [];
     for (let i = 0; i < size; i++) {
       const field = node.fields[i];
-      const scalar = field.node.kind === 'scalar';
-      encoders.push(scalar ? scalarEncoder(field.node, '') : encoder(field.node));
+      const isScalar = field.node.kind === 'scalar';
+      encoders.push(isScalar ? scalarEncoder(field.node, '') : encoder(field.node));
     }
-    if (!sparse) {
-      return (object, t) => {
+    if (!isSparse) {
+      return (object, tag) => {
         if (typeof object !== 'object' || Array.isArray(object)) refuse('object', '');
         // Filled by index, then cut (bench/arrays.js, "closures: a record of 4 fields ::
         // encode": 26.5M ops/sec against 22.6M with push; 128 fields: 1.21M against 1.09M).
         // oxlint-disable-next-line unicorn/no-new-array
         const out = new Array(width);
-        if (lead === 1) out[0] = t;
+        if (lead === 1) out[0] = tag;
         for (let i = 0; i < size; i++) {
           const key = keys[i];
           const value = key === null ? null : object[key];
@@ -230,7 +230,7 @@ const build = (plan, options) => {
       let mask = 0;
       let start = 0;
       let keep = 0;
-      let boundary = WORD;
+      let boundary = WORD_BITS;
       for (let i = 0; i < size; i++) {
         if (i === boundary) {
           out[start] = mask;
@@ -238,7 +238,7 @@ const build = (plan, options) => {
           start = out.length;
           out.push(0);
           mask = 0;
-          boundary += WORD;
+          boundary += WORD_BITS;
         }
         const key = keys[i];
         const value = key === null ? null : object[key];
@@ -275,10 +275,10 @@ const build = (plan, options) => {
     const branches = branchOf(node);
     return (object) => {
       if (typeof object !== 'object' || Array.isArray(object)) refuse('object', '');
-      const t = tag.checkedPack(object[key]);
-      const encode = t === undefined ? null : encoders[branches[t]];
+      const index = tag.checkedPack(object[key]);
+      const encode = index === undefined ? null : encoders[branches[index]];
       if (encode === null) refuse('union', where, tag.expected);
-      return encode(object, t);
+      return encode(object, index);
     };
   };
 
@@ -289,10 +289,10 @@ const build = (plan, options) => {
     const branches = branchOf(node);
     return (array, strict) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
-      const t = array[0];
-      const decode = tag.check(t) ? decoders[branches[t]] : null;
+      const index = array[0];
+      const decode = tag.check(index) ? decoders[branches[index]] : null;
       if (decode === null) fail('union', where, tag.expected);
-      return decode(array, strict, t);
+      return decode(array, strict, index);
     };
   };
 
@@ -345,14 +345,14 @@ const build = (plan, options) => {
   // One slot (a tuple's element, a collection's item, a map's or a
   // dictionary's value): nullish → required check or default; otherwise what
   // its kind says, with the path prefixed on an error.
-  const slotDecoder = (node, required, def, format = at) => {
+  const slotDecoder = (node, isRequired, defaultValue, format = at) => {
     const field = { key: '', node };
     const kind = kindOf(field);
     const read = readerOf(field, kind);
     return (value, path, strict) => {
       if (value === undefined || value === null) {
-        if (required && validate.decode) fail('required', format(path));
-        return def;
+        if (isRequired && validate.decode) fail('required', format(path));
+        return defaultValue;
       }
       if (kind === AS_IS) return value;
       if (kind === CONVERTED) {
@@ -385,7 +385,7 @@ const build = (plan, options) => {
         const { key } = fields[i];
         shape.keys.push(key);
         shape.paths.push(key === null ? null : step(key));
-        shape.bits[i] = 1 << (i % WORD);
+        shape.bits[i] = 1 << (i % WORD_BITS);
       }
       shapes.set(node, shape);
     }
@@ -400,20 +400,20 @@ const build = (plan, options) => {
   // past 128 keys. The loop reads each field by its kind, with one direct
   // call for a nested value; codegen writes the same steps out per field.
   const structDecoder = (node) => {
-    const { sparse, tag, fields, extras } = node;
+    const { isSparse, tag, fields, extras } = node;
     const { keys, paths, bits } = shapeOf(node);
     const size = keys.length;
     const lead = tag === undefined ? 0 : 1;
     const kinds = new Uint8Array(size);
     const readers = [];
-    const required = [];
+    const requiredAt = [];
     const codes = [];
     const expecteds = [];
     for (let i = 0; i < size; i++) {
       const field = fields[i];
       kinds[i] = kindOf(field);
       readers.push(readerOf(field, kinds[i]));
-      required.push(field.required && validate.decode);
+      requiredAt.push(field.isRequired && validate.decode);
       codes.push(field.node.code);
       expecteds.push(field.node.expected);
     }
@@ -423,17 +423,17 @@ const build = (plan, options) => {
     const order = node.order === undefined ? keys : node.order;
     const template = literal(lead === 0 ? order : tag.keys, null);
     for (let i = 0; i < size; i++) {
-      if (fields[i].key !== null) put(template, fields[i].key, fields[i].def);
+      if (fields[i].key !== null) put(template, fields[i].key, fields[i].defaultValue);
     }
     if (extras !== undefined) {
-      for (let i = 0; i < extras.length; i++) template[extras[i].key] = extras[i].def;
+      for (let i = 0; i < extras.length; i++) template[extras[i].key] = extras[i].defaultValue;
     }
-    return (array, strict, t) => {
+    return (array, strict, index) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
       const { length } = array;
       const object = { ...template };
-      if (lead === 1) object[tag.key] = tag.values[t];
-      if (!sparse && strict && length > size + lead) fail('extra', '');
+      if (lead === 1) object[tag.key] = tag.values[index];
+      if (!isSparse && strict && length > size + lead) fail('extra', '');
       let mask = 0;
       let next = 0;
       // The field that opens the next sparse segment: the first mask is
@@ -441,21 +441,21 @@ const build = (plan, options) => {
       let boundary = 0;
       for (let i = 0; i < size; i++) {
         let value = null;
-        if (!sparse) value = i + lead < length ? array[i + lead] : null;
+        if (!isSparse) value = i + lead < length ? array[i + lead] : null;
         else {
           if (i === boundary) {
             mask = i === 0 || next < length ? array[next++] : 0;
             if (typeof mask !== 'number' || (mask | 0) !== mask || mask < 0) {
               fail('structure', '', 'mask');
             }
-            boundary += WORD;
+            boundary += WORD_BITS;
           }
           value = (mask & bits[i]) !== 0 ? array[next++] : null;
         }
         const kind = kinds[i];
         if (kind === SKIPPED) continue;
         if (value === undefined || value === null) {
-          if (required[i]) fail('required', paths[i]);
+          if (requiredAt[i]) fail('required', paths[i]);
           continue;
         }
         if (kind === AS_IS) object[keys[i]] = value;
@@ -475,7 +475,7 @@ const build = (plan, options) => {
           }
         }
       }
-      if (sparse && strict && next !== length) fail('extra', '');
+      if (isSparse && strict && next !== length) fail('extra', '');
       return object;
     };
   };
@@ -489,12 +489,12 @@ const build = (plan, options) => {
     let read = 0;
     for (let i = 0; i < size; i++) {
       const item = items[i];
-      slots.push(slotDecoder(item.node, item.required, item.def));
-      if (item.skip !== true) read++;
+      slots.push(slotDecoder(item.node, item.isRequired, item.defaultValue));
+      if (item.isSkipped !== true) read++;
     }
     const extras = [];
     if (node.extras !== undefined) {
-      for (let i = 0; i < node.extras.length; i++) extras.push(node.extras[i].def);
+      for (let i = 0; i < node.extras.length; i++) extras.push(node.extras[i].defaultValue);
     }
     return (array, strict) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
@@ -510,43 +510,43 @@ const build = (plan, options) => {
   };
 
   // One element of a collection: the required check, then its slot.
-  const elementDecoder = (node, required, format = at) => {
+  const elementDecoder = (node, isRequired, format = at) => {
     const slot = slotDecoder(node, false, null, format);
-    const nullType = required && validate.decode;
+    const isNullType = isRequired && validate.decode;
     const expected = expectedOf(node);
     return (value, path, strict) => {
       if (value !== undefined && value !== null) return slot(value, path, strict);
-      if (nullType) fail('type', format(path), expected);
+      if (isNullType) fail('type', format(path), expected);
       return null;
     };
   };
 
   const arrayDecoder = (node) => {
     const { item } = node;
-    const identity = item.kind === 'scalar' && item.pack === null;
-    const required = node.itemRequired && validate.decode;
-    const set = node.container === 'set';
-    if (identity && !required && (!validate.decode || item.check === null)) {
+    const isIdentity = item.kind === 'scalar' && item.pack === null;
+    const isRequired = node.isItemRequired && validate.decode;
+    const isSet = node.container === 'set';
+    if (isIdentity && !isRequired && (!validate.decode || item.check === null)) {
       return (array) => {
         if (!Array.isArray(array)) fail('structure', '', 'array');
-        return set ? new Set(array) : array;
+        return isSet ? new Set(array) : array;
       };
     }
-    const element = elementDecoder(item, node.itemRequired);
+    const element = elementDecoder(item, node.isItemRequired);
     return (array, strict) => {
       if (!Array.isArray(array)) fail('structure', '', 'array');
       const count = array.length;
-      const out = identity ? array : [];
+      const out = isIdentity ? array : [];
       for (let i = 0; i < count; i++) {
         const decoded = element(array[i], i, strict);
-        if (!identity) out.push(decoded);
+        if (!isIdentity) out.push(decoded);
       }
-      return set ? new Set(out) : out;
+      return isSet ? new Set(out) : out;
     };
   };
 
   const mapDecoder = (node) => {
-    const value = elementDecoder(node.value, node.valueRequired);
+    const value = elementDecoder(node.value, node.isValueRequired);
     const { key } = node;
     const check = validate.decode ? key.check : null;
     return (array, strict) => {
@@ -565,20 +565,20 @@ const build = (plan, options) => {
 
   const dictDecoder = (node) => {
     const { value } = node;
-    const identity = value.kind === 'scalar' && value.pack === null;
-    const required = node.valueRequired && validate.decode;
-    const pass = identity && !required && (!validate.decode || value.check === null);
-    const element = elementDecoder(value, node.valueRequired, keyAt);
+    const isIdentity = value.kind === 'scalar' && value.pack === null;
+    const isRequired = node.isValueRequired && validate.decode;
+    const isPassedThrough = isIdentity && !isRequired && (!validate.decode || value.check === null);
+    const element = elementDecoder(value, node.isValueRequired, keyAt);
     return (object, strict) => {
       if (object === null || typeof object !== 'object' || Array.isArray(object)) {
         fail('structure', '', 'object');
       }
-      if (pass) return object;
+      if (isPassedThrough) return object;
       const keys = Object.keys(object);
-      const out = identity ? object : {};
+      const out = isIdentity ? object : {};
       for (let i = 0; i < keys.length; i++) {
         const decoded = element(object[keys[i]], keys[i], strict);
-        if (!identity) put(out, keys[i], decoded);
+        if (!isIdentity) put(out, keys[i], decoded);
       }
       return out;
     };
@@ -586,16 +586,16 @@ const build = (plan, options) => {
 
   const encode = plan.kind === 'scalar' ? scalarEncoder(plan, '') : encoder(plan);
   const decode = decoder(plan);
-  const scalarRoot = plan.kind === 'scalar';
-  const requiredOut = scalarRoot && plan.required && validate.decode;
+  const isScalarRoot = plan.kind === 'scalar';
+  const isRequiredOut = isScalarRoot && plan.isRequired && validate.decode;
   return {
     encode: (value) => {
       if (value === undefined || value === null) return null;
       return encode === null ? value : encode(value);
     },
     decode: (value, strict) => {
-      if (!scalarRoot || (value !== undefined && value !== null)) return decode(value, strict);
-      if (requiredOut) fail('required', '');
+      if (!isScalarRoot || (value !== undefined && value !== null)) return decode(value, strict);
+      if (isRequiredOut) fail('required', '');
       return null;
     },
   };

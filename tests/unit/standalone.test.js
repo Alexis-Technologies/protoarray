@@ -119,7 +119,7 @@ const inlined = new WeakMap();
 const inlineOf = (schema, withBinary = false) => {
   if (withBinary && inlined.has(schema)) return inlined.get(schema);
   const plan = schema[PLAN];
-  const { target, interned, options } = codecOptions(plan, schema[SETTINGS]);
+  const { target, isInterned, options } = codecOptions(plan, schema[SETTINGS]);
   const spec = {
     name: schema.name,
     id: schema.id,
@@ -127,7 +127,7 @@ const inlineOf = (schema, withBinary = false) => {
     kind: schema[SHAPE].kind,
     keys: schema.keys,
     layout: schema.layout,
-    interned,
+    interned: isInterned,
     validate: options.validate,
     codec: codegen.build(target, options),
   };
@@ -140,7 +140,7 @@ const inlineOf = (schema, withBinary = false) => {
       slot: (slot) => kernel().slot(() => inlineOf(slot.schema, true)),
     };
     spec.binary = binaryCodegen.build(plan, context);
-    spec.numbers = readsNumbers(schema);
+    spec.hasNumbers = readsNumbers(schema);
   }
   const copy = kernel().define(spec);
   if (withBinary) inlined.set(schema, copy);
@@ -1191,7 +1191,7 @@ describe('Standalone', () => {
     assert.deepEqual(bytes, binary.toBinary(User, value));
     assert.deepEqual(back, binary.fromBinary(User, bytes));
     assert.equal(copy[BINARY].write, copy[SETTINGS].compiled.binary.write);
-    assert.equal(copy[BINARY].numbers, true);
+    assert.equal(copy[BINARY].hasNumbers, true);
     // The list of a schema is built at runtime over the schema's carried codec.
     const list = binary.toBinary(copy.list, [value]);
     assert.deepEqual(list, binary.toBinary(User.list, [value]));

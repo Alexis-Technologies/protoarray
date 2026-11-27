@@ -107,8 +107,8 @@ class SchemaRegistry {
     let entry = byReader.get(reader);
     if (entry === undefined) {
       try {
-        const same = writer.id === reader.id && writer[SAME](reader);
-        entry = same ? reader : resolve(writer, reader);
+        const isSame = writer.id === reader.id && writer[SAME](reader);
+        entry = isSame ? reader : resolve(writer, reader);
       } catch (error) {
         if (!(error instanceof SchemaDefinitionError)) throw error;
         entry = error;
@@ -153,10 +153,10 @@ class SchemaRegistry {
     if (hasReader) expect(reader);
     // An unknown id: undefined without a reader, null with one (see #pair).
     const schema = hasReader ? this.#pair(id, reader) : this.#byId.get(id);
-    const failed = schema instanceof SchemaDefinitionError;
-    if (schema === undefined || schema === null || failed) {
+    const isFailed = schema instanceof SchemaDefinitionError;
+    if (schema === undefined || schema === null || isFailed) {
       const name = hasReader ? reader.name : '';
-      const fields = failed ? { id, schema: name, cause: schema } : { id, schema: name };
+      const fields = isFailed ? { id, schema: name, cause: schema } : { id, schema: name };
       throw decodeError('schema', '', '', fields);
     }
     return schema.decode(envelope[1], options);

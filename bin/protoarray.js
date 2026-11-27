@@ -212,11 +212,11 @@ const formatted = (result) => {
   for (let i = 0; i < keys.length; i++) {
     const name = keys[i];
     const entry = result.schemas[name];
-    const both = entry.previous !== undefined && entry.next !== undefined;
-    if (both) compared += 1;
+    const isBoth = entry.previous !== undefined && entry.next !== undefined;
+    if (isBoth) compared += 1;
     else if (entry.next === undefined) missing += 1;
     else added += 1;
-    if (both && entry.problems.length > 0) {
+    if (isBoth && entry.problems.length > 0) {
       lines.push(`${name}: ${entry.previous.id} → ${entry.next.id}`);
     }
     for (let k = 0; k < entry.problems.length; k++) {
@@ -247,18 +247,22 @@ const formatted = (result) => {
 
 // One schema's result: gone from the module, new in it, or the two versions
 // compared.
-const resultOf = (name, was, now, strict) => {
+const resultOf = (name, was, now, isStrict) => {
   if (now === undefined) {
     const message = `The module no longer exports "${name}"`;
     const problem = { path: '', rule: 'missing', severity: 'warning', message };
-    return { ok: !strict, problems: [problem], previous: { id: was.id } };
+    return { ok: !isStrict, problems: [problem], previous: { id: was.id } };
   }
   if (was === undefined) {
     const message = `"${name}" is not in the baseline: nothing to compare`;
     const problem = { path: '', rule: 'new', severity: 'info', message };
     return { ok: true, problems: [problem], next: { id: now.id } };
   }
-  return { ...compatible(was, now, { strict }), previous: { id: was.id }, next: { id: now.id } };
+  return {
+    ...compatible(was, now, { strict: isStrict }),
+    previous: { id: was.id },
+    next: { id: now.id },
+  };
 };
 
 // The schemas of the module against the ones of the baseline, paired by
@@ -268,7 +272,7 @@ const check = async (args, usage) => {
   if (args.against === undefined) {
     throw new UsageError(`check needs --against <baseline.json>\n${usage}`);
   }
-  const strict = args.strict === true;
+  const isStrict = args.strict === true;
   const current = record(schemasOf(await load(args.file)));
   const previous = restore(readBaseline(args.against));
   const all = new Set(Object.keys(previous).concat(Object.keys(current)));
@@ -281,7 +285,7 @@ const check = async (args, usage) => {
     }
     const was = Object.hasOwn(previous, name) ? previous[name] : undefined;
     const now = Object.hasOwn(current, name) ? current[name] : undefined;
-    const entry = resultOf(name, was, now, strict);
+    const entry = resultOf(name, was, now, isStrict);
     put(result.schemas, name, entry);
     if (!entry.ok) result.ok = false;
   }
@@ -341,19 +345,19 @@ const parseArgs = (argv) => {
   const options = {};
   const files = [];
   for (let i = 1; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg.startsWith('--')) {
-      files.push(arg);
+    const argument = argv[i];
+    if (!argument.startsWith('--')) {
+      files.push(argument);
       continue;
     }
-    const at = arg.indexOf('=');
-    const option = at === -1 ? arg.slice(2) : arg.slice(2, at);
+    const at = argument.indexOf('=');
+    const option = at === -1 ? argument.slice(2) : argument.slice(2, at);
     if (at === -1 && command.flags.has(option)) options[option] = true;
     else if (command.valued.has(option)) {
-      if (at !== -1) options[option] = arg.slice(at + 1);
+      if (at !== -1) options[option] = argument.slice(at + 1);
       else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) options[option] = argv[++i];
-      else throw new UsageError(`Option ${arg} needs a value\n${usage}`);
-    } else throw new UsageError(`Unknown or incomplete option ${arg}\n${usage}`);
+      else throw new UsageError(`Option ${argument} needs a value\n${usage}`);
+    } else throw new UsageError(`Unknown or incomplete option ${argument}\n${usage}`);
   }
   if (files.length !== 1) throw new UsageError(usage);
   return { command, usage, file: files[0], ...options };

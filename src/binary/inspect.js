@@ -8,15 +8,15 @@
 
 const { SchemaDefinitionError, step, join } = require('../errors.js');
 const { PLAN, children } = require('../plan.js');
-const { WORD } = require('../types.js');
+const { WORD_BITS } = require('../types.js');
 
 // An enum index or a union tag over this many values takes a varint.
-const BYTE = 256;
-const byteTag = (node) => node.values.length <= BYTE;
-const wordsOf = (node) => Math.ceil(node.names.length / WORD);
+const BYTE_VALUES = 256;
+const byteTag = (node) => node.values.length <= BYTE_VALUES;
+const wordsOf = (node) => Math.ceil(node.names.length / WORD_BITS);
 
 // A boolean field of a struct travels in the struct's header.
-const inHeader = (node) => node.kind === 'scalar' && node.type === 'boolean';
+const isInHeader = (node) => node.kind === 'scalar' && node.type === 'boolean';
 
 // The node whose form a value has on the wire: the writer's for a resolved
 // node that carries one (Schema.resolve), its own otherwise.
@@ -24,7 +24,7 @@ const wireOf = (node) => (node.writer === undefined ? node : node.writer);
 
 // A boolean of the writer that the reader drops (Schema.resolve): a bit of
 // the header that reads as null.
-const droppedBit = (node) => node.writer !== undefined && inHeader(node.writer);
+const isDroppedBit = (node) => node.writer !== undefined && isInHeader(node.writer);
 
 // A node without the slot it was placed with: the plan of a codec of its own.
 const detached = (node) => ({ ...node, slot: undefined });
@@ -51,7 +51,7 @@ const inspect = (plan, name) => {
     if (node === null) return;
     if (node.writer !== undefined) walk(node.writer, path);
     if (node.kind === 'scalar') {
-      if (node.intern === true) refuse('an interned string', path);
+      if (node.isInterned === true) refuse('an interned string', path);
       if (node.delta === true || node.type === 'deltas') refuse('a list of differences', path);
       return;
     }
@@ -105,4 +105,4 @@ const readsNumbers = (schema) => {
   return walk(schema[PLAN]);
 };
 
-module.exports = { byteTag, wordsOf, inHeader, wireOf, droppedBit, inspect, readsNumbers };
+module.exports = { byteTag, wordsOf, isInHeader, wireOf, isDroppedBit, inspect, readsNumbers };

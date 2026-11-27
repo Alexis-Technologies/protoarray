@@ -13,7 +13,7 @@
 // kept out of the core and apart from `./resolve`, which reads one version as
 // another at runtime, by name. `register()` installs `Schema.compatible`.
 
-const { SchemaDefinitionError, overflowed, join, step } = require('./errors.js');
+const { SchemaDefinitionError, isOverflow, join, step } = require('./errors.js');
 const { PLAN, canonical, isSchema, isJson, isNull, isResolved, referenced } = require('./plan.js');
 const { put } = require('./types.js');
 const { isObject } = require('./snapshot.js');
@@ -44,7 +44,7 @@ const RULES = {
 // A key, a value or a name in a message: quoted, a number as it is. A list of
 // them names the first few and counts the rest, so a message stays a line
 // however wide the record or the enum.
-const MOST = 5;
+const MOST_VALUES = 5;
 
 // The severities that fail a comparison, without and with `strict`.
 const FAILING = new Set(['error']);
@@ -63,7 +63,7 @@ const WIRE = ['sparse', 'layout', 'intern', 'delta', 'references', 'types'];
 const CARRIED = new Set(WIRE.concat('fingerprint'));
 
 // A form cut to a line, for a message.
-const CUT = 120;
+const CUT_CHARS = 120;
 
 // A list of differences is a scalar node over its item: a list all the same.
 const isDeltas = (node) => node.kind === 'scalar' && node.type === 'deltas';
@@ -71,7 +71,7 @@ const isList = (node) => node.kind === 'array' || isDeltas(node);
 
 const show = (value) => JSON.stringify(value);
 const listed = (values) => {
-  const count = Math.min(values.length, MOST);
+  const count = Math.min(values.length, MOST_VALUES);
   const more = values.length - count;
   let text = '';
   for (let i = 0; i < count; i++) {
@@ -169,10 +169,10 @@ const aligned = (previous, next, hooks) => {
 
 // One place of a struct, a tuple or a collection: its node, and whether it is
 // required and what it defaults to where the field (or the root) says so.
-const placeOf = (node, required, def) => ({ node, required, def });
+const placeOf = (node, isRequired, defaultValue) => ({ node, isRequired, defaultValue });
 const rootOf = (plan) => {
-  const required = plan.kind === 'scalar' ? plan.required !== false : true;
-  return placeOf(plan, required, null);
+  const isRequired = plan.kind === 'scalar' ? plan.isRequired !== false : true;
+  return placeOf(plan, isRequired, null);
 };
 
 // The plan a reference reaches, or the node itself.
@@ -213,17 +213,17 @@ const comparePlans = (previousPlan, nextPlan) => {
   // A schema reached by reference compares once per pair of plans: a pair met
   // again, on a recursion or from another field, has been compared.
   const pairs = new Map();
-  const pair = (p, n, path) => {
-    if (!pairs.has(p)) pairs.set(p, new Set());
-    const byNext = pairs.get(p);
-    if (byNext.has(n)) return;
-    byNext.add(n);
-    place(rootOf(p), rootOf(n), path);
+  const pair = (previous, next, path) => {
+    if (!pairs.has(previous)) pairs.set(previous, new Set());
+    const byNext = pairs.get(previous);
+    if (byNext.has(next)) return;
+    byNext.add(next);
+    place(rootOf(previous), rootOf(next), path);
   };
 
-  const place = (p, n, path) => {
-    const from = p.node;
-    const to = n.node;
+  const place = (previous, next, path) => {
+    const from = previous.node;
+    const to = next.node;
     // A retired slot: what older writers sent is read as anything, or as null.
     if (isNull(to) && !isNull(from)) {
       const text = 'Retired as null: a validating decoder rejects the values older writers send';
@@ -235,89 +235,120 @@ const comparePlans = (previousPlan, nextPlan) => {
         'readers hold the slot to its type; deploy readers before writers';
       return void report(path, 'retired', text, from, to);
     }
-    if (p.required && !n.required) {
+    if (previous.isRequired && !next.isRequired) {
       const text =
         'Optional now: older validating readers refuse the null this version may write; ' +
         'deploy readers before writers';
       report(path, 'optional', text, from, to);
     }
-    if (!p.required && n.required) {
+    if (!previous.isRequired && next.isRequired) {
       report(path, 'required', 'Required now, where older payloads may send null', from, to);
     }
-    if (p.def !== n.def) report(path, 'default', defaultChange(p.def, n.def), from, to);
+    if (previous.defaultValue !== next.defaultValue) {
+      report(path, 'default', defaultChange(previous.defaultValue, next.defaultValue), from, to);
+    }
     node(from, to, path);
   };
 
-  const node = (p, n, path) => {
-    if (p.kind === 'ref' || n.kind === 'ref') {
-      if (p.kind === n.kind) {
-        if (p.name !== n.name) {
-          report(path, 'renamed', `Entity ${show(p.name)} is now ${show(n.name)}`, p, n);
+  const node = (previous, next, path) => {
+    if (previous.kind === 'ref' || next.kind === 'ref') {
+      if (previous.kind === next.kind) {
+        if (previous.name !== next.name) {
+          report(
+            path,
+            'renamed',
+            `Entity ${show(previous.name)} is now ${show(next.name)}`,
+            previous,
+            next,
+          );
         }
-        return void pair(p.slot.schema[PLAN], n.slot.schema[PLAN], path);
+        return void pair(previous.slot.schema[PLAN], next.slot.schema[PLAN], path);
       }
       // A record written in place in one version and reached by a reference
       // in the other has the same wire: the referenced schema's own form, in
       // place. The two are compared as what they are; anything else is a
       // change of type.
-      const from = targetOf(p);
-      const to = targetOf(n);
+      const from = targetOf(previous);
+      const to = targetOf(next);
       if (from.kind !== to.kind) {
-        return void report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
+        return void report(
+          path,
+          'type',
+          `Type changed: ${bare(previous)} → ${bare(next)}`,
+          previous,
+          next,
+        );
       }
       const text =
-        n.kind === 'ref'
-          ? `A reference to ${show(n.name)} now, written in place before`
-          : `Written in place now, a reference to ${show(p.name)} before`;
-      report(path, 'renamed', text, p, n);
+        next.kind === 'ref'
+          ? `A reference to ${show(next.name)} now, written in place before`
+          : `Written in place now, a reference to ${show(previous.name)} before`;
+      report(path, 'renamed', text, previous, next);
       return void node(from, to, path);
     }
-    if (isList(p) && isList(n)) return void list(p, n, path);
-    const isOtherScalar = p.kind === 'scalar' && (p.type !== n.type || p.decimals !== n.decimals);
-    if (p.kind !== n.kind || isOtherScalar) {
-      return void report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
+    if (isList(previous) && isList(next)) return void list(previous, next, path);
+    const isOtherScalar =
+      previous.kind === 'scalar' &&
+      (previous.type !== next.type || previous.decimals !== next.decimals);
+    if (previous.kind !== next.kind || isOtherScalar) {
+      return void report(
+        path,
+        'type',
+        `Type changed: ${bare(previous)} → ${bare(next)}`,
+        previous,
+        next,
+      );
     }
-    if (p.kind === 'scalar') scalar(p, n, path);
-    else if (p.kind === 'struct') struct(p, n, path);
-    else if (p.kind === 'union') union(p, n, path);
-    else if (p.kind === 'tuple') tuple(p, n, path);
+    if (previous.kind === 'scalar') scalar(previous, next, path);
+    else if (previous.kind === 'struct') struct(previous, next, path);
+    else if (previous.kind === 'union') union(previous, next, path);
+    else if (previous.kind === 'tuple') tuple(previous, next, path);
     else {
       // A map or a dictionary: the value, under a key of the same type.
-      if (p.kind === 'map' && p.key.type !== n.key.type) {
-        return void report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
+      if (previous.kind === 'map' && previous.key.type !== next.key.type) {
+        return void report(
+          path,
+          'type',
+          `Type changed: ${bare(previous)} → ${bare(next)}`,
+          previous,
+          next,
+        );
       }
       place(
-        placeOf(p.value, p.valueRequired, null),
-        placeOf(n.value, n.valueRequired, null),
+        placeOf(previous.value, previous.isValueRequired, null),
+        placeOf(next.value, next.isValueRequired, null),
         `${path}{}`,
       );
     }
   };
 
-  const wire = (path, what, p, n) => report(path, 'wire', `The wire changed: ${what}`, p, n);
+  const wire = (path, what, previous, next) =>
+    report(path, 'wire', `The wire changed: ${what}`, previous, next);
 
-  const scalar = (p, n, path) => {
-    if (p.type === 'enum') values(p.values, n.values, 'Enum value', path, p, n);
-    if (p.type === 'flags') values(p.names, n.names, 'Flag', path, p, n);
-    const interned = (p.intern === true) !== (n.intern === true);
-    const delta = (p.delta === true) !== (n.delta === true);
-    if (interned) wire(path, switched('intern', n.intern === true), p, n);
-    if (delta) wire(path, switched('delta', n.delta === true), p, n);
+  const scalar = (previous, next, path) => {
+    if (previous.type === 'enum') {
+      values(previous.values, next.values, 'Enum value', path, previous, next);
+    }
+    if (previous.type === 'flags') values(previous.names, next.names, 'Flag', path, previous, next);
+    const isInternSwitched = (previous.isInterned === true) !== (next.isInterned === true);
+    const isDeltaSwitched = (previous.delta === true) !== (next.delta === true);
+    if (isInternSwitched) wire(path, switched('intern', next.isInterned === true), previous, next);
+    if (isDeltaSwitched) wire(path, switched('delta', next.delta === true), previous, next);
   };
 
   // The values of an enum, the names of flags: an index travels. The two
   // nodes print with the first problem of the place only: every problem of a
   // wide enum would otherwise carry the whole enum.
-  const values = (previous, next, word, path, p, n) => {
+  const values = (previous, next, word, path, before, after) => {
     const kept = new Set(next);
     const rest = (i) => {
-      const after = keptFrom(previous, i + 1, kept);
-      return after.length === 0 ? '' : `: ${moves(after, 'up')}`;
+      const newer = keptFrom(previous, i + 1, kept);
+      return newer.length === 0 ? '' : `: ${moves(newer, 'up')}`;
     };
-    let described = false;
+    let isDescribed = false;
     const once = (text, rule) => {
-      report(path, rule, text, described ? undefined : p, described ? undefined : n);
-      described = true;
+      report(path, rule, text, isDescribed ? undefined : before, isDescribed ? undefined : after);
+      isDescribed = true;
     };
     aligned(shownAll(previous), shownAll(next), {
       same: () => {},
@@ -336,27 +367,30 @@ const comparePlans = (previousPlan, nextPlan) => {
     });
   };
 
-  const struct = (p, n, path) => {
-    if (p.sparse !== n.sparse) wire(path, switched('sparse', n.sparse), p, n);
+  const struct = (before, after, path) => {
+    if (before.isSparse !== after.isSparse) {
+      wire(path, switched('sparse', after.isSparse), before, after);
+    }
     const at = (field) => join(path, step(field.key));
-    const previous = keysOf(p.fields);
-    const next = keysOf(n.fields);
+    const previous = keysOf(before.fields);
+    const next = keysOf(after.fields);
     const kept = new Set(next);
     // Rule 8: a stored kind's id, appended by metaschema after the fields of
     // the definition, moves when a field is appended to the definition.
     const hint = (keys) => {
-      const last = p.fields[p.fields.length - 1];
-      const id = last.key.endsWith('Id') && !last.required && last.node.type === 'string';
-      return id && keys.includes(last.key)
+      const last = before.fields[before.fields.length - 1];
+      const isTrailingId =
+        last.key.endsWith('Id') && !last.isRequired && last.node.type === 'string';
+      return isTrailingId && keys.includes(last.key)
         ? ` (rule 8: declare ${show(last.key)} in the definition and append after it)`
         : '';
     };
     aligned(previous, next, {
-      same: (i, j) => place(p.fields[i], n.fields[j], at(n.fields[j])),
+      same: (i, j) => place(before.fields[i], after.fields[j], at(after.fields[j])),
       renamed: (i, j) => {
         const text = `Field ${show(previous[i])} is now ${show(next[j])}`;
-        report(at(n.fields[j]), 'renamed', text, p.fields[i].node, n.fields[j].node);
-        place(p.fields[i], n.fields[j], at(n.fields[j]));
+        report(at(after.fields[j]), 'renamed', text, before.fields[i].node, after.fields[j].node);
+        place(before.fields[i], after.fields[j], at(after.fields[j]));
       },
       removed: (i) => {
         const keys = keptFrom(previous, i + 1, kept);
@@ -364,26 +398,26 @@ const comparePlans = (previousPlan, nextPlan) => {
           `Field ${show(previous[i])} removed from position ${i}` +
           (keys.length === 0 ? '' : `: ${moves(keys, 'up')}`) +
           '; keep the slot of a retired field, as ?any';
-        report(at(p.fields[i]), 'removed', text, p.fields[i].node);
+        report(at(before.fields[i]), 'removed', text, before.fields[i].node);
       },
       inserted: (i, j) => {
         const keys = keptFrom(previous, i, kept);
         const text =
           `Field ${show(next[j])} inserted at position ${j}: ${moves(keys, 'further')}` +
           hint(keys);
-        report(at(n.fields[j]), 'inserted', text, undefined, n.fields[j].node);
+        report(at(after.fields[j]), 'inserted', text, undefined, after.fields[j].node);
       },
       // A field that moved is compared where it stands now: what changed
       // inside it is reported too.
       moved: (i, to) => {
         const text = `Field ${show(previous[i])} moved from position ${i} to ${to}`;
-        report(at(p.fields[i]), 'moved', text, p.fields[i].node, n.fields[to].node);
-        place(p.fields[i], n.fields[to], at(n.fields[to]));
+        report(at(before.fields[i]), 'moved', text, before.fields[i].node, after.fields[to].node);
+        place(before.fields[i], after.fields[to], at(after.fields[to]));
       },
       appended: (j) => {
-        if (!n.fields[j].required) return;
+        if (!after.fields[j].isRequired) return;
         const text = `Field ${show(next[j])} appended as required without a default: older payloads do not have it`;
-        report(at(n.fields[j]), 'required', text, undefined, n.fields[j].node);
+        report(at(after.fields[j]), 'required', text, undefined, after.fields[j].node);
       },
     });
   };
@@ -391,58 +425,69 @@ const comparePlans = (previousPlan, nextPlan) => {
   // The tags of a union are the indexes of the values of all its branches,
   // in order: the values compare as an enum's, then each branch of the older
   // version with every branch of the newer one that holds a value of it.
-  const union = (p, n, path) => {
-    if (p.key !== n.key) {
-      const text = `The union discriminates on ${show(n.key)} instead of ${show(p.key)}`;
-      return void report(path, 'type', text, p, n);
+  const union = (previous, next, path) => {
+    if (previous.key !== next.key) {
+      const text = `The union discriminates on ${show(next.key)} instead of ${show(previous.key)}`;
+      return void report(path, 'type', text, previous, next);
     }
-    values(p.values, n.values, 'Union value', path, p, n);
+    values(previous.values, next.values, 'Union value', path, previous, next);
     const owners = new Map();
-    for (let b = 0; b < n.branches.length; b++) {
-      const branch = n.branches[b];
-      for (let i = 0; i < branch.count; i++) owners.set(show(n.values[branch.first + i]), b);
+    for (let b = 0; b < next.branches.length; b++) {
+      const branch = next.branches[b];
+      for (let i = 0; i < branch.count; i++) owners.set(show(next.values[branch.first + i]), b);
     }
-    for (let k = 0; k < p.branches.length; k++) {
-      const branch = p.branches[k];
+    for (let k = 0; k < previous.branches.length; k++) {
+      const branch = previous.branches[k];
       const targets = new Set();
       for (let i = 0; i < branch.count; i++) {
-        const b = owners.get(show(p.values[branch.first + i]));
+        const b = owners.get(show(previous.values[branch.first + i]));
         if (b !== undefined) targets.add(b);
       }
-      for (const b of targets) struct(branch.node, n.branches[b].node, `${path}[${b}]`);
+      for (const b of targets) struct(branch.node, next.branches[b].node, `${path}[${b}]`);
     }
   };
 
-  const tuple = (p, n, path) => {
-    const size = Math.min(p.items.length, n.items.length);
-    for (let i = 0; i < size; i++) place(p.items[i], n.items[i], `${path}[${i}]`);
-    for (let i = size; i < p.items.length; i++) {
-      report(`${path}[${i}]`, 'removed', `Element ${i} removed`, p.items[i].node);
+  const tuple = (previous, next, path) => {
+    const size = Math.min(previous.items.length, next.items.length);
+    for (let i = 0; i < size; i++) place(previous.items[i], next.items[i], `${path}[${i}]`);
+    for (let i = size; i < previous.items.length; i++) {
+      report(`${path}[${i}]`, 'removed', `Element ${i} removed`, previous.items[i].node);
     }
-    for (let i = size; i < n.items.length; i++) {
-      if (!n.items[i].required) continue;
+    for (let i = size; i < next.items.length; i++) {
+      if (!next.items[i].isRequired) continue;
       const text = 'Element appended as required without a default: older payloads do not have it';
-      report(`${path}[${i}]`, 'required', text, undefined, n.items[i].node);
+      report(`${path}[${i}]`, 'required', text, undefined, next.items[i].node);
     }
   };
 
   // An array, a Set, a list of differences: the item, under the same layout.
-  const list = (p, n, path) => {
-    if (isDeltas(p) !== isDeltas(n)) wire(path, switched('delta', isDeltas(n)), p, n);
-    else if (p.container !== n.container) {
-      return void report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
+  const list = (previous, next, path) => {
+    if (isDeltas(previous) !== isDeltas(next)) {
+      wire(path, switched('delta', isDeltas(next)), previous, next);
+    } else if (previous.container !== next.container) {
+      return void report(
+        path,
+        'type',
+        `Type changed: ${bare(previous)} → ${bare(next)}`,
+        previous,
+        next,
+      );
     } else {
-      if (p.layout !== n.layout) wire(path, `layout ${p.layout} → ${n.layout}`, p, n);
-      else if (p.layout === 'flat' && p.item.fields.length !== n.item.fields.length) {
+      if (previous.layout !== next.layout) {
+        wire(path, `layout ${previous.layout} → ${next.layout}`, previous, next);
+      } else if (
+        previous.layout === 'flat' &&
+        previous.item.fields.length !== next.item.fields.length
+      ) {
         const text =
-          `A flat record has ${n.item.fields.length} fields instead of ` +
-          `${p.item.fields.length}: the stride of the collection changed`;
-        report(path, 'flat', text, p, n);
+          `A flat record has ${next.item.fields.length} fields instead of ` +
+          `${previous.item.fields.length}: the stride of the collection changed`;
+        report(path, 'flat', text, previous, next);
       }
     }
     place(
-      placeOf(p.item, p.itemRequired, null),
-      placeOf(n.item, n.itemRequired, null),
+      placeOf(previous.item, previous.isItemRequired, null),
+      placeOf(next.item, next.isItemRequired, null),
       `${path}[]`,
     );
   };
@@ -509,7 +554,7 @@ const compatible = (previous, next, options) => {
     } catch (error) {
       // Two versions are walked together, a chain of references included: one
       // too long for the stack cannot be compared, which is no RangeError.
-      if (!overflowed(error)) throw error;
+      if (!isOverflow(error)) throw error;
       const message = 'The schemas are nested too deeply to compare';
       throw new SchemaDefinitionError(message, {
         code: 'ALX_ERR_INCOMPATIBLE',
@@ -632,7 +677,7 @@ const carried = (options, name, inner) => {
 // The version of protoarray that wrote a baseline, where it says one.
 const isGenerator = (value) => value === undefined || typeof value === 'string';
 
-const shown = (text) => (text.length > CUT ? `${text.slice(0, CUT)}…` : text);
+const shown = (text) => (text.length > CUT_CHARS ? `${text.slice(0, CUT_CHARS)}…` : text);
 
 // The schemas of a baseline, built again from its snapshots and checked
 // against the canonical form, the signature and (unless a fingerprint of the

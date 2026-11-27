@@ -100,10 +100,10 @@ const kernel = () => {
   // level that knows its own key or index adds it to the error's trail on the
   // way out, and the outermost call (boundary) writes the path and the message
   // once: a payload nested deep costs one error, not one per level. A trail
-  // longer than LONGEST keeps both its ends. Every error of a codec has the
+  // longer than LONGEST_LEVELS keeps both its ends. Every error of a codec has the
   // slot from its constructor, not enumerable, so they all keep one shape.
   const TRAIL = Symbol('trail');
-  const LONGEST = 64;
+  const LONGEST_LEVELS = 64;
   const TRAIL_SLOT = { value: null, writable: true };
 
   class SchemaDefinitionError extends TypeError {
@@ -212,9 +212,11 @@ const kernel = () => {
   const settle = (error) => {
     const trail = error[TRAIL];
     if (trail === null || trail.length === 0) return;
-    const half = LONGEST / 2;
+    const half = LONGEST_LEVELS / 2;
     const parts =
-      trail.length <= LONGEST ? trail : trail.slice(0, half).concat('[…]', trail.slice(-half));
+      trail.length <= LONGEST_LEVELS
+        ? trail
+        : trail.slice(0, half).concat('[…]', trail.slice(-half));
     let path = error.path;
     for (let i = 0; i < parts.length; i++) path = join(parts[i], path);
     trail.length = 0;
@@ -230,7 +232,7 @@ const kernel = () => {
   // RangeError (an invalid string length) is not a depth problem.
   const OVERFLOW = /call stack|too much recursion/i;
 
-  const overflowed = (error) => {
+  const isOverflow = (error) => {
     if (error === null || typeof error !== 'object') return false;
     const isStackError = error instanceof RangeError || error.name === 'InternalError';
     return isStackError && OVERFLOW.test(error.message);
@@ -240,15 +242,15 @@ const kernel = () => {
   // overflow (a recursive schema's payload, a cyclic value) becomes a
   // documented error, the engine's its cause. Anything else thrown passes
   // through as it is, a null included.
-  const boundary = (error, schema, decoding) => {
+  const boundary = (error, schema, isDecoding) => {
     if (error instanceof DecodeError || error instanceof EncodeError) {
       settle(error);
       error.schema = schema;
       return error;
     }
-    if (!overflowed(error)) return error;
+    if (!isOverflow(error)) return error;
     const options = { schema, cause: error };
-    return decoding
+    return isDecoding
       ? decodeError('structure', '', 'depth', options)
       : encodeError('depth', '', '', options);
   };
@@ -269,7 +271,7 @@ const kernel = () => {
     nest,
     join,
     step,
-    overflowed,
+    isOverflow,
     boundary,
   };
 };
@@ -292,7 +294,7 @@ module.exports = {
   nest: errors.nest,
   join: errors.join,
   step: errors.step,
-  overflowed: errors.overflowed,
+  isOverflow: errors.isOverflow,
   boundary: errors.boundary,
   kernel,
 };

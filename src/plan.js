@@ -19,10 +19,13 @@
  *   one of the wrong type.
  * @property {(wire: unknown) => unknown} [checkedUnpack] Checks and converts the wire in one
  *   call; every converted type has one.
- * @property {true} [always] A list of differences: its values are checked on encode.
- * @property {true} [delta] A column of a `columns` collection written as differences.
- * @property {boolean} [required] Only on a root scalar.
- * @property {boolean} [nullable] A slot that holds null as a value (json, null): never required.
+ * @property {true} [isEncodeChecked] A list of differences: its values are checked on encode.
+ * @property {true} [delta] A column of a `columns` collection written as differences; the name
+ *   a standalone module of 2.x passes to `R.nested` too, so it keeps it.
+ * @property {true} [isInterned] A string of the message's table (`intern`).
+ * @property {boolean} [isRequired] Only on a root scalar.
+ * @property {boolean} [isNullable] A slot that holds null as a value (json, null): never
+ *   required.
  * @property {Node} [writer] On a node from Schema.resolve whose own form is not the writer's
  *   wire (a bridge, a value the reader drops, a collection of another optionality): the
  *   writer's node, which the binary wire reads by.
@@ -30,7 +33,7 @@
  * @typedef {object} Field
  * @property {string} key
  * @property {number} index The position on the wire.
- * @property {boolean} required
+ * @property {boolean} isRequired
  * @property {string | number | boolean | null} def The default, a decoded value.
  * @property {Node} node
  * @property {string[]} [aliases] Keys the field had in older versions (Schema.resolve).
@@ -39,7 +42,7 @@
  * @property {'struct'} kind
  * @property {Field[]} fields
  * @property {string[]} keys
- * @property {boolean} sparse
+ * @property {boolean} isSparse
  * @property {number} tail Where the trailing run of optional fields starts.
  * @property {{ key: string, position: number, keys: string[], values: unknown[] }} [tag] On a
  *   union's branch: the discriminator it carries as the leading tag.
@@ -55,7 +58,7 @@
  * @typedef {object} ArrayNode An array, or a Set travelling as one (`container: 'set'`).
  * @property {'array'} kind
  * @property {Node} item
- * @property {boolean} itemRequired
+ * @property {boolean} isItemRequired
  * @property {string} layout
  * @property {'set'} [container]
  *
@@ -63,15 +66,16 @@
  * @property {'map'} kind
  * @property {ScalarNode} key A string or a number.
  * @property {Node} value
- * @property {boolean} valueRequired
+ * @property {boolean} isValueRequired
  *
- * @typedef {{ kind: 'dict', value: Node, valueRequired: boolean }} DictNode An object used as
+ * @typedef {{ kind: 'dict', value: Node, isValueRequired: boolean }} DictNode An object used as
  *   a dictionary: its keys travel, as JSON keys.
- * @typedef {{ node: Node, required: boolean, def: Field['def'] }} TupleItem
+ * @typedef {{ node: Node, isRequired: boolean, def: Field['def'] }} TupleItem
  * @typedef {{ kind: 'tuple', items: TupleItem[] }} TupleNode
  * @typedef {{ kind: 'ref', name: string, slot: Slot }} RefNode A reference to an entity.
- * @typedef {{ codec: { encode: Function, decode: Function }, schema: object }} Slot A compiled
- *   schema: its codec, and the schema itself.
+ * @typedef {{ codec: { encode: Function, decode: Function }, schema: object, isInterned?: boolean }}
+ *   Slot A compiled schema: its codec, the schema itself, and whether its payload carries a
+ *   string table.
  * @typedef {ScalarNode | StructNode | UnionNode | ArrayNode | MapNode | DictNode | TupleNode
  *   | RefNode} Node
  */
@@ -106,11 +110,11 @@ const ENTRIES = { struct: 'fields', union: 'branches', tuple: 'items' };
 const OFFSET = 0x811c9dc5;
 
 // The 64-bit width, for a registry of many schemas, where 32 bits collide, on
-// two 32-bit halves `[hi, lo]`: a BigInt a code unit is eight times slower,
+// two 32-bit halves `[highHalf, lowHalf]`: a BigInt a code unit is eight times slower,
 // and a BigInt literal is syntax the core would ask of every bundler's
 // target. The prime is 2^40 + 0x1b3, so the product of the hash and the prime
-// is lo·0x1b3 (in 16-bit parts, for the carry into the high half), plus
-// hi·0x1b3 and lo·2^8 into the high half, everything above 2^64 dropped.
+// is lowHalf·0x1b3 (in 16-bit parts, for the carry into the high half), plus
+// highHalf·0x1b3 and lowHalf·2^8 into the high half, everything above 2^64 dropped.
 const OFFSET64 = [0xcbf29ce4, 0x84222325];
 const PRIME64_LOW = 0x1b3;
 
@@ -118,7 +122,7 @@ const isSchema = (value) => value !== null && typeof value === 'object' && value
 
 // A compiled schema in a slot: the codec it runs, the schema itself, whose
 // plan Schema.resolve reads, and whether it holds interned strings.
-const slotOf = (schema) => ({ codec: schema[CODEC], schema, interned: schema[INTERNED] });
+const slotOf = (schema) => ({ codec: schema[CODEC], schema, isInterned: schema[INTERNED] });
 
 const print = (text) => (UNSAFE.test(text) ? JSON.stringify(text) : text);
 const enumValue = (item) => {
@@ -137,13 +141,13 @@ const joined = (list, format, separator) => {
 };
 
 const printField = (field) => {
-  const def = field.def === null ? '' : `=${JSON.stringify(field.def)}`;
-  return `${print(field.key)}:${field.required ? '' : '?'}${canonical(field.node)}${def}`;
+  const defaultValue = field.defaultValue === null ? '' : `=${JSON.stringify(field.defaultValue)}`;
+  return `${print(field.key)}:${field.isRequired ? '' : '?'}${canonical(field.node)}${defaultValue}`;
 };
 
 const printItem = (item) => {
-  const def = item.def === null ? '' : `=${JSON.stringify(item.def)}`;
-  return (item.required ? '' : '?') + canonical(item.node) + def;
+  const defaultValue = item.defaultValue === null ? '' : `=${JSON.stringify(item.defaultValue)}`;
+  return (item.isRequired ? '' : '?') + canonical(item.node) + defaultValue;
 };
 
 const printBranch = (branch) => canonical(branch.source);
@@ -154,15 +158,15 @@ const canonical = (node) => {
   // A plan from Schema.resolve prints as its writer: the wire it reads.
   if (node.text !== undefined) return node.text;
   if (node.kind === 'struct') {
-    return `${node.sparse ? 'sparse' : ''}{${joined(node.fields, printField, ',')}}`;
+    return `${node.isSparse ? 'sparse' : ''}{${joined(node.fields, printField, ',')}}`;
   }
   if (node.kind === 'array') {
     const layout = node.layout === 'rows' ? '' : node.layout;
     const container = node.container === undefined ? '' : node.container;
-    return `${layout}${container}[${node.itemRequired ? '' : '?'}${canonical(node.item)}]`;
+    return `${layout}${container}[${node.isItemRequired ? '' : '?'}${canonical(node.item)}]`;
   }
   if (node.kind === 'map' || node.kind === 'dict') {
-    const value = `${node.valueRequired ? '' : '?'}${canonical(node.value)}`;
+    const value = `${node.isValueRequired ? '' : '?'}${canonical(node.value)}`;
     return node.kind === 'map' ? `map<${node.key.type},${value}>` : `object<${value}>`;
   }
   if (node.kind === 'tuple') return `(${joined(node.items, printItem, ',')})`;
@@ -171,16 +175,16 @@ const canonical = (node) => {
     return `union(${print(node.key)})[${joined(node.branches, printBranch, '|')}]`;
   }
   if (node.type === 'deltas') {
-    return `~[${node.itemRequired ? '' : '?'}${canonical(node.item)}]`;
+    return `~[${node.isItemRequired ? '' : '?'}${canonical(node.item)}]`;
   }
   const values = node.values || node.names;
   let type = values === undefined ? node.type : `${node.type}(${joined(values, enumValue, '|')})`;
   if (node.decimals !== undefined) type = `${type}(${node.decimals})`;
   // An interned string and a number written as differences have their own wire.
-  if (node.intern === true) type = `${type}*`;
+  if (node.isInterned === true) type = `${type}*`;
   if (node.delta === true) type = `${type}~`;
   // Only a root scalar carries its own optionality; a field's is on the field.
-  return node.required === false ? `?${type}` : type;
+  return node.isRequired === false ? `?${type}` : type;
 };
 
 // The nodes a node that is no scalar holds, in their order: what every walk
@@ -253,18 +257,18 @@ const hashed = (hash, text) => {
 const hex = (hash) => (hash >>> 0).toString(16).padStart(8, '0');
 
 const hashed64 = (hash, text) => {
-  let hi = hash[0];
-  let lo = hash[1];
+  let highHalf = hash[0];
+  let lowHalf = hash[1];
   for (let i = 0; i < text.length; i++) {
-    lo = (lo ^ text.charCodeAt(i)) >>> 0;
-    const l0 = (lo & 0xffff) * PRIME64_LOW;
-    const l1 = (lo >>> 16) * PRIME64_LOW;
-    const low = l0 + (l1 & 0xffff) * 0x10000;
-    const carry = (l1 >>> 16) + Math.floor(low / 0x100000000);
-    hi = (Math.imul(hi, PRIME64_LOW) + (lo << 8) + carry) >>> 0;
-    lo = low >>> 0;
+    lowHalf = (lowHalf ^ text.charCodeAt(i)) >>> 0;
+    const lowBits = (lowHalf & 0xffff) * PRIME64_LOW;
+    const highBits = (lowHalf >>> 16) * PRIME64_LOW;
+    const lowSum = lowBits + (highBits & 0xffff) * 0x10000;
+    const carry = (highBits >>> 16) + Math.floor(lowSum / 0x100000000);
+    highHalf = (Math.imul(highHalf, PRIME64_LOW) + (lowHalf << 8) + carry) >>> 0;
+    lowHalf = lowSum >>> 0;
   }
-  return [hi, lo];
+  return [highHalf, lowHalf];
 };
 
 const hex64 = (hash) => hex(hash[0]) + hex(hash[1]);

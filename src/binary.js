@@ -40,9 +40,9 @@ const expect = (schema) => {
 // A codec counted against `maxDepth` where the schema asked for one and a
 // recursion goes through it, as the text codec is (layouts.guarded): both
 // wires refuse a payload at the same depth, on either backend.
-const guard = (fns, settings, recursive) => {
-  const isCounted = recursive && settings.maxDepth !== Infinity;
-  return isCounted ? layouts.guardedBinary(fns, settings.maxDepth) : fns;
+const guard = (codec, settings, isRecursive) => {
+  const isCounted = isRecursive && settings.maxDepth !== Infinity;
+  return isCounted ? layouts.guardedBinary(codec, settings.maxDepth) : codec;
 };
 
 // The codec of a schema, built on first use by the backend the schema runs:
@@ -70,10 +70,10 @@ const entryOf = (schema) => {
   entry = {
     write: null,
     read: null,
-    numbers: readsNumbers(schema),
+    hasNumbers: readsNumbers(schema),
     writer: null,
     reader: null,
-    busy: false,
+    isBusy: false,
     fallback: undefined,
     error: undefined,
   };
@@ -90,9 +90,9 @@ const entryOf = (schema) => {
     if (codec !== undefined) return codec;
     codec = { write: null, read: null };
     own.set(slot, codec);
-    const fns = guard(backend.build(inner.get(slot), context), settings, true);
-    codec.write = fns.write;
-    codec.read = fns.read;
+    const pair = guard(backend.build(inner.get(slot), context), settings, true);
+    codec.write = pair.write;
+    codec.read = pair.read;
     return codec;
   };
   const context = {
@@ -100,9 +100,9 @@ const entryOf = (schema) => {
     slot: (slot) => (slot.schema === undefined ? innerOf(slot) : entryOf(slot.schema)),
   };
   try {
-    let fns = null;
+    let codec = null;
     try {
-      fns = backend.build(plan, context);
+      codec = backend.build(plan, context);
     } catch (error) {
       // What the definition refuses (a schema reached by a slot has no binary
       // form) is no failure of the backend: it is refused as it is.
@@ -111,11 +111,11 @@ const entryOf = (schema) => {
       entry.fallback = error;
       backend = closures;
       own.clear();
-      fns = backend.build(plan, context);
+      codec = backend.build(plan, context);
     }
-    fns = guard(fns, settings, schema[RECURSIVE]);
-    entry.write = fns.write;
-    entry.read = fns.read;
+    codec = guard(codec, settings, schema[RECURSIVE]);
+    entry.write = codec.write;
+    entry.read = codec.read;
   } catch (error) {
     entry.error = error;
     throw error;
@@ -132,27 +132,27 @@ const entryOf = (schema) => {
 
 // The bytes of a value: a Uint8Array of its own. A call made while the
 // schema is encoding (from a toJSON of a json value) takes a writer of its
-// own; `busy` is restored, not cleared, so the outer call keeps its claim.
+// own; `isBusy` is restored, not cleared, so the outer call keeps its claim.
 const toBinary = (schema, value) => {
   const entry = entryOf(expect(schema));
-  let w = null;
-  if (entry.busy) w = new Writer();
+  let writer = null;
+  if (entry.isBusy) writer = new Writer();
   else {
     if (entry.writer === null) entry.writer = new Writer();
-    w = entry.writer;
+    writer = entry.writer;
   }
-  const was = entry.busy;
-  entry.busy = true;
+  const was = entry.isBusy;
+  entry.isBusy = true;
   let bytes = null;
   try {
-    w.reset();
-    entry.write(w, value);
-    bytes = w.finish();
+    writer.reset();
+    entry.write(writer, value);
+    bytes = writer.finish();
   } catch (error) {
-    entry.busy = was;
+    entry.isBusy = was;
     throw boundary(error, schema.name, false);
   }
-  entry.busy = was;
+  entry.isBusy = was;
   return bytes;
 };
 
@@ -165,29 +165,29 @@ const fromBinary = (schema, bytes) => {
     throw decodeError('structure', '', 'bytes', { schema: schema.name });
   }
   const entry = entryOf(target);
-  let r = null;
-  if (entry.busy) r = new Reader();
+  let reader = null;
+  if (entry.isBusy) reader = new Reader();
   else {
     if (entry.reader === null) entry.reader = new Reader();
-    r = entry.reader;
+    reader = entry.reader;
   }
-  const was = entry.busy;
-  entry.busy = true;
+  const was = entry.isBusy;
+  entry.isBusy = true;
   let value = undefined;
   try {
-    value = entry.read(r.reset(bytes, entry.numbers));
+    value = entry.read(reader.reset(bytes, entry.hasNumbers));
     // Nothing follows a message: bytes past it are another schema's, or garbage.
-    if (r.pos !== r.end) throw decodeError('extra', '');
+    if (reader.pos !== reader.end) throw decodeError('extra', '');
   } catch (error) {
-    entry.busy = was;
-    r.release();
+    entry.isBusy = was;
+    reader.release();
     // Where the reader stood when it refused the message: no DecodeError
     // comes from deeper, since nothing of a message runs code of the caller's.
-    if (error instanceof DecodeError) error.offset = Math.min(r.pos, r.end);
+    if (error instanceof DecodeError) error.offset = Math.min(reader.pos, reader.end);
     throw boundary(error, schema.name, true);
   }
-  entry.busy = was;
-  r.release();
+  entry.isBusy = was;
+  reader.release();
   return value;
 };
 

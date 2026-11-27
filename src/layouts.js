@@ -89,8 +89,8 @@ const kernel = (errors, types) => {
     for (let i = 0; i < column.length; i++) {
       const value = column[i];
       if (typeof value !== 'number') {
-        const present = value !== undefined && value !== null;
-        if (validate && present) fail('type', join(`[${i}]`, delta.key), delta.expected);
+        const isPresent = value !== undefined && value !== null;
+        if (validate && isPresent) fail('type', join(`[${i}]`, delta.key), delta.expected);
         out[i] = value;
         continue;
       }
@@ -129,7 +129,9 @@ const kernel = (errors, types) => {
           const row = padded(item, list[i], size, i);
           for (let j = 0; j < size; j++) out[j][i] = row[j];
         }
-        for (let d = 0; d < deltas.length; d++) differences(out[deltas[d].index], deltas[d]);
+        for (let deltaIndex = 0; deltaIndex < deltas.length; deltaIndex++) {
+          differences(out[deltas[deltaIndex].index], deltas[deltaIndex]);
+        }
         return out;
       },
       decode: (array, strict) => {
@@ -148,8 +150,8 @@ const kernel = (errors, types) => {
           }
           cols.push(column);
         }
-        for (let d = 0; d < deltas.length; d++) {
-          const delta = deltas[d];
+        for (let deltaIndex = 0; deltaIndex < deltas.length; deltaIndex++) {
+          const delta = deltas[deltaIndex];
           const column = cols[delta.index];
           if (column !== null) cols[delta.index] = sums(column, delta, validate.decode);
         }

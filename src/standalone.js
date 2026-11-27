@@ -126,7 +126,7 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
   // The binary wire's `toBinary` and `fromBinary` of a schema: one writer and
   // one reader, reset on each message; a call made while the schema is
   // encoding (from a toJSON of a json value) takes ones of its own, and
-  // `busy` is restored, not cleared, so the outer call keeps its claim.
+  // `isBusy` is restored, not cleared, so the outer call keeps its claim.
   return (spec, schema) => {
     // A recursive schema's codec is counted against its `maxDepth`, slots
     // included: they read `schema.binary`, which is the counted one.
@@ -138,54 +138,54 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
     // Made on the first call: a schema only reached through slots needs none.
     let writer = null;
     let reader = null;
-    let busy = false;
+    let isBusy = false;
     schema.toBinary = (value) => {
-      let w = null;
-      if (busy) w = new kernelWire.Writer();
+      let current = null;
+      if (isBusy) current = new kernelWire.Writer();
       else {
         if (writer === null) writer = new kernelWire.Writer();
-        w = writer;
+        current = writer;
       }
-      const was = busy;
-      busy = true;
+      const was = isBusy;
+      isBusy = true;
       let bytes = null;
       try {
-        w.reset();
-        write(w, value);
-        bytes = w.finish();
+        current.reset();
+        write(current, value);
+        bytes = current.finish();
       } catch (error) {
-        busy = was;
+        isBusy = was;
         throw boundary(error, spec.name, false);
       }
-      busy = was;
+      isBusy = was;
       return bytes;
     };
     schema.fromBinary = (bytes) => {
       if (!kernelTypes.isBytes(bytes)) {
         throw decodeError('structure', '', 'bytes', { schema: spec.name });
       }
-      let r = null;
-      if (busy) r = new kernelWire.Reader();
+      let current = null;
+      if (isBusy) current = new kernelWire.Reader();
       else {
         if (reader === null) reader = new kernelWire.Reader();
-        r = reader;
+        current = reader;
       }
-      const was = busy;
-      busy = true;
+      const was = isBusy;
+      isBusy = true;
       let value = undefined;
       try {
-        value = read(r.reset(bytes, spec.numbers));
+        value = read(current.reset(bytes, spec.hasNumbers));
         // Nothing follows a message: bytes past it are another schema's, or garbage.
-        if (r.pos !== r.end) throw decodeError('extra', '');
+        if (current.pos !== current.end) throw decodeError('extra', '');
       } catch (error) {
-        busy = was;
-        r.release();
+        isBusy = was;
+        current.release();
         // Where the reader stood when it refused the message.
-        if (error instanceof DecodeError) error.offset = Math.min(r.pos, r.end);
+        if (error instanceof DecodeError) error.offset = Math.min(current.pos, current.end);
         throw boundary(error, spec.name, true);
       }
-      busy = was;
-      r.release();
+      isBusy = was;
+      current.release();
       return value;
     };
     Object.defineProperty(schema, 'binary', { value: codec });
@@ -228,9 +228,9 @@ const inline = (kernelErrors, kernelTypes, kernelLayouts, nested, binary) => {
       backend: 'standalone',
       encode: (value) => encodeWith(codec, value, 'encode'),
       decode: (array, options) => {
-        const strict = options !== undefined && options !== null && options.strict === true;
+        const isStrict = options !== undefined && options !== null && options.strict === true;
         try {
-          return run(() => codec.decode(array, strict));
+          return run(() => codec.decode(array, isStrict));
         } catch (error) {
           throw boundary(error, spec.name, true);
         }
@@ -349,11 +349,11 @@ const recipeOf = (helper, names) => {
   const { schema } = helper;
   if (schema.snapshot !== null) return `R.slot(()=>${names.get(schema)})`;
   const plan = schema[PLAN];
-  const { interned, options } = codecOptions(plan, schema[SETTINGS]);
+  const { isInterned, options } = codecOptions(plan, schema[SETTINGS]);
   const spec = [
     `layout:${JSON.stringify(plan.layout)}`,
     `record:${JSON.stringify(recordOf(plan))}`,
-    `interned:${interned}`,
+    `interned:${isInterned}`,
     `validate:${JSON.stringify(options.validate)}`,
     `codec:${codecSource(schema, names)}`,
   ];
@@ -412,12 +412,12 @@ const itemsOf = (schema) => {
   if (plan.kind !== 'array' || plan.layout !== 'rows' || plan.item.slot !== undefined) {
     return false;
   }
-  return !codecOptions(plan, schema[SETTINGS]).interned;
+  return !codecOptions(plan, schema[SETTINGS]).isInterned;
 };
 
 // The options a schema of the module is built with, its compiled codecs
 // among them, the binary one where the module carries it.
-const optionsSource = (schema, names, binary) => {
+const optionsSource = (schema, names, hasBinary) => {
   const options = settingsSource(schema);
   const compiled = [
     `canonical:${JSON.stringify(schema.toString())}`,
@@ -427,13 +427,13 @@ const optionsSource = (schema, names, binary) => {
   if (itemsOf(schema)) {
     compiled.push(`items:${planSource(schema[PLAN].item, schema[SETTINGS], names)}`);
   }
-  if (binary) {
+  if (hasBinary) {
     // A recursive schema's codec is counted against its `maxDepth` by the
     // module, where every slot reaches it.
     const { maxDepth } = schema[SETTINGS];
     const source = binarySource(schema, names);
-    const counted = schema[RECURSIVE] && maxDepth !== Infinity;
-    compiled.push(`binary:${counted ? `R.depth(${source},${maxDepth})` : source}`);
+    const isCounted = schema[RECURSIVE] && maxDepth !== Infinity;
+    compiled.push(`binary:${isCounted ? `R.depth(${source},${maxDepth})` : source}`);
   }
   options.push(`compiled:{${compiled.join(',')}}`);
   return `{${options.join(',')}}`;
@@ -461,19 +461,19 @@ const membersOf = (schema) => {
   while (pending.length > 0) {
     const deps = new Set();
     reached(pending.pop()[PLAN], deps);
-    for (const dep of deps) {
-      if (dep === schema || out.has(dep)) continue;
-      out.add(dep);
-      pending.push(dep);
+    for (const dependency of deps) {
+      if (dependency === schema || out.has(dependency)) continue;
+      out.add(dependency);
+      pending.push(dependency);
     }
   }
   return out;
 };
 
-const inlineDefinition = (schema, names, binary) => {
+const inlineDefinition = (schema, names, hasBinary) => {
   const plan = schema[PLAN];
   const settings = schema[SETTINGS];
-  const { interned, options } = codecOptions(plan, settings);
+  const { isInterned, options } = codecOptions(plan, settings);
   const spec = [
     `name:${JSON.stringify(schema.name)}`,
     `id:${JSON.stringify(schema.id)}`,
@@ -481,7 +481,7 @@ const inlineDefinition = (schema, names, binary) => {
     `kind:${JSON.stringify(schema[SHAPE].kind)}`,
     `keys:${JSON.stringify(schema.keys)}`,
     `layout:${JSON.stringify(schema.layout)}`,
-    `interned:${interned}`,
+    `interned:${isInterned}`,
     `validate:${JSON.stringify(options.validate)}`,
     `codec:${codecSource(schema, names)}`,
   ];
@@ -491,15 +491,15 @@ const inlineDefinition = (schema, names, binary) => {
   if (schema[RECURSIVE] && settings.maxDepth !== Infinity) {
     spec.push(`maxDepth:${settings.maxDepth}`);
   }
-  if (binary) {
-    spec.push(`binary:${binarySource(schema, names)}`, `numbers:${readsNumbers(schema)}`);
+  if (hasBinary) {
+    spec.push(`binary:${binarySource(schema, names)}`, `hasNumbers:${readsNumbers(schema)}`);
   }
   return `R.define({${spec.join(',')}})`;
 };
 
 // Every schema the exports reach, the ones it depends on before it, and its
 // name in the module.
-const orderOf = (entries, binary) => {
+const orderOf = (entries, hasBinary) => {
   const names = new Map();
   const order = [];
   // An export that is built at runtime is named in the error.
@@ -516,12 +516,12 @@ const orderOf = (entries, binary) => {
     }
     // A schema reached by a reference has no binary form either: the module
     // would carry a codec that calls one it cannot have.
-    if (binary) inspect(plan, schema.name);
+    if (hasBinary) inspect(plan, schema.name);
     names.set(schema, `S${names.size}`);
     const deps = new Set();
     reached(plan, deps);
     deps.delete(schema);
-    for (const dep of deps) visit(dep, key);
+    for (const dependency of deps) visit(dependency, key);
     order.push(schema);
   };
   for (let i = 0; i < entries.length; i++) visit(entries[i][1], entries[i][0]);
@@ -546,8 +546,8 @@ const groupsOf = (order) => {
 
 // An entity built again with other options, on its own: the entities it
 // reaches come from their own schemas of the module.
-const aloneSource = (schema, names, model, binary) => {
-  const own = optionsSource(schema, names, binary).slice(0, -1);
+const aloneSource = (schema, names, model, hasBinary) => {
+  const own = optionsSource(schema, names, hasBinary).slice(0, -1);
   const entity = `entity:${JSON.stringify(schema[ENTITY])}`;
   const members = [];
   for (const member of membersOf(schema)) {
@@ -563,8 +563,8 @@ const aloneSource = (schema, names, model, binary) => {
 
 // A module of the import runtime: Schema builds each snapshot's entities with
 // the codecs written here.
-const importBody = (lines, order, names, binary, esm) => {
-  if (esm) {
+const importBody = (lines, order, names, hasBinary, isEsm) => {
+  if (isEsm) {
     lines.push("import { Schema } from '@alexify/protoarray';");
     lines.push("import { runtime as R } from '@alexify/protoarray/standalone';");
   } else {
@@ -592,7 +592,7 @@ const importBody = (lines, order, names, binary, esm) => {
     lines.push(`const ${model}$ = JSON.parse(${text});`);
     const entities = [];
     for (const member of group) {
-      entities.push(`${JSON.stringify(member[0])}:${optionsSource(member[1], names, binary)}`);
+      entities.push(`${JSON.stringify(member[0])}:${optionsSource(member[1], names, hasBinary)}`);
     }
     lines.push(`const ${model} = Schema.fromModel(${model}$,{entities:{${entities.join(',')}}});`);
     for (const member of group) {
@@ -601,13 +601,13 @@ const importBody = (lines, order, names, binary, esm) => {
   }
   for (let i = 0; i < alone.length; i++) {
     const schema = alone[i];
-    lines.push(aloneSource(schema, names, snapshots.get(schema.snapshot), binary));
+    lines.push(aloneSource(schema, names, snapshots.get(schema.snapshot), hasBinary));
   }
 };
 
 // A module of the inline runtime: the kernels, then the schemas defined with
 // them.
-const inlineBody = (lines, order, names, binary) => {
+const inlineBody = (lines, order, names, hasBinary) => {
   lines.push(`const errors = (${errors.kernel})();`);
   lines.push(`const base64 = (${base64.kernel})();`);
   lines.push(`const T = (${types.kernel})(base64);`);
@@ -615,48 +615,48 @@ const inlineBody = (lines, order, names, binary) => {
   // The wire kernel runs over the runtime twin, for its strings; the binary
   // part of the inline kernel is written only with `binary`, so a module
   // without it carries nothing of that wire.
-  if (binary) {
+  if (hasBinary) {
     lines.push(`const wire = (${wire.kernel})(base64);`);
     lines.push(`const binaryOf = (${inlineBinary})(errors, T, layouts, wire);`);
   }
-  const kernels = `errors, T, layouts, ${nesting}, ${binary ? 'binaryOf' : 'null'}`;
+  const kernels = `errors, T, layouts, ${nesting}, ${hasBinary ? 'binaryOf' : 'null'}`;
   lines.push(`const R = (${inline})(${kernels});`);
   lines.push('const F = errors.fail;', 'const N = errors.nest;', 'const E = errors.refuse;');
   for (let i = 0; i < order.length; i++) {
     const schema = order[i];
-    lines.push(`const ${names.get(schema)} = ${inlineDefinition(schema, names, binary)};`);
+    lines.push(`const ${names.get(schema)} = ${inlineDefinition(schema, names, hasBinary)};`);
   }
 };
 
 // What the module exports: a lone schema as its default, several by name.
-const exportSource = (entries, names, esm) => {
+const exportSource = (entries, names, isEsm) => {
   if (entries.length === 1 && entries[0][0] === null) {
     const name = names.get(entries[0][1]);
-    return esm ? `export default ${name};` : `module.exports = ${name};`;
+    return isEsm ? `export default ${name};` : `module.exports = ${name};`;
   }
   let list = '';
   for (let i = 0; i < entries.length; i++) {
     const key = entries[i][0];
     const name = names.get(entries[i][1]);
     if (i > 0) list += ', ';
-    list += esm ? `${name} as ${key}` : `${key}: ${name}`;
+    list += isEsm ? `${name} as ${key}` : `${key}: ${name}`;
   }
-  return esm ? `export { ${list} };` : `module.exports = { ${list} };`;
+  return isEsm ? `export { ${list} };` : `module.exports = { ${list} };`;
 };
 
 const toSource = (input, options) => {
-  const { kind, format, binary } = optionsOf(options);
+  const { kind, format, binary: hasBinary } = optionsOf(options);
   const entries = exportsOf(input);
-  const { names, order } = orderOf(entries, binary);
-  const esm = format === 'esm';
+  const { names, order } = orderOf(entries, hasBinary);
+  const isEsm = format === 'esm';
   const lines = [
     `// Generated by @alexify/protoarray toSource (runtime: ${kind}, format: ${format}).`,
     '// Do not edit: generate it again when a schema changes.',
   ];
-  if (!esm) lines.push("'use strict';");
-  if (kind === 'import') importBody(lines, order, names, binary, esm);
-  else inlineBody(lines, order, names, binary);
-  lines.push(exportSource(entries, names, esm));
+  if (!isEsm) lines.push("'use strict';");
+  if (kind === 'import') importBody(lines, order, names, hasBinary, isEsm);
+  else inlineBody(lines, order, names, hasBinary);
+  lines.push(exportSource(entries, names, isEsm));
   return `${lines.join('\n')}\n`;
 };
 

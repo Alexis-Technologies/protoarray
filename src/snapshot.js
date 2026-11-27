@@ -13,7 +13,7 @@ const { SCALARS, enumeration, flags, decimal, interned, deltas } = require('./ty
 
 const FORMAT = 1;
 // Deeper than any schema a person writes, shallow enough for the stack.
-const DEPTH = 64;
+const DEPTH_LEVELS = 64;
 const LAYOUTS = /^(rows|flat|columns)$/;
 // The types whose wire is an integer, or can be checked to be one: they travel
 // as differences with `delta`.
@@ -58,13 +58,14 @@ const isSnapshot = (value) => {
 
 // A list of unique names or values, as enum and flags take them: values are
 // strings or numbers (an enum's only), never `__proto__`.
-const listOf = (values, numbers) => {
+const listOf = (values, hasNumbers) => {
   if (!Array.isArray(values) || values.length === 0) return null;
   const seen = new Set();
   for (let i = 0; i < values.length; i++) {
     const value = values[i];
     const type = typeof value;
-    if (type !== 'string' && !(numbers && type === 'number' && Number.isFinite(value))) return null;
+    const isNumber = hasNumbers && type === 'number' && Number.isFinite(value);
+    if (type !== 'string' && !isNumber) return null;
     const key = `${value}`;
     if (value === '__proto__' || seen.has(key)) return null;
     seen.add(key);
@@ -76,7 +77,7 @@ const listOf = (values, numbers) => {
 // leave off.
 const tailOf = (fields) => {
   let tail = fields.length;
-  while (tail > 0 && !fields[tail - 1].required) tail--;
+  while (tail > 0 && !fields[tail - 1].isRequired) tail--;
   return tail;
 };
 
@@ -127,7 +128,7 @@ const readSnapshot = (context) => {
 
   // Whether an option names this place; the ones that name no place are
   // reported once the whole schema has been read.
-  const marked = (option, path) => {
+  const isMarked = (option, path) => {
     if (!context[option].has(path)) return false;
     used.add(`${option}\u0000${path}`);
     return true;
@@ -135,8 +136,8 @@ const readSnapshot = (context) => {
 
   // A string slot is interned on request, everywhere or at its path.
   const scalar = (type, path) => {
-    const intern = marked('intern', path);
-    if (type === 'string' && (intern || context.internAll)) return interned();
+    const intern = isMarked('intern', path);
+    if (type === 'string' && (intern || context.isInternAll)) return interned();
     if (intern) throw misplaced('intern', 'takes a string', path);
     return SCALARS[type]();
   };
@@ -147,7 +148,7 @@ const readSnapshot = (context) => {
   const baseOf = (name, path) => {
     const types = isObject(snapshot.types) ? snapshot.types : {};
     let current = name;
-    for (let hops = 0; hops < DEPTH; hops++) {
+    for (let hops = 0; hops < DEPTH_LEVELS; hops++) {
       if (SCALARS[current] !== undefined || FORMS.test(current)) return current;
       const entry = Object.hasOwn(types, current) ? types[current] : undefined;
       if (!isObject(entry)) break;
@@ -166,8 +167,8 @@ const readSnapshot = (context) => {
   // A reference by the name of an entity: the record itself or its id, as
   // metaschema's check reads it (`embeds` there).
   const reference = (source, path) => {
-    const many = source.many !== undefined;
-    const name = many ? source.many : source.one;
+    const isMany = source.many !== undefined;
+    const name = isMany ? source.many : source.one;
     if (typeof name !== 'string' || name === '') throw broken('A reference needs a name', path);
     const target = Object.hasOwn(snapshot.entities, name) ? snapshot.entities[name] : undefined;
     const embed = embeds(context.references, source, target);
@@ -175,22 +176,22 @@ const readSnapshot = (context) => {
       throw error('ALX_ERR_UNKNOWN_REFERENCE', `Unknown reference "${name}"`, path);
     }
     let node = null;
-    if (!embed) node = scalar('string', many ? `${path}[]` : path);
+    if (!embed) node = scalar('string', isMany ? `${path}[]` : path);
     else {
       const slot = name === context.entity ? context.selfSlot : context.slotOf(name, path);
       node = { kind: 'ref', name, slot };
     }
-    if (!many) return node;
-    return { kind: 'array', item: node, itemRequired: true, layout: 'rows' };
+    if (!isMany) return node;
+    return { kind: 'array', item: node, isItemRequired: true, layout: 'rows' };
   };
 
   // The differences of a list or a column, on request. A lone number outside
   // a collection laid out in columns has no neighbours to differ from: the
   // option marks its form (and the id) as 1.x marked it, not its wire.
   const differences = (node, path) => {
-    if (!marked('delta', path)) return node;
+    if (!isMarked('delta', path)) return node;
     if (node.kind === 'array' && node.container === undefined && isIntegral(node.item)) {
-      return deltas(node.item, node.itemRequired);
+      return deltas(node.item, node.isItemRequired);
     }
     if (!isIntegral(node)) {
       const text = 'takes an integer, a number, a date or decimals, or a list of them';
@@ -204,17 +205,17 @@ const readSnapshot = (context) => {
   // request, by path.
   const shaped = (node, path) => {
     let out = node;
-    if (marked('sparse', path)) {
+    if (isMarked('sparse', path)) {
       if (out.kind !== 'struct') throw misplaced('sparse', 'takes a struct', path);
-      out = { ...out, sparse: true };
+      out = { ...out, isSparse: true };
     }
-    if (marked('layout', path)) {
+    if (isMarked('layout', path)) {
       const layout = context.layout.get(path);
       if (layout === 'rows' && out.kind !== 'array') {
         throw misplaced('layout', '"rows" takes an array', path);
       }
       if (layout !== 'rows') {
-        if (out.kind !== 'array' || out.item.kind !== 'struct' || out.item.sparse) {
+        if (out.kind !== 'array' || out.item.kind !== 'struct' || out.item.isSparse) {
           throw misplaced('layout', `"${layout}" takes an array of records`, path);
         }
         out = { ...out, layout };
@@ -229,7 +230,7 @@ const readSnapshot = (context) => {
 
   // A field of the snapshot: `{ node, required, def, aliases? }`.
   const field = (source, path, depth) => {
-    if (depth > DEPTH) throw broken('The schema is nested too deeply', path);
+    if (depth > DEPTH_LEVELS) throw broken('The schema is nested too deeply', path);
     if (!isObject(source) || typeof source.type !== 'string') {
       throw broken('A field needs a type', path);
     }
@@ -239,25 +240,25 @@ const readSnapshot = (context) => {
       throw misplaced('intern', 'takes a string', path);
     }
     const node = differences(shaped(parsed, path), path);
-    let required = source.required !== false && source.nullable !== true;
+    let isRequired = source.required !== false && source.nullable !== true;
     // A schema of one type held as a field keeps its own optionality: metaschema
     // checks null against it.
     const inner = source.schema;
     if (isObject(inner) && typeof inner.type === 'string') {
-      if (inner.required === false || inner.nullable === true) required = false;
+      if (inner.required === false || inner.nullable === true) isRequired = false;
     }
-    if (node.nullable === true) required = false;
-    let def = null;
+    if (node.isNullable === true) isRequired = false;
+    let defaultValue = null;
     const value = source.default;
     // A default the wire has no use for (a factory, a Date, a bigint) stays
     // metaschema's to apply; -0 has no JSON form and would tell the backends
     // apart.
     const isScalarDefault = value !== undefined && node.kind === 'scalar' && isPrimitive(value);
     if (isScalarDefault && DEFAULTABLE.test(node.type) && fits(node, value)) {
-      def = value === 0 ? 0 : value;
-      required = false;
+      defaultValue = value === 0 ? 0 : value;
+      isRequired = false;
     }
-    const out = { node, required, def };
+    const out = { node, isRequired, defaultValue };
     if (source.aliases !== undefined) out.aliases = aliasesOf(source.aliases, path);
     return out;
   };
@@ -272,8 +273,9 @@ const readSnapshot = (context) => {
     for (let i = 0; i < keys.length; i++) {
       // A hole reads as undefined: no key.
       const key = keys[i];
-      const valid = typeof key === 'string' && key !== '' && key !== '__proto__' && !seen.has(key);
-      if (!valid) throw broken(text, path);
+      const isValid =
+        typeof key === 'string' && key !== '' && key !== '__proto__' && !seen.has(key);
+      if (!isValid) throw broken(text, path);
       seen.add(key);
       list.push(key);
     }
@@ -304,7 +306,12 @@ const readSnapshot = (context) => {
     }
     if (base === 'array' || base === 'set') {
       const item = field(source.value, `${path}[]`, depth + 1);
-      const node = { kind: 'array', item: item.node, itemRequired: item.required, layout: 'rows' };
+      const node = {
+        kind: 'array',
+        item: item.node,
+        isItemRequired: item.isRequired,
+        layout: 'rows',
+      };
       if (base === 'set') node.container = 'set';
       return node;
     }
@@ -314,7 +321,7 @@ const readSnapshot = (context) => {
       if (!valid) throw broken(`${base === 'map' ? 'A map' : 'An object'} needs a key type`, path);
       const value = field(source.value, `${path}{}`, depth + 1);
       const node = { kind: base === 'map' ? 'map' : 'dict', value: value.node };
-      node.valueRequired = value.required;
+      node.isValueRequired = value.isRequired;
       if (base === 'map') node.key = SCALARS[key]();
       return node;
     }
@@ -324,18 +331,18 @@ const readSnapshot = (context) => {
       // A schema of one type held as a field is that type's snapshot; the
       // field around it says whether it is required.
       if (isObject(inner) && typeof inner.type === 'string') {
-        if (depth > DEPTH) throw broken('The schema is nested too deeply', path);
+        if (depth > DEPTH_LEVELS) throw broken('The schema is nested too deeply', path);
         return typeOf(inner, path, depth + 1);
       }
       return struct(inner, path, depth + 1);
     }
     if (base === 'union') return union(source, path, depth);
     if (source.decimals !== undefined) {
-      const n = source.decimals;
-      if (base !== 'number' || !Number.isInteger(n) || n < 0 || n > 15) {
+      const places = source.decimals;
+      if (base !== 'number' || !Number.isInteger(places) || places < 0 || places > 15) {
         throw broken('decimals is an integer from 0 to 15 on a number', path);
       }
-      return decimal(n);
+      return decimal(places);
     }
     return scalar(base, path);
   };
@@ -348,7 +355,11 @@ const readSnapshot = (context) => {
     const items = [];
     for (let i = 0; i < elements.length; i++) {
       const parsed = field(elements[i], `${path}[${i}]`, depth + 1);
-      items.push({ node: parsed.node, required: parsed.required, def: parsed.def });
+      items.push({
+        node: parsed.node,
+        isRequired: parsed.isRequired,
+        defaultValue: parsed.defaultValue,
+      });
     }
     return { kind: 'tuple', items };
   };
@@ -376,8 +387,8 @@ const readSnapshot = (context) => {
       const entry = {
         key,
         index: fields.length,
-        required: parsed.required,
-        def: parsed.def,
+        isRequired: parsed.isRequired,
+        defaultValue: parsed.defaultValue,
         node: parsed.node,
       };
       if (parsed.aliases !== undefined) entry.aliases = parsed.aliases;
@@ -387,7 +398,7 @@ const readSnapshot = (context) => {
     if (fields.length === 0) {
       throw error('ALX_ERR_INVALID_DEFINITION', 'A struct needs fields', path);
     }
-    return { kind: 'struct', fields, keys, sparse: false, tail: tailOf(fields) };
+    return { kind: 'struct', fields, keys, isSparse: false, tail: tailOf(fields) };
   };
 
   // A discriminated union: every branch is a struct whose discriminator field
@@ -408,13 +419,18 @@ const readSnapshot = (context) => {
       const place = `${path}[${i}]`;
       const node = field(source.union[i], place, depth + 1).node;
       // The tag leads a branch's wire: a mask cannot.
-      if (node.kind === 'struct' && node.sparse) {
+      if (node.kind === 'struct' && node.isSparse) {
         throw misplaced('sparse', 'takes no branch of a union', place);
       }
-      const index = node.kind === 'struct' && !node.sparse ? node.keys.indexOf(key) : -1;
+      const index = node.kind === 'struct' && !node.isSparse ? node.keys.indexOf(key) : -1;
       const tag = index === -1 ? null : node.fields[index];
       // The tag always travels, so the discriminator is neither optional nor defaulted.
-      if (tag === null || tag.node.type !== 'enum' || !tag.required || tag.def !== null) {
+      if (
+        tag === null ||
+        tag.node.type !== 'enum' ||
+        !tag.isRequired ||
+        tag.defaultValue !== null
+      ) {
         throw error(
           'ALX_ERR_INVALID_UNION',
           `A branch must be a struct with the required enum "${key}" without a default`,
@@ -433,7 +449,7 @@ const readSnapshot = (context) => {
         fields.push({ ...item, index: fields.length });
         keys.push(item.key);
       }
-      const shape = { kind: 'struct', fields, keys, sparse: false, tail: tailOf(fields) };
+      const shape = { kind: 'struct', fields, keys, isSparse: false, tail: tailOf(fields) };
       shape.tag = { key, position: index, keys: node.keys, values };
       branches.push({ node: shape, first, count: own.length, source: node });
     }
@@ -455,7 +471,7 @@ const readSnapshot = (context) => {
     const root = field(entity.type, '', 0);
     node = root.node;
     // A root scalar keeps its own optionality; every other root is required.
-    if (node.kind === 'scalar') node = { ...node, required: root.required };
+    if (node.kind === 'scalar') node = { ...node, isRequired: root.isRequired };
   }
   for (let i = 0; i < PLACED.length; i++) {
     const option = PLACED[i];
@@ -483,7 +499,7 @@ const placesOf = (settings) => {
     for (let i = 0; i < paths.length; i++) layout.set(paths[i], given[paths[i]]);
   }
   return {
-    internAll: settings.intern === true,
+    isInternAll: settings.intern === true,
     intern: new Set(Array.isArray(settings.intern) ? settings.intern : []),
     delta: new Set(settings.delta),
     sparse,

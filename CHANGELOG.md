@@ -138,7 +138,7 @@ lint, the code conventions and the test style of alexiskills 1.1.
 - **Every entry of the `exports` map has a size budget** in `scripts/size-budgets.json`, which
   `pnpm size` enforces in CI: the core 24 KB min+gzip, as before, and each subpath with the
   core it requires (an entry without a budget fails too). The core's is 25 KB: the names below
-  took the Node.js entry from 24,470 to 24,687 bytes min+gzip, past the 24 KB of 2.1.
+  took the Node.js entry from 24,469 to 24,687 bytes min+gzip, past the 24 KB of 2.1.
 - **`pnpm test:consumer`** type-checks a consumer that imports the package and its six subpaths
   by name under `nodenext`, as ES module and as CommonJS, through the `exports` map, which tsd
   and `check:dts` never read.

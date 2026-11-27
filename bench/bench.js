@@ -15,14 +15,20 @@
  * through JSON.stringify/JSON.parse as a keyed object. Every shape is measured
  * on the binary wire too (`toBinary`/`fromBinary` of ./binary, both backends),
  * against the same reference.
+ *
+ * Every scenario runs in a process of its own (`--scenario <name>`, which
+ * prints its result as JSON): in one process the harness's call of the
+ * measured function would see every scenario and turn megamorphic, which
+ * skews each one after the first (js-conventions, performance: Measuring).
  */
 
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-
 const vm = require('node:vm');
+
 const metaschema = require('@alexify/metaschema');
+
 const { Schema } = require('../index.js');
 const { resolve } = require('../resolve.js');
 const { toBinary, fromBinary } = require('../binary.js');
@@ -30,6 +36,7 @@ const { toSource } = require('../standalone.js');
 const { parseItems } = require('../stream.js');
 const {
   bench,
+  drain,
   FLAT_OBJECT,
   NESTED_OBJECT,
   RECORDS,
@@ -39,9 +46,13 @@ const {
 
 const BASELINE = path.join(__dirname, 'baseline.json');
 
+// `--scenario <name>` runs that one scenario, in the process the parent starts for it.
 const args = process.argv.slice(2);
-const flags = new Set(args.filter((arg) => arg.startsWith('--')));
-const filter = args.find((arg) => !arg.startsWith('--')) || '';
+const at = args.indexOf('--scenario');
+const scenarioName = at === -1 ? null : args[at + 1];
+const rest = at === -1 ? args : args.slice(0, at).concat(args.slice(at + 2));
+const flags = new Set(rest.filter((arg) => arg.startsWith('--')));
+const filter = rest.find((arg) => !arg.startsWith('--')) || '';
 const json = flags.has('--json');
 
 const percent = (current, base) => {
@@ -184,29 +195,30 @@ const standalone = (schema) => {
 // An async scenario: ops/sec as the median of five rounds, after a warm-up,
 // each round as many runs as fill `budget` milliseconds (a run being slow, a
 // fixed count of them made the spread of a round ±17%).
+// What an async scenario last resolved to, as the sink of helpers.js keeps.
+let settled = null;
+
 const benchAsync = async (name, fn, budget = 250) => {
   const warmed = performance.now();
   let count = 0;
   while (performance.now() - warmed < budget) {
-    await fn();
+    settled = await fn();
     count += 1;
   }
   const samples = [];
   for (let round = 0; round < 5; round++) {
     const start = performance.now();
-    for (let i = 0; i < count; i++) await fn();
+    for (let i = 0; i < count; i++) settled = await fn();
     samples.push((count / (performance.now() - start)) * 1000);
   }
   samples.sort((a, b) => a - b);
   const opsPerSec = Math.round(samples[2]);
   const spread = Math.round(((samples[4] - samples[0]) / opsPerSec) * 100);
-  if (!json) {
-    console.log(
-      `${name.padEnd(60)} ${opsPerSec.toLocaleString('en-US').padStart(12)} ops/sec  ±${spread}%`,
-    );
-  }
   return { name, opsPerSec, spread };
 };
+
+const line = ({ name, opsPerSec, spread }) =>
+  `${name.padEnd(60)} ${opsPerSec.toLocaleString('en-US').padStart(12)} ops/sec  ±${spread}%`;
 
 // Each entry: [label, schema definition, options, value, json reference value].
 // Encoding is measured as it is (the values trusted) and after metaschema's
@@ -283,8 +295,9 @@ const coldStart = (label, definition, options, value, fromSnapshot = false) => {
   return result;
 };
 
-const main = async () => {
-  if (!json) console.log(`Node ${process.version} | ${new Date().toISOString()}\n`);
+// Every scenario: its name, whether it is async, and what it runs. The parent
+// builds them for their names, a child for the one it measures.
+const scenariosOf = () => {
   const rows = from({ array: RECORD });
   const trusting = { flat: from(FLAT, { validate: false }) };
   const native = from(NESTED);
@@ -413,10 +426,6 @@ const main = async () => {
     ['Schema.from (nested snapshot, codegen)', () => Schema.from(nestedSnapshot)],
   ];
 
-  const results = [];
-  for (const [name, fn] of scenarios) {
-    if (name.includes(filter)) results.push(bench(name, fn, { quiet: json }));
-  }
   // The array of a collection read item by item while it arrives, against
   // parsing it whole: the price of not holding the text.
   const streamed = [
@@ -432,8 +441,37 @@ const main = async () => {
     ],
     ['1000 records: parse (rows, whole text)', async () => rows.parse(wires.rows)],
   ];
-  for (const [name, fn] of streamed) {
-    if (name.includes(filter)) results.push(await benchAsync(name, fn));
+  return scenarios
+    .map(([name, fn]) => ({ name, fn, isAsync: false }))
+    .concat(streamed.map(([name, fn]) => ({ name, fn, isAsync: true })));
+};
+
+// One scenario, measured in this process: its result as JSON, with the type of
+// what it last returned, so the work it does is never dead code.
+const runOne = async (name) => {
+  const scenario = scenariosOf().find((entry) => entry.name === name);
+  if (scenario === undefined) throw new Error(`No scenario named "${name}"`);
+  const result = scenario.isAsync
+    ? await benchAsync(name, scenario.fn)
+    : bench(name, scenario.fn, { quiet: true });
+  const sink = scenario.isAsync ? typeof settled : drain();
+  process.stdout.write(JSON.stringify({ ...result, sink }));
+};
+
+const main = async () => {
+  if (!json) console.log(`Node ${process.version} | ${new Date().toISOString()}\n`);
+  const names = scenariosOf()
+    .map((scenario) => scenario.name)
+    .filter((name) => name.includes(filter));
+  const results = [];
+  for (const name of names) {
+    const output = execFileSync(process.execPath, [__filename, '--scenario', name], {
+      encoding: 'utf8',
+      cwd: path.join(__dirname, '..'),
+    });
+    const { sink, ...result } = JSON.parse(output);
+    results.push(result);
+    if (!json) console.log(line(result));
   }
   const cold = [];
   if ('cold start'.includes(filter) || filter === '') {
@@ -465,4 +503,5 @@ const main = async () => {
   if (flags.has('--compare')) compare(results);
 };
 
-main();
+if (scenarioName === null) main();
+else runOne(scenarioName);

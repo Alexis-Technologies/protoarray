@@ -111,6 +111,10 @@ lint, the code conventions and the test style of alexiskills 1.1.
   `--root` another checkout with the same cases: it is what the comments citing their numbers
   at those `new Array(n)` come from. `pnpm bench` of this tree against 2.1.0's, three runs in
   turns, moved its 146 rows by −0.4% at the median, within the noise of the reference rows.
+- **`pnpm bench` runs every scenario in a process of its own** and keeps what the measured
+  function returns in a sink: in one process the harness's call of the measured function saw
+  all 146 scenarios and turned megamorphic, which skewed each one after the first. Its numbers
+  are not comparable with 2.1's, so `bench/baseline.json` is measured again.
 - **A release is `pnpm publish`**: the `release` script is gone.
 - **The package says it is CommonJS** (`"type": "commonjs"`, which Deno needs to read `.js`
   as such) and leaves notes for agents out of the tarball (`"!**/CLAUDE.md"` in `files`).

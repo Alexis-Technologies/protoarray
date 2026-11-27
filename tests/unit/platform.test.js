@@ -47,7 +47,10 @@ describe('Platform', () => {
       delete globalThis.atob;
       // Without the platform's own base64 either: the atob branch is the one under test.
       delete Uint8Array.fromBase64;
-      assert.throws(() => RUNTIME.browser.fromBase64('AQI='), ReferenceError);
+      assert.throws(() => RUNTIME.browser.fromBase64('AQI='), {
+        name: 'ReferenceError',
+        message: /atob/,
+      });
     } finally {
       globalThis.atob = atob;
       if (native !== undefined) Uint8Array.fromBase64 = native;
@@ -188,7 +191,7 @@ describe('Platform', () => {
     const { ucs2Write } = Buffer.prototype;
     delete require.cache[file];
     Buffer.prototype.ucs2Write = undefined;
-    let loaded;
+    let loaded = null;
     try {
       loaded = require(file);
     } finally {

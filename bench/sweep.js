@@ -42,17 +42,17 @@ const option = (name) => {
 const keyOf = (i) => `f${String(i).padStart(5, '0')}`;
 const definitionOf = (n) =>
   Object.fromEntries(Array.from({ length: n }, (_, i) => [keyOf(i), TYPES[i % 4]]));
+// The value of field i of record r: a string, an integer, a boolean, a double in turn.
+const valueOf = (i, r) => {
+  const type = i % 4;
+  if (type === 0) return `v${r}-${i}`;
+  if (type === 1) return r * 1000 + i;
+  if (type === 2) return ((r + i) & 1) === 0;
+  return r + i / 8;
+};
 const recordOf = (n, r) => {
   const out = {};
-  for (let i = 0; i < n; i++) {
-    const type = i % 4;
-    let value;
-    if (type === 0) value = `v${r}-${i}`;
-    else if (type === 1) value = r * 1000 + i;
-    else if (type === 2) value = ((r + i) & 1) === 0;
-    else value = r + i / 8;
-    out[keyOf(i)] = value;
-  }
+  for (let i = 0; i < n; i++) out[keyOf(i)] = valueOf(i, r);
   return out;
 };
 
@@ -85,8 +85,8 @@ const measure = (fn, inputs) => {
 const point = (backend, n) => {
   const definition = definitionOf(n);
   const values = Array.from({ length: RECORDS }, (_, r) => recordOf(n, r));
-  let encode;
-  let decode;
+  let encode = null;
+  let decode = null;
   let label = backend;
   if (backend === 'json') {
     encode = (value) => JSON.stringify(value);

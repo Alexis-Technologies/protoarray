@@ -584,12 +584,20 @@ for (const [backend, options] of BACKENDS) {
         };
         const L = define({ items: { array: 'integer' } }, { ...options, validate });
         const [header] = toBinary(L, { items: [1] });
-        const started = performance.now();
         rejects(L, [header, ...varint(2 ** 24)], 'items');
         rejects(L, [header, ...varint(2 ** 40)], 'items');
         rejects(L, [header, ...LONG, 1, 2, 3], 'items');
         rejects(L, [header, ...INFINITE], 'items');
-        assert.ok(performance.now() - started < 1000, `${label}: counts are bounded, not read`);
+        // A count past the bytes left is refused where it ends, before any item is read: the
+        // offset is the byte after the count, though items follow it.
+        const items = new Array(64).fill(0x02);
+        const refusedAt = (bytes, offset) => {
+          const refusal = { name: 'DecodeError', code: 'ALX_ERR_DECODE_STRUCTURE', offset };
+          assert.throws(() => fromBinary(L, Uint8Array.from(bytes)), refusal, label);
+        };
+        refusedAt([header, ...varint(2 ** 24), ...items], 5);
+        refusedAt([header, ...varint(2 ** 40), ...items], 7);
+        refusedAt([header, ...varint(items.length + 1), ...items], 2);
         const N = define({ items: { array: '?integer' } }, { ...options, validate });
         rejects(N, [toBinary(N, { items: [1] })[0], ...varint(2 ** 24)], 'items');
         const T = define(
@@ -1146,7 +1154,7 @@ describe('Binary', () => {
         for (let cut = 0; cut < bytes[0].length; cut++) {
           assert.throws(
             () => fromBinary(schema, bytes[0].subarray(0, cut)),
-            DecodeError,
+            { name: 'DecodeError', code: 'ALX_ERR_DECODE_STRUCTURE' },
             `seed ${seed}, truncated at ${cut} of ${bytes[0].length}`,
           );
         }
@@ -1209,7 +1217,7 @@ describe('Binary', () => {
         for (let cut = 0; cut < bytes.length; cut++) {
           assert.throws(
             () => fromBinary(A, bytes.subarray(0, cut)),
-            DecodeError,
+            { name: 'DecodeError', code: 'ALX_ERR_DECODE_STRUCTURE' },
             `${label} ${cut}`,
           );
         }
@@ -1341,18 +1349,21 @@ describe('Binary', () => {
       // The error that made generated code fall back is kept on the entry.
       assert.ok(auto[BINARY].fallback instanceof EvalError);
       const forced = define({ id: 'number' }, { codegen: true });
-      assert.throws(() => toBinary(forced, { id: 1 }), EvalError);
+      assert.throws(() => toBinary(forced, { id: 1 }), { name: 'EvalError', message: 'blocked' });
       // A schema left without a codec keeps the error, and throws it again rather
       // than calling a codec it does not have.
       const first = outcome(() => toBinary(forced, { id: 1 }));
       assert.equal(first.name, 'EvalError');
       assert.equal(forced[BINARY].error, forced[BINARY].error);
-      assert.throws(() => fromBinary(forced, Uint8Array.of(1)), EvalError);
+      assert.throws(() => fromBinary(forced, Uint8Array.of(1)), {
+        name: 'EvalError',
+        message: 'blocked',
+      });
       const { build } = closuresBackend;
       closuresBackend.build = () => {
         throw new Error('boom');
       };
-      let broken;
+      let broken = null;
       try {
         broken = define({ id: 'number' });
         assert.throws(() => toBinary(broken, { id: 1 }), { message: 'boom' });
@@ -1376,7 +1387,7 @@ describe('Binary', () => {
       const asked = resolve(W, model(entities('w'), { codegen: true }).Outer, {
         aliases: { 'a.w': 'v' },
       });
-      assert.throws(() => toBinary(asked, tree), EvalError);
+      assert.throws(() => toBinary(asked, tree), { name: 'EvalError', message: 'blocked' });
     } finally {
       codegen.compile = compile;
     }
@@ -1386,7 +1397,7 @@ describe('Binary', () => {
     const S = define({ j: 'json', n: 'number' });
     const other = { j: 'other', n: 2 };
     const expectedOther = toBinary(S, other);
-    let inner;
+    let inner = null;
     const value = {
       j: {
         toJSON() {
@@ -1556,7 +1567,10 @@ describe('Binary', () => {
     assert.deepEqual(fromBinary(Outer, bytes), { in: { n: 1 } });
     assert.equal(Outer[BINARY].reader.bytes, null);
     assert.equal(Outer[BINARY].reader.view, null);
-    assert.throws(() => fromBinary(Outer, bytes.subarray(0, 1)), DecodeError);
+    assert.throws(() => fromBinary(Outer, bytes.subarray(0, 1)), {
+      name: 'DecodeError',
+      code: 'ALX_ERR_DECODE_STRUCTURE',
+    });
     assert.equal(Outer[BINARY].reader.bytes, null);
     // A buffer grown past a mebibyte for one message is let go after it; a
     // smaller one is kept for the next.

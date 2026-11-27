@@ -10,7 +10,7 @@ globalThis.Function = function Blocked() {
   attempts += 1;
   throw new EvalError('Code generation from strings disallowed for this context');
 };
-let protoarray;
+let protoarray = null;
 const snapshot = {
   format: 1,
   root: 'T',

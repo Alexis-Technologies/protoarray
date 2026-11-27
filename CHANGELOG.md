@@ -102,6 +102,11 @@ lint, the code conventions and the test style of alexiskills 1.1.
   gate of CI is 24 KB.
 - **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
   `test()` calls, 566 tests before and after.
+- **The tests read no clock**: the bound of a binary count is its `offset` (the reader refuses a
+  count past the bytes left where the count ends, before an item), and the two linear-time
+  tests run under the runner's `timeout` instead of comparing `Date.now()`. Every error a test
+  expects is matched by its `name` and its `code` or `message`, never by its class alone, and
+  every `let` of the tests and the benchmarks starts with a value.
 - **`bench/arrays.js`** measures every array a codec fills by index, one case per process, and
   `--root` another checkout with the same cases: it is what the comments citing their numbers
   at those `new Array(n)` come from. `pnpm bench` of this tree against 2.1.0's, three runs in

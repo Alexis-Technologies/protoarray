@@ -218,7 +218,7 @@ describe('Registry', () => {
     };
     assert.throws(() => registry.decode([V1.id, [1, 'A']], Numeric), decoding);
     // The pair is not resolved again: the same error, from the registry.
-    let first;
+    let first = null;
     try {
       registry.decode([V1.id, [1, 'A']], Numeric);
     } catch (error) {
@@ -246,7 +246,10 @@ describe('Registry', () => {
         throw new RangeError('not about versions');
       },
     });
-    assert.throws(() => registry.decode([V1.id, []], broken), RangeError);
+    assert.throws(() => registry.decode([V1.id, []], broken), {
+      name: 'RangeError',
+      message: 'not about versions',
+    });
   });
 
   it('should report one id for two versions as a collision, whatever tells them apart', () => {

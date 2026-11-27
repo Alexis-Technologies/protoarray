@@ -491,8 +491,9 @@ describe('Standalone', () => {
         throw new RangeError('not a depth problem');
       },
     };
-    assert.throws(() => copy.encode(broken), RangeError);
-    assert.throws(() => copy.stringify(broken), RangeError);
+    const passed = { name: 'RangeError', message: 'not a depth problem' };
+    assert.throws(() => copy.encode(broken), passed);
+    assert.throws(() => copy.stringify(broken), passed);
   });
 
   it('should provide the runtime of import modules', () => {
@@ -1176,8 +1177,8 @@ describe('Standalone', () => {
         return Reflect.construct(target, args);
       },
     });
-    let bytes;
-    let back;
+    let bytes = null;
+    let back = null;
     try {
       bytes = binary.toBinary(copy, value);
       back = binary.fromBinary(copy, bytes);
@@ -1206,7 +1207,7 @@ describe('Standalone', () => {
     const other = { j: 'other', n: 2, b: new Uint8Array([1]) };
     const expectedOther = binary.toBinary(S, other);
     // A call made while the schema is encoding takes a writer and a reader of its own.
-    let inner;
+    let inner = null;
     const value = {
       j: {
         toJSON() {
@@ -1240,7 +1241,10 @@ describe('Standalone', () => {
         throw new RangeError('not a depth problem');
       },
     };
-    assert.throws(() => copy.toBinary(broken), RangeError);
+    assert.throws(() => copy.toBinary(broken), {
+      name: 'RangeError',
+      message: 'not a depth problem',
+    });
     // A module without binary has no such methods.
     const plainCopy = inlineOf(S);
     assert.equal(plainCopy.toBinary, undefined);

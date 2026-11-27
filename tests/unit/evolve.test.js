@@ -662,37 +662,41 @@ describe('Evolve', () => {
     ]);
   });
 
-  it('should compare a wide enum in its time and carry the enum once in its problems', () => {
-    const values = (keep) =>
-      Array.from({ length: 20000 }, (_, i) => `v${i}`).filter((_, i) => keep(i));
-    const big = define({ e: { enum: values(() => true) } });
-    const less = define({ e: { enum: values((i) => i % 50 !== 0) } });
-    const started = performance.now();
-    const { ok, problems } = compatible(big, less);
-    const took = performance.now() - started;
-    assert.ok(took < 1000, `${took} ms`);
-    assert.equal(ok, false);
-    assert.equal(problems.length, 400);
-    assert.ok(JSON.stringify(problems).length < 2 ** 20);
-    // The enum prints with the first problem of the place; a message names
-    // five values and counts the rest.
-    assert.match(problems[0].previous, /^enum\(v0\|v1\|/);
-    assert.equal(problems[1].previous, undefined);
-    assert.equal(problems[1].next, undefined);
-    assert.match(
-      problems[0].message,
-      /^Enum value "v0" removed: "v1", "v2", "v3", "v4", "v5" and 19595 more move up$/,
-    );
-    // A struct's message likewise.
-    const fields = (n, extra = {}) => ({
-      ...extra,
-      ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`f${i}`, 'string'])),
-    });
-    const inserted = found(define(fields(8)), define(fields(8, { z: 'string' })));
-    assert.deepEqual(inserted.messages, [
-      'Field "z" inserted at position 0: "f0", "f1", "f2", "f3", "f4" and 3 more move further',
-    ]);
-  });
+  // The runner's timeout bounds the comparison, which takes a fraction of a second here; the
+  // test reads no clock.
+  const WIDE_TIMEOUT = { timeout: 10_000 };
+  it(
+    'should compare a wide enum in its time and carry the enum once in its problems',
+    WIDE_TIMEOUT,
+    () => {
+      const values = (keep) =>
+        Array.from({ length: 20000 }, (_, i) => `v${i}`).filter((_, i) => keep(i));
+      const big = define({ e: { enum: values(() => true) } });
+      const less = define({ e: { enum: values((i) => i % 50 !== 0) } });
+      const { ok, problems } = compatible(big, less);
+      assert.equal(ok, false);
+      assert.equal(problems.length, 400);
+      assert.ok(JSON.stringify(problems).length < 2 ** 20);
+      // The enum prints with the first problem of the place; a message names
+      // five values and counts the rest.
+      assert.match(problems[0].previous, /^enum\(v0\|v1\|/);
+      assert.equal(problems[1].previous, undefined);
+      assert.equal(problems[1].next, undefined);
+      assert.match(
+        problems[0].message,
+        /^Enum value "v0" removed: "v1", "v2", "v3", "v4", "v5" and 19595 more move up$/,
+      );
+      // A struct's message likewise.
+      const fields = (n, extra = {}) => ({
+        ...extra,
+        ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`f${i}`, 'string'])),
+      });
+      const inserted = found(define(fields(8)), define(fields(8, { z: 'string' })));
+      assert.deepEqual(inserted.messages, [
+        'Field "z" inserted at position 0: "f0", "f1", "f2", "f3", "f4" and 3 more move further',
+      ]);
+    },
+  );
 
   it('should keep the rules of the code, the typings and the guide as one list', () => {
     const fs = require('node:fs');

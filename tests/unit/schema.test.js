@@ -1275,7 +1275,10 @@ describe('Schema', () => {
       assert.equal(schema.backend, 'closures');
       assert.deepEqual(schema.decode([1]), { id: 1 });
       assert.equal(schema.list.backend, 'closures');
-      assert.throws(() => define({ id: 'number' }, { codegen: true }), EvalError);
+      assert.throws(() => define({ id: 'number' }, { codegen: true }), {
+        name: 'EvalError',
+        message: 'refused',
+      });
       // The cause is kept, off the public surface, so a fallback can be told from a choice.
       assert.ok(schema[FALLBACK] instanceof EvalError);
       assert.equal(schema[FALLBACK].message, 'refused');

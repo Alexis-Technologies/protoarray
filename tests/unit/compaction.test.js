@@ -389,7 +389,7 @@ for (const [backend, options] of BACKENDS) {
         { s: 'string', raw: 'json', 'o?': { x: 'number' } },
         { ...options, intern: ['s'] },
       );
-      let inner;
+      let inner = null;
       const value = {
         s: 'outer',
         get raw() {

@@ -793,12 +793,12 @@ describe('Resolve', () => {
     assert.equal(resolved[SETTINGS].stringify, 'native');
   });
 
-  it('should resolve long enums and many branches in linear time', () => {
-    const values = Array.from({ length: 40000 }, (_, i) => `v${i}`);
+  // Linear, this takes a fraction of a second; quadratic, it takes minutes, past the runner's
+  // timeout, which fails it without the test reading a clock.
+  it('should resolve long enums and many branches in linear time', { timeout: 20_000 }, () => {
+    const values = Array.from({ length: 200_000 }, (_, i) => `v${i}`);
     const enums = (list) => define({ e: { enum: list } });
-    const started = Date.now();
     const resolved = resolve(enums(values), enums(values.slice().reverse()));
-    assert.ok(Date.now() - started < 2000);
     assert.deepEqual(resolved.decode([3]), { e: 'v3' });
   });
 });

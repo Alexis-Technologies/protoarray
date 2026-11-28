@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { Schema, SchemaDefinitionError } = require('../../index.js');
 const { resolve, register } = require('../../resolve.js');
 const { BACKENDS, normalize } = require('../support/backends.js');
+const { bounded } = require('../support/bounded.js');
 const { define, named, model } = require('../support/schema.js');
 
 const incompatible = (writer, reader, expected, options) => {
@@ -795,11 +796,16 @@ describe('Resolve', () => {
   });
 
   // Linear, this takes a fraction of a second; quadratic, it takes minutes, past the runner's
-  // timeout, which fails it without the test reading a clock.
-  it('should resolve long enums and many branches in linear time', { timeout: 20_000 }, () => {
+  // timeout, which fails it (`bounded`).
+  const reversed = () => {
     const values = Array.from({ length: 200_000 }, (_, i) => `v${i}`);
     const enums = (list) => define({ e: { enum: list } });
     const resolved = resolve(enums(values), enums(values.slice().reverse()));
     assert.deepEqual(resolved.decode([3]), { e: 'v3' });
-  });
+  };
+  it(
+    'should resolve long enums and many branches in linear time',
+    { timeout: 20_000 },
+    bounded(reversed),
+  );
 });

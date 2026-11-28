@@ -143,7 +143,8 @@ tests/
   support/          BACKENDS + normalize, define/named/model (metaschema injected), the
                     wire-format vectors, the random generator, its translate and mutate (the
                     reader versions of the resolved parity suites), binary-cases.js (the edges
-                    of the binary wire held to golden-binary.json)
+                    of the binary wire held to golden-binary.json), bounded.js (a test held
+                    to the runner's timeout)
   fixtures/         modules of metaschema schemas for the CLI tests, golden-1x.json,
                     golden-binary.json, standalone-abi1.js (an import module written by 2.0.0)
   types/*.test-d.ts tsd assertions
@@ -697,8 +698,13 @@ adapted to this repository; what they said of protoarray alone is in this file n
   can and one without an entry, and the repository's own; and `scripts/check-pack.js` on packing
   lists (`--list`) that ship too much or too little.
 - No test reads the clock: a count of the binary wire is shown bounded by the `offset` it is
-  refused at, and the two tests of linear time run under the runner's `timeout`
-  (`it(title, { timeout }, fn)`, Node.js 18.7), at sizes a quadratic walk takes minutes on.
+  refused at, and the two tests of linear time (`resolve` of a long enum, `compatible` of a wide
+  enum) run under the runner's `timeout`
+  (`it(title, { timeout }, bounded(fn))`, Node.js 18.7), at sizes a quadratic walk takes
+  minutes on. The timeout races only an async test and fires only once the event loop turns:
+  a synchronous test past it passes, on every Node.js from 18.12 to 24. `bounded` of
+  `tests/support/bounded.js` runs the work, then waits for a timer, which fires after the
+  timeout's own whenever the work outlasted it. A test of linear time goes through it.
 - `tests/consumer/` (`pnpm run test:consumer`) imports the package and its six subpaths by name
   under `nodenext`, as an ES module and as CommonJS: tsd and `check:dts` read the d.ts files by
   path and never the `exports` map. There is no `@types/node`, so its tsconfig has `types: []`.

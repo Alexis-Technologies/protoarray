@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { Schema } = require('../../index.js');
 const { compatible, baseline, restore, register } = require('../../evolve.js');
 const { resolve } = require('../../resolve.js');
+const { bounded } = require('../support/bounded.js');
 const { ms, define, named, model } = require('../support/schema.js');
 const { version } = require('../../package.json');
 
@@ -663,13 +664,13 @@ describe('Evolve', () => {
     ]);
   });
 
-  // The runner's timeout bounds the comparison, which takes a fraction of a second here; the
-  // test reads no clock.
+  // The runner's timeout bounds the comparison (`bounded`), which takes a fraction of a second
+  // here.
   const WIDE_TIMEOUT = { timeout: 10_000 };
   it(
     'should compare a wide enum in its time and carry the enum once in its problems',
     WIDE_TIMEOUT,
-    () => {
+    bounded(() => {
       const values = (keep) =>
         Array.from({ length: 20000 }, (_, i) => `v${i}`).filter((_, i) => keep(i));
       const big = define({ e: { enum: values(() => true) } });
@@ -696,7 +697,7 @@ describe('Evolve', () => {
       assert.deepEqual(inserted.messages, [
         'Field "z" inserted at position 0: "f0", "f1", "f2", "f3", "f4" and 3 more move further',
       ]);
-    },
+    }),
   );
 
   it('should keep the rules of the code, the typings and the guide as one list', () => {

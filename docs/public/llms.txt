@@ -14,7 +14,7 @@ Key facts:
   `Decoded<T>`)
 - Zero runtime dependencies, no build step, about 24 KB min+gzip for the core (24.1 KB the
   Node.js entry, 23.9 KB the browser one); the subpaths `/resolve`, `/registry` and `/stream` add
-  1.8–2.8 KB each, `/evolve` 3.9 KB, `/standalone` 9.3 KB and `/binary` 9.6 KB. protoarray never
+  1.8–2.8 KB each, `/evolve` 4.0 KB, `/standalone` 9.3 KB and `/binary` 9.6 KB. protoarray never
   requires metaschema: it recognises metaschema objects by their brand, reads snapshots as plain
   JSON, and reads a raw definition only with metaschema injected (`{ metaschema }`)
 - The payload is plain JSON: about half the bytes of keyed objects before compression, and faster

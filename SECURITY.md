@@ -6,12 +6,14 @@ Only the latest published minor version of a supported major receives fixes.
 
 | Version | Supported |
 |---|---|
-| 2.x | ✅ |
+| 3.x | ✅ |
+| 2.x | ❌ (upgrade: [Migrating from 2.x](https://protoarray.vercel.app/guide/migrating-from-2); the wire is the same) |
 | 1.x | ❌ (upgrade: [Migrating from 1.x](https://protoarray.vercel.app/guide/migrating-from-1); the wire is the same) |
 
-Node.js: the package declares `engines.node >= 18` and CI runs 18, 20, 22 and 24. A line that
-Node.js itself no longer maintains stays in the matrix while it passes; a failure specific to an
-end-of-life line does not block a release.
+Node.js: the package declares `engines.node >= 18` and CI runs 18.12.0 (the lowest version
+pnpm 10 installs on), the newest 18.x, 20, 22 and 24. A line that Node.js itself no longer
+maintains stays in the matrix while it passes; a failure specific to an end-of-life line does
+not block a release.
 
 ## Reporting a vulnerability
 
@@ -105,19 +107,21 @@ timeline once the report is confirmed.
   linear in its length, and no array is longer than eight times it (a list of nullable items).
   With `validate: false` the values are trusted as on the text wire. `maxDepth` applies to the
   binary wire as to the text one, and the call stack is the limit without it
-  (`ALX_ERR_DECODE_STRUCTURE`, `ALX_ERR_ENCODE_DEPTH`). A `DecodeError` carries `offset`, the reader's position, safe to log. Bound the size
-  of a message on the transport as you bound a payload's: a `bigint` or a `json` slot accepts a
-  string of any length. Encode refuses what the wire has no form for (a string slot without a
-  string, a `bytes` slot without a `Uint8Array`, an `integer` slot without a safe integer: an
-  infinity would never end a varint); a writer keeps a buffer of up to a mebibyte between
-  messages and lets a larger one go after the message.
+  (`ALX_ERR_DECODE_STRUCTURE`, `ALX_ERR_ENCODE_DEPTH`). A `DecodeError` of the binary wire carries
+  `offset`, the reader's position, safe to log. Bound the size of a message on the transport as
+  you bound a payload's: a `bigint` or a `json` slot accepts a string of any length. Encode
+  refuses what the wire has no form for (a string slot without a string, a `bytes` slot without a
+  `Uint8Array`, an `integer` slot without a safe integer: an infinity would never end a varint);
+  a writer keeps a buffer of up to a mebibyte between messages and lets a larger one go after the
+  message.
 - **A baseline is data.** `restore` (`@alexify/protoarray/evolve`) reads a baseline as it reads a
   snapshot: its format and every entry are checked, the snapshots in it go through the checks
   above, only the options that shape the wire are taken from it, and each schema is rebuilt and
   held to the canonical form, the signature and the id it was written with
-  (`ALX_ERR_INVALID_SNAPSHOT` otherwise, naming what differs). A baseline decides which schemas a CI
-  job compares the code against: commit it with the code and review its changes as you review
-  theirs.
+  (`ALX_ERR_INVALID_SNAPSHOT` otherwise, naming what differs). A baseline decides which schemas a
+  CI job compares the code against: commit it with the code and review its changes as you review
+  theirs. `compatible` takes time linear in the lists it compares (the keys, the values of an
+  enum or a union, the names of flags), however many of them changed (quadratic before 3.0).
 - **Code generation.** The codegen backend compiles source text with `new Function` in one place,
   `src/codegen.js`, and only once a schema may use it: a program that builds its schemas with
   `{ codegen: false }`, or loads them from a generated module, never tries (no CSP report).

@@ -7,12 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-28
+
 3.0 gives every error a code of the form every Alexis library uses, `ALX_ERR_*`, and `Error`'s
 constructor, `(message, options = {})`, as alexiskills 1.2 asks of every library and metaschema
-4.0 does. That is all a consumer sees change beyond two errors fixed: the wire, text and binary,
-the canonical form, the ids, the options and the subpaths are those of 2.1, and a standalone
-module written by 2.x with the `import` runtime still loads. The repository also moves to the
-lint, the code conventions and the test style of alexiskills 1.1.
+4.0 does; every `DecodeError` has one shape, `id` and `offset` included, and the command line
+answers `--version` and names `ALX_ERR_MODULE` for a module that throws without a code. Beyond
+that and three fixes, among them `compatible()` in linear time on a list with many changes, a
+consumer sees nothing change: the wire, text and binary, the canonical form, the ids, the options and the
+subpaths are those of 2.1, and a standalone module written by 2.x with the `import` runtime still
+loads. The repository moves to the lint, the layout, the names and the test style of alexiskills
+1.1 and 1.2, and the package checks what it ships: its packing list, a size budget per entry and
+its types as a consumer imports them.
 
 ### Changed (breaking)
 
@@ -103,9 +109,9 @@ lint, the code conventions and the test style of alexiskills 1.1.
   bound ones, 12 nested ternaries `if`s, and the generated code of both backends is the same
   text as before. A loop in place of `every` passes over a hole as `every` did (alexiskills
   1.1.2), so a sparse array decoded in process, the words of a flags mask or the string table
-  of an interned payload, reads as in 2.1. The loops cost the core about 850 bytes: the
-  Node.js entry is 23.6 KB min+gzip (22.7 before), the browser one 23.4 KB (22.6), so the size
-  gate of CI is 24 KB.
+  of an interned payload, reads as in 2.1. The loops cost the core about 850 bytes (the Node.js
+  entry from 22.7 to 23.6 KB min+gzip, the browser one from 22.6 to 23.4), past the 23 KB gate
+  of 2.1.
 - **The layout of alexiskills 1.2 in `src/` and `bin/`**, with no behaviour change and the
   generated code of both wires the same text: each module's literal constants come before its
   functions and its classes after them, its exports in the order it declares them, its requires
@@ -144,9 +150,10 @@ lint, the code conventions and the test style of alexiskills 1.1.
   repository (notes for agents, tests, docs, benchmarks, scripts) or a file `package.json`
   names that does not ship; `prepublishOnly` and CI run it.
 - **Every entry of the `exports` map has a size budget** in `scripts/size-budgets.json`, which
-  `pnpm size` enforces in CI: the core 24 KB min+gzip, as before, and each subpath with the
-  core it requires (an entry without a budget fails too). The core's is 25 KB: the names below
-  took the Node.js entry from 24,469 to 24,687 bytes min+gzip, past the 24 KB of 2.1.
+  `pnpm size` enforces in CI: the core's is 25 KB min+gzip (the gate of 2.1 was 23 KB), each
+  subpath's holds it with the core it requires, and an entry without a budget fails too. The
+  loops of the lint took the core past 23 KB, the names of alexiskills 1.2 past 24 (the Node.js
+  entry from 24,469 to 24,687 bytes): it is 24.1 KB, the browser one 23.9 KB.
 - **`pnpm test:consumer`** type-checks a consumer that imports the package and its six subpaths
   by name under `nodenext`, as ES module and as CommonJS, through the `exports` map, which tsd
   and `check:dts` never read.
@@ -168,8 +175,12 @@ lists every code):
    type: number', { code: 'ALX_ERR_DECODE_TYPE', path: 'id' })`.
 3. Write the standalone modules of the `inline` runtime again (`protoarray compile`): they carry
    the codes of the version that wrote them. Modules of the `import` runtime need nothing.
-4. A script that reads the command line's `--json` reads `ALX_ERR_USAGE` and `ALX_ERR_REFUSED`;
-   the exit codes are the same.
+4. A script that reads the command line's `--json` reads `ALX_ERR_USAGE` and `ALX_ERR_REFUSED`,
+   and `ALX_ERR_MODULE` with a `name` where a module threw without a code of its own; the exit
+   codes are the same.
+5. Code that tells an envelope's error or a binary one by its keys (`'id' in error`,
+   `Object.hasOwn(error, 'offset')`) tests the values: every `DecodeError` has both keys,
+   `undefined` where they do not apply.
 
 ## [2.1.0] - 2026-10-21
 
@@ -746,7 +757,8 @@ sides share, so keys never go over the wire and `JSON.parse` has less to do.
 - **CI** on GitHub Actions and a VitePress documentation site at
   [protoarray.vercel.app](https://protoarray.vercel.app/).
 
-[unreleased]: https://github.com/Alexis-Technologies/protoarray/compare/v2.1.0...HEAD
+[unreleased]: https://github.com/Alexis-Technologies/protoarray/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/Alexis-Technologies/protoarray/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/Alexis-Technologies/protoarray/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Alexis-Technologies/protoarray/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/Alexis-Technologies/protoarray/compare/v1.0.0...v1.1.0

@@ -35,12 +35,14 @@ requires the core and registers nothing until it is asked to.
 
 ```mermaid
 flowchart LR
-    REG["./registry · 2.5 KB<br/>SchemaRegistry · the [id, payload] envelope"] --> CORE
-    RES["./resolve · 1.9 KB<br/>resolve(writer, reader)"] --> CORE
+    REG["./registry · 2.8 KB<br/>SchemaRegistry · the [id, payload] envelope"] --> CORE
+    RES["./resolve · 2.0 KB<br/>resolve(writer, reader)"] --> CORE
     STR["./stream · 1.8 KB<br/>NDJSON · TransformStreams · parseItems"] --> CORE
-    STA["./standalone · 8.2 KB<br/>toSource · the runtimes · both wires"] --> CORE
-    BIN["./binary · 8.6 KB<br/>toBinary · fromBinary"] --> CORE
-    CLI["bin/protoarray.js<br/>protoarray compile"] --> STA
+    EVO["./evolve · 4.0 KB<br/>compatible · baseline · restore"] --> CORE
+    STA["./standalone · 9.3 KB<br/>toSource · the runtimes · both wires"] --> CORE
+    BIN["./binary · 9.6 KB<br/>toBinary · fromBinary"] --> CORE
+    CLI["bin/protoarray.js<br/>compile · snapshot · check"] --> STA
+    CLI --> EVO
     CORE["@alexify/protoarray · 23.9 KB<br/>Schema · encode · decode · stringify · parse<br/>both backends · every type and layout"]
     MS["@alexify/metaschema<br/>(optional, injected)"] -.->|"{ metaschema } reads a definition"| CORE
 ```

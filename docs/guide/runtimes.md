@@ -120,6 +120,7 @@ backend always does.
 | `@alexify/protoarray/registry`, over the core (it brings `resolve`) | +2.8 KB |
 | `@alexify/protoarray/resolve`, over the core | +2.0 KB |
 | `@alexify/protoarray/stream`, over the core | +1.8 KB |
+| `@alexify/protoarray/evolve`, over the core | +4.0 KB |
 | `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +9.3 KB |
 | `@alexify/protoarray/binary`, over the core | +9.6 KB |
 

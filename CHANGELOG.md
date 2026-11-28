@@ -143,6 +143,10 @@ its types as a consumer imports them.
   function returns in a sink: in one process the harness's call of the measured function saw
   all 146 scenarios and turned megamorphic, which skewed each one after the first. Its numbers
   are not comparable with 2.1's, so `bench/baseline.json` is measured again.
+- **The comparison, the cold start, the bundle sizes and every release are measured again** for
+  3.0, each in one run: on the same machine under a newer macOS every library is about a third
+  faster than in the tables of 2.1, protoarray as much as the others, and 3.0 is within 6% of
+  2.1 on every scenario, backend and wire.
 - **A release is `pnpm publish`**: the `release` script is gone.
 - **The package says it is CommonJS** (`"type": "commonjs"`, which Deno needs to read `.js`
   as such) and leaves notes for agents out of the tarball (`"!**/CLAUDE.md"` in `files`).

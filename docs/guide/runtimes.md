@@ -58,7 +58,7 @@ every field. That store is what the fallback costs. On decode it is about 60 ns 
 and 39, as the table below measures (`pnpm bench:sweep`: records of string, integer, boolean and
 number fields, 128 of them in rotation, each backend in a fresh process; Node.js 24, Apple M3
 Max). So on a typical record the closures backend stays near `JSON.stringify` and `JSON.parse` of
-the keyed object, a little ahead on one record and a little behind on a list, where the codegen
+the keyed object, a little ahead on one record and on a list, where the codegen
 backend is ×1.5 and ×1.8. The gap to generated code is structural: the closures are the same code
 for every schema, so the engine's inline caches meet every schema's keys at the same sites, while
 generated code has sites of its own per schema. Both backends grow linearly with the number of

@@ -59,8 +59,8 @@ features:
     link: /guide/streaming
     linkText: Streaming
   - icon: 🪶
-    title: Zero dependencies, about 22 KB
-    details: "No runtime dependencies and about 22 KB min+gzip; the registry, resolve, streams and standalone modules are subpaths you import when you need them. CommonJS with ESM named imports, TypeScript types from the metaschema schema."
+    title: Zero dependencies, about 24 KB
+    details: "No runtime dependencies and about 24 KB min+gzip; the registry, resolve, streams and standalone modules are subpaths you import when you need them. CommonJS with ESM named imports, TypeScript types from the metaschema schema."
     link: /guide/runtimes
     linkText: Runtimes
 ---
@@ -74,9 +74,9 @@ import BenchCompare from './.vitepress/theme/components/BenchCompare.vue';
 protoarray is measured against JSON and eleven JavaScript codecs on the same seven payloads, each
 library in a fresh process and checked to give the value back before it is timed. The chart shows
 a round trip, one encode and one decode; pick a scenario, or encode, decode and the payload sizes
-on their own. protoarray is the fastest encoder on records, strings and tagged messages and has
-the fastest round trip of one record, decodes faster than JSON on every payload and faster than
-every codec on long strings, and writes about half the bytes of JSON. msgpackr's shared
+on their own. protoarray is the fastest encoder on records, strings and tagged messages and is
+level with msgpackr's shared structures on the round trip of one record, decodes faster than
+JSON on every payload and faster than every codec on long strings, and writes about half the bytes of JSON. msgpackr's shared
 structures decode faster on the other payloads, and mostly numeric ones are the honest
 exception of the text wire, where avsc and msgpackr lead. On the binary wire
 (`@alexify/protoarray/binary`, the `binary wire` rows) the same schema has the fastest round trip

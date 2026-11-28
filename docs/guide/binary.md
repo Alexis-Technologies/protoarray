@@ -41,8 +41,8 @@ Reading.list.toBinary([value, value]); // the rows of a list, through the same c
 
 The choice is the channel's and the payload's, not a question of which wire is "faster": over a
 round trip the binary wire is ahead of the text wire on every payload of the
-[comparison](/guide/benchmarks#compared-with-other-libraries), from ×1.15 on long strings and
-×1.2 on one record to ×6.3 on 32 doubles, and it has the fastest round trip of every library
+[comparison](/guide/benchmarks#compared-with-other-libraries), from ×1.2 on one record and ×1.25
+on long strings to ×6.3 on 32 doubles, and it has the fastest round trip of every library
 measured there on all seven payloads, the binary codecs written in JavaScript included. It writes
 fewer bytes than the text wire before compression on every payload but long strings, which past 21
 characters travel as UTF-16. What it does not speed up: a `json` (`any`) slot travels as its JSON text inside

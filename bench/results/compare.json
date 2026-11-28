@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-21T17:47:59.610Z",
+  "generatedAt": "2026-11-28T20:51:36.424Z",
   "machine": {
     "cpu": "Apple M3 Max",
     "cores": 16,
     "memoryGb": 64,
-    "os": "darwin 25.6.0 (arm64)",
+    "os": "darwin 27.2.0 (arm64)",
     "node": "v24.14.1",
     "v8": "13.6.233.17-node.44"
   },
@@ -30,72 +30,72 @@
       "name": "protoarray",
       "variant": "codegen",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-snapshot",
       "name": "protoarray",
       "variant": "codegen, from a snapshot",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-closures",
       "name": "protoarray",
       "variant": "closures, no eval",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-standalone",
       "name": "protoarray",
       "variant": "standalone module, no eval",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-checked",
       "name": "protoarray",
       "variant": "codegen + metaschema check",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-columns",
       "name": "protoarray",
       "variant": "columns layout",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-compact",
       "name": "protoarray",
       "variant": "columns, delta + intern",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "text",
-      "commit": "7811039"
+      "commit": "abe9986"
     },
     {
       "id": "protoarray-binary",
       "name": "protoarray",
       "variant": "binary wire",
       "package": "@alexify/protoarray",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "family": "binary",
-      "commit": "395129b"
+      "commit": "abe9986"
     },
     {
       "id": "protobufjs",
@@ -202,16 +202,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 1393246,
-            "min": 1376054,
-            "max": 1399510,
-            "spread": 2
+            "median": 1922045,
+            "min": 1844036,
+            "max": 1936745,
+            "spread": 5
           },
           "decode": {
-            "median": 970015,
-            "min": 967964,
-            "max": 975521,
-            "spread": 1
+            "median": 1286616,
+            "min": 1223087,
+            "max": 1318732,
+            "spread": 7
           },
           "bytes": {
             "raw": 266,
@@ -221,16 +221,16 @@
         },
         "protoarray": {
           "encode": {
-            "median": 2056757,
-            "min": 2047871,
-            "max": 2082045,
-            "spread": 2
+            "median": 2803277,
+            "min": 2666021,
+            "max": 2855196,
+            "spread": 7
           },
           "decode": {
-            "median": 1724546,
-            "min": 1702623,
-            "max": 1729013,
-            "spread": 2
+            "median": 2355290,
+            "min": 2264582,
+            "max": 2381752,
+            "spread": 5
           },
           "bytes": {
             "raw": 135,
@@ -240,16 +240,16 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 1546083,
-            "min": 1532650,
-            "max": 1561911,
-            "spread": 2
+            "median": 2112475,
+            "min": 2040578,
+            "max": 2136015,
+            "spread": 5
           },
           "decode": {
-            "median": 1051706,
-            "min": 1041830,
-            "max": 1052074,
-            "spread": 1
+            "median": 1417096,
+            "min": 1365120,
+            "max": 1434237,
+            "spread": 5
           },
           "bytes": {
             "raw": 135,
@@ -259,16 +259,16 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 2029812,
-            "min": 2017339,
-            "max": 2073288,
+            "median": 2758162,
+            "min": 2732553,
+            "max": 2813617,
             "spread": 3
           },
           "decode": {
-            "median": 1592427,
-            "min": 1578958,
-            "max": 1613290,
-            "spread": 2
+            "median": 2257070,
+            "min": 2149615,
+            "max": 2259568,
+            "spread": 5
           },
           "bytes": {
             "raw": 135,
@@ -278,16 +278,16 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 1146010,
-            "min": 1113748,
-            "max": 1149834,
-            "spread": 3
+            "median": 1534569,
+            "min": 1508792,
+            "max": 1570201,
+            "spread": 4
           },
           "decode": {
-            "median": 1701545,
-            "min": 1666784,
-            "max": 1715755,
-            "spread": 3
+            "median": 2309568,
+            "min": 2289759,
+            "max": 2333732,
+            "spread": 2
           },
           "bytes": {
             "raw": 135,
@@ -297,16 +297,16 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 1398695,
-            "min": 1394156,
-            "max": 1407265,
-            "spread": 1
+            "median": 1913861,
+            "min": 1858883,
+            "max": 1920568,
+            "spread": 3
           },
           "decode": {
-            "median": 1472331,
-            "min": 1462672,
-            "max": 1477554,
-            "spread": 1
+            "median": 1966779,
+            "min": 1902848,
+            "max": 1979804,
+            "spread": 4
           },
           "bytes": {
             "raw": 115,
@@ -316,16 +316,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 487218,
-            "min": 477972,
-            "max": 500545,
-            "spread": 5
+            "median": 683406,
+            "min": 656684,
+            "max": 695471,
+            "spread": 6
           },
           "decode": {
-            "median": 560158,
-            "min": 558553,
-            "max": 561644,
-            "spread": 1
+            "median": 810045,
+            "min": 779608,
+            "max": 813771,
+            "spread": 4
           },
           "bytes": {
             "raw": 115,
@@ -335,16 +335,16 @@
         },
         "avsc": {
           "encode": {
-            "median": 1626234,
-            "min": 1611124,
-            "max": 1644734,
-            "spread": 2
+            "median": 2422350,
+            "min": 2356114,
+            "max": 2425780,
+            "spread": 3
           },
           "decode": {
-            "median": 1738513,
-            "min": 1729421,
-            "max": 1741685,
-            "spread": 1
+            "median": 2473544,
+            "min": 2437871,
+            "max": 2492614,
+            "spread": 2
           },
           "bytes": {
             "raw": 97,
@@ -354,16 +354,16 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 1187227,
-            "min": 1177312,
-            "max": 1192431,
-            "spread": 1
+            "median": 1662940,
+            "min": 1628592,
+            "max": 1677562,
+            "spread": 3
           },
           "decode": {
-            "median": 703240,
-            "min": 683764,
-            "max": 709563,
-            "spread": 4
+            "median": 1008497,
+            "min": 973152,
+            "max": 1020649,
+            "spread": 5
           },
           "bytes": {
             "raw": 206,
@@ -373,16 +373,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 1413209,
-            "min": 1407875,
-            "max": 1424180,
-            "spread": 1
+            "median": 2036431,
+            "min": 1995728,
+            "max": 2049580,
+            "spread": 3
           },
           "decode": {
-            "median": 2605367,
-            "min": 2572078,
-            "max": 2612688,
-            "spread": 2
+            "median": 3470210,
+            "min": 2967903,
+            "max": 3608608,
+            "spread": 18
           },
           "bytes": {
             "raw": 108,
@@ -392,16 +392,16 @@
         },
         "msgpack": {
           "encode": {
-            "median": 743786,
-            "min": 736252,
-            "max": 748994,
-            "spread": 2
+            "median": 1021096,
+            "min": 1011510,
+            "max": 1022501,
+            "spread": 1
           },
           "decode": {
-            "median": 682968,
-            "min": 674082,
-            "max": 687012,
-            "spread": 2
+            "median": 935508,
+            "min": 889930,
+            "max": 942972,
+            "spread": 6
           },
           "bytes": {
             "raw": 198,
@@ -411,15 +411,15 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 778290,
-            "min": 772144,
-            "max": 782531,
-            "spread": 1
+            "median": 1066453,
+            "min": 1032746,
+            "max": 1070873,
+            "spread": 4
           },
           "decode": {
-            "median": 664618,
-            "min": 659760,
-            "max": 670493,
+            "median": 905893,
+            "min": 900557,
+            "max": 919684,
             "spread": 2
           },
           "bytes": {
@@ -430,16 +430,16 @@
         },
         "bson": {
           "encode": {
-            "median": 620067,
-            "min": 614653,
-            "max": 623726,
-            "spread": 1
+            "median": 852628,
+            "min": 804314,
+            "max": 858699,
+            "spread": 6
           },
           "decode": {
-            "median": 487593,
-            "min": 480852,
-            "max": 489864,
-            "spread": 2
+            "median": 673313,
+            "min": 636451,
+            "max": 674144,
+            "spread": 6
           },
           "bytes": {
             "raw": 298,
@@ -449,16 +449,16 @@
         },
         "v8": {
           "encode": {
-            "median": 644403,
-            "min": 641149,
-            "max": 666676,
-            "spread": 4
+            "median": 876059,
+            "min": 785334,
+            "max": 966298,
+            "spread": 21
           },
           "decode": {
-            "median": 485043,
-            "min": 471869,
-            "max": 490931,
-            "spread": 4
+            "median": 642916,
+            "min": 559983,
+            "max": 646488,
+            "spread": 13
           },
           "bytes": {
             "raw": 245,
@@ -468,16 +468,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 124081,
-            "min": 121333,
-            "max": 124160,
-            "spread": 2
+            "median": 158683,
+            "min": 152762,
+            "max": 160082,
+            "spread": 5
           },
           "decode": {
-            "median": 869721,
-            "min": 867628,
-            "max": 870721,
-            "spread": 0
+            "median": 1116390,
+            "min": 1109040,
+            "max": 1126013,
+            "spread": 2
           },
           "bytes": {
             "raw": 275,
@@ -487,16 +487,16 @@
         },
         "devalue": {
           "encode": {
-            "median": 298033,
-            "min": 292985,
-            "max": 301162,
+            "median": 385672,
+            "min": 376388,
+            "max": 388118,
             "spread": 3
           },
           "decode": {
-            "median": 482851,
-            "min": 478981,
-            "max": 487387,
-            "spread": 2
+            "median": 621308,
+            "min": 606682,
+            "max": 622233,
+            "spread": 3
           },
           "bytes": {
             "raw": 311,
@@ -506,15 +506,15 @@
         },
         "fast-json-stringify": {
           "encode": {
-            "median": 1772179,
-            "min": 1757642,
-            "max": 1779298,
-            "spread": 1
+            "median": 2257677,
+            "min": 2249292,
+            "max": 2284812,
+            "spread": 2
           },
           "decode": {
-            "median": 942027,
-            "min": 936665,
-            "max": 955200,
+            "median": 1233850,
+            "min": 1223175,
+            "max": 1242140,
             "spread": 2
           },
           "bytes": {
@@ -525,16 +525,16 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 2233348,
-            "min": 2189424,
-            "max": 2254247,
-            "spread": 3
+            "median": 3039662,
+            "min": 2906661,
+            "max": 3099952,
+            "spread": 6
           },
           "decode": {
-            "median": 2288904,
-            "min": 2228351,
-            "max": 2302123,
-            "spread": 3
+            "median": 3016784,
+            "min": 2899111,
+            "max": 3051922,
+            "spread": 5
           },
           "bytes": {
             "raw": 125,
@@ -551,16 +551,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 1466,
-            "min": 1459,
-            "max": 1467,
-            "spread": 1
+            "median": 1832,
+            "min": 1807,
+            "max": 1861,
+            "spread": 3
           },
           "decode": {
-            "median": 891,
-            "min": 885,
-            "max": 897,
-            "spread": 1
+            "median": 1149,
+            "min": 1128,
+            "max": 1163,
+            "spread": 3
           },
           "bytes": {
             "raw": 271215,
@@ -570,16 +570,16 @@
         },
         "protoarray": {
           "encode": {
-            "median": 1971,
-            "min": 1938,
-            "max": 1980,
-            "spread": 2
+            "median": 2611,
+            "min": 2542,
+            "max": 2658,
+            "spread": 4
           },
           "decode": {
-            "median": 1491,
-            "min": 1458,
-            "max": 1497,
-            "spread": 3
+            "median": 1857,
+            "min": 1799,
+            "max": 1885,
+            "spread": 5
           },
           "bytes": {
             "raw": 140738,
@@ -589,16 +589,16 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 1425,
-            "min": 1423,
-            "max": 1437,
+            "median": 1881,
+            "min": 1866,
+            "max": 1885,
             "spread": 1
           },
           "decode": {
-            "median": 962,
-            "min": 961,
-            "max": 964,
-            "spread": 0
+            "median": 1241,
+            "min": 1214,
+            "max": 1254,
+            "spread": 3
           },
           "bytes": {
             "raw": 140738,
@@ -608,15 +608,15 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 1995,
-            "min": 1974,
-            "max": 2018,
-            "spread": 2
+            "median": 2626,
+            "min": 2582,
+            "max": 2669,
+            "spread": 3
           },
           "decode": {
-            "median": 1527,
-            "min": 1480,
-            "max": 1529,
+            "median": 2014,
+            "min": 1956,
+            "max": 2022,
             "spread": 3
           },
           "bytes": {
@@ -627,15 +627,15 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 1090,
-            "min": 1083,
-            "max": 1095,
-            "spread": 1
+            "median": 1450,
+            "min": 1422,
+            "max": 1471,
+            "spread": 3
           },
           "decode": {
-            "median": 1471,
-            "min": 1453,
-            "max": 1479,
+            "median": 1887,
+            "min": 1866,
+            "max": 1913,
             "spread": 2
           },
           "bytes": {
@@ -646,16 +646,16 @@
         },
         "protoarray-columns": {
           "encode": {
-            "median": 2030,
-            "min": 2026,
-            "max": 2061,
-            "spread": 2
+            "median": 2781,
+            "min": 2724,
+            "max": 2812,
+            "spread": 3
           },
           "decode": {
-            "median": 1519,
-            "min": 1494,
-            "max": 1521,
-            "spread": 2
+            "median": 2051,
+            "min": 2011,
+            "max": 2102,
+            "spread": 4
           },
           "bytes": {
             "raw": 138758,
@@ -665,16 +665,16 @@
         },
         "protoarray-compact": {
           "encode": {
-            "median": 2284,
-            "min": 2236,
-            "max": 2310,
-            "spread": 3
+            "median": 2970,
+            "min": 2873,
+            "max": 2981,
+            "spread": 4
           },
           "decode": {
-            "median": 1676,
-            "min": 1654,
-            "max": 1688,
-            "spread": 2
+            "median": 2298,
+            "min": 2246,
+            "max": 2334,
+            "spread": 4
           },
           "bytes": {
             "raw": 114965,
@@ -684,16 +684,16 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 1301,
-            "min": 1283,
-            "max": 1305,
-            "spread": 2
+            "median": 1749,
+            "min": 1668,
+            "max": 1781,
+            "spread": 6
           },
           "decode": {
-            "median": 1403,
-            "min": 1400,
-            "max": 1407,
-            "spread": 0
+            "median": 1893,
+            "min": 1879,
+            "max": 1899,
+            "spread": 1
           },
           "bytes": {
             "raw": 120459,
@@ -703,16 +703,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 617,
-            "min": 614,
-            "max": 619,
-            "spread": 1
+            "median": 847,
+            "min": 830,
+            "max": 850,
+            "spread": 2
           },
           "decode": {
-            "median": 587,
-            "min": 579,
-            "max": 588,
-            "spread": 2
+            "median": 800,
+            "min": 777,
+            "max": 813,
+            "spread": 5
           },
           "bytes": {
             "raw": 120459,
@@ -722,16 +722,16 @@
         },
         "avsc": {
           "encode": {
-            "median": 1399,
-            "min": 1394,
-            "max": 1405,
-            "spread": 1
+            "median": 1918,
+            "min": 1848,
+            "max": 1934,
+            "spread": 4
           },
           "decode": {
-            "median": 1793,
-            "min": 1768,
-            "max": 1803,
-            "spread": 2
+            "median": 2427,
+            "min": 2416,
+            "max": 2446,
+            "spread": 1
           },
           "bytes": {
             "raw": 101839,
@@ -741,16 +741,16 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 1219,
-            "min": 1211,
-            "max": 1220,
-            "spread": 1
+            "median": 1675,
+            "min": 1596,
+            "max": 1686,
+            "spread": 5
           },
           "decode": {
-            "median": 726,
-            "min": 724,
-            "max": 731,
-            "spread": 1
+            "median": 1026,
+            "min": 983,
+            "max": 1038,
+            "spread": 5
           },
           "bytes": {
             "raw": 210061,
@@ -760,16 +760,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 1538,
-            "min": 1521,
-            "max": 1542,
-            "spread": 1
+            "median": 2111,
+            "min": 2036,
+            "max": 2124,
+            "spread": 4
           },
           "decode": {
-            "median": 2867,
-            "min": 2776,
-            "max": 2902,
-            "spread": 4
+            "median": 3919,
+            "min": 3916,
+            "max": 3977,
+            "spread": 2
           },
           "bytes": {
             "raw": 112274,
@@ -779,16 +779,16 @@
         },
         "msgpack": {
           "encode": {
-            "median": 781,
-            "min": 774,
-            "max": 784,
-            "spread": 1
+            "median": 1058,
+            "min": 1039,
+            "max": 1071,
+            "spread": 3
           },
           "decode": {
-            "median": 702,
-            "min": 691,
-            "max": 707,
-            "spread": 2
+            "median": 961,
+            "min": 932,
+            "max": 970,
+            "spread": 4
           },
           "bytes": {
             "raw": 202061,
@@ -798,15 +798,15 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 1373,
-            "min": 1362,
-            "max": 1380,
+            "median": 1877,
+            "min": 1858,
+            "max": 1884,
             "spread": 1
           },
           "decode": {
-            "median": 2340,
-            "min": 2312,
-            "max": 2364,
+            "median": 3190,
+            "min": 3145,
+            "max": 3204,
             "spread": 2
           },
           "bytes": {
@@ -817,16 +817,16 @@
         },
         "bson": {
           "encode": {
-            "median": 635,
-            "min": 634,
-            "max": 639,
-            "spread": 1
+            "median": 828,
+            "min": 821,
+            "max": 859,
+            "spread": 5
           },
           "decode": {
-            "median": 471,
-            "min": 468,
-            "max": 472,
-            "spread": 1
+            "median": 603,
+            "min": 598,
+            "max": 644,
+            "spread": 8
           },
           "bytes": {
             "raw": 306979,
@@ -836,15 +836,15 @@
         },
         "v8": {
           "encode": {
-            "median": 1234,
-            "min": 1210,
-            "max": 1267,
+            "median": 1686,
+            "min": 1638,
+            "max": 1719,
             "spread": 5
           },
           "decode": {
-            "median": 664,
-            "min": 662,
-            "max": 667,
+            "median": 938,
+            "min": 937,
+            "max": 942,
             "spread": 1
           },
           "bytes": {
@@ -855,16 +855,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 105,
-            "min": 102,
-            "max": 106,
-            "spread": 4
+            "median": 146,
+            "min": 139,
+            "max": 147,
+            "spread": 5
           },
           "decode": {
-            "median": 904,
-            "min": 899,
-            "max": 910,
-            "spread": 1
+            "median": 1226,
+            "min": 1182,
+            "max": 1234,
+            "spread": 4
           },
           "bytes": {
             "raw": 271224,
@@ -874,16 +874,16 @@
         },
         "devalue": {
           "encode": {
-            "median": 249,
-            "min": 231,
-            "max": 251,
+            "median": 350,
+            "min": 324,
+            "max": 353,
             "spread": 8
           },
           "decode": {
-            "median": 549,
-            "min": 542,
-            "max": 553,
-            "spread": 2
+            "median": 754,
+            "min": 733,
+            "max": 761,
+            "spread": 4
           },
           "bytes": {
             "raw": 311515,
@@ -893,15 +893,15 @@
         },
         "fast-json-stringify": {
           "encode": {
-            "median": 1659,
-            "min": 1587,
-            "max": 1673,
-            "spread": 5
+            "median": 2275,
+            "min": 2205,
+            "max": 2288,
+            "spread": 4
           },
           "decode": {
-            "median": 884,
-            "min": 881,
-            "max": 887,
+            "median": 1237,
+            "min": 1231,
+            "max": 1242,
             "spread": 1
           },
           "bytes": {
@@ -912,16 +912,16 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 3129,
-            "min": 3073,
-            "max": 3134,
+            "median": 4241,
+            "min": 4173,
+            "max": 4260,
             "spread": 2
           },
           "decode": {
-            "median": 2303,
-            "min": 2270,
-            "max": 2333,
-            "spread": 3
+            "median": 3071,
+            "min": 3031,
+            "max": 3178,
+            "spread": 5
           },
           "bytes": {
             "raw": 129625,
@@ -938,16 +938,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 6800381,
-            "min": 6769439,
-            "max": 6833699,
-            "spread": 1
+            "median": 9240540,
+            "min": 8819093,
+            "max": 9527358,
+            "spread": 8
           },
           "decode": {
-            "median": 4562955,
-            "min": 4520364,
-            "max": 4583306,
-            "spread": 1
+            "median": 6360747,
+            "min": 6350967,
+            "max": 6450834,
+            "spread": 2
           },
           "bytes": {
             "raw": 33,
@@ -957,16 +957,16 @@
         },
         "protoarray": {
           "encode": {
-            "median": 7381875,
-            "min": 7053149,
-            "max": 7524343,
-            "spread": 6
+            "median": 9719901,
+            "min": 9419777,
+            "max": 10084415,
+            "spread": 7
           },
           "decode": {
-            "median": 7599479,
-            "min": 7547262,
-            "max": 7644448,
-            "spread": 1
+            "median": 10144204,
+            "min": 9688690,
+            "max": 10199615,
+            "spread": 5
           },
           "bytes": {
             "raw": 23,
@@ -976,16 +976,16 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 3275840,
-            "min": 3195523,
-            "max": 3318599,
-            "spread": 4
+            "median": 4435409,
+            "min": 4368834,
+            "max": 4506310,
+            "spread": 3
           },
           "decode": {
-            "median": 4253526,
-            "min": 4211108,
-            "max": 4263399,
-            "spread": 1
+            "median": 5576263,
+            "min": 5362392,
+            "max": 5584704,
+            "spread": 4
           },
           "bytes": {
             "raw": 23,
@@ -995,16 +995,16 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 6873553,
-            "min": 6818337,
-            "max": 6998283,
-            "spread": 3
+            "median": 8966994,
+            "min": 8769698,
+            "max": 9163610,
+            "spread": 4
           },
           "decode": {
-            "median": 7218956,
-            "min": 7097401,
-            "max": 7258684,
-            "spread": 2
+            "median": 9854210,
+            "min": 9764922,
+            "max": 9882879,
+            "spread": 1
           },
           "bytes": {
             "raw": 23,
@@ -1014,16 +1014,16 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 2191117,
-            "min": 2079761,
-            "max": 2211226,
-            "spread": 6
+            "median": 2987810,
+            "min": 2853343,
+            "max": 3059692,
+            "spread": 7
           },
           "decode": {
-            "median": 7574256,
-            "min": 7536941,
-            "max": 7614479,
-            "spread": 1
+            "median": 10132166,
+            "min": 10043540,
+            "max": 10216172,
+            "spread": 2
           },
           "bytes": {
             "raw": 23,
@@ -1033,16 +1033,16 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 5568923,
-            "min": 5385943,
-            "max": 5583639,
-            "spread": 4
+            "median": 6889941,
+            "min": 6728889,
+            "max": 7095563,
+            "spread": 5
           },
           "decode": {
-            "median": 9670688,
-            "min": 9648382,
-            "max": 9816117,
-            "spread": 2
+            "median": 13084109,
+            "min": 12556450,
+            "max": 13158305,
+            "spread": 5
           },
           "bytes": {
             "raw": 11,
@@ -1052,16 +1052,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 966102,
-            "min": 955911,
-            "max": 975264,
-            "spread": 2
+            "median": 1344926,
+            "min": 1294531,
+            "max": 1353368,
+            "spread": 4
           },
           "decode": {
-            "median": 2827757,
-            "min": 2804585,
-            "max": 2846410,
-            "spread": 1
+            "median": 3827110,
+            "min": 3678819,
+            "max": 3862946,
+            "spread": 5
           },
           "bytes": {
             "raw": 11,
@@ -1071,15 +1071,15 @@
         },
         "avsc": {
           "encode": {
-            "median": 1457467,
-            "min": 1437408,
-            "max": 1471501,
-            "spread": 2
+            "median": 1962976,
+            "min": 1905739,
+            "max": 2018351,
+            "spread": 6
           },
           "decode": {
-            "median": 3623007,
-            "min": 3610955,
-            "max": 3642677,
+            "median": 4985489,
+            "min": 4958018,
+            "max": 4995466,
             "spread": 1
           },
           "bytes": {
@@ -1090,16 +1090,16 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 6136300,
-            "min": 6066815,
-            "max": 6169632,
-            "spread": 2
+            "median": 8312162,
+            "min": 7926170,
+            "max": 8446759,
+            "spread": 6
           },
           "decode": {
-            "median": 6733737,
-            "min": 6677537,
-            "max": 6763678,
-            "spread": 1
+            "median": 9050601,
+            "min": 8818907,
+            "max": 9135178,
+            "spread": 3
           },
           "bytes": {
             "raw": 21,
@@ -1109,16 +1109,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 5958539,
-            "min": 5878714,
-            "max": 6017587,
-            "spread": 2
+            "median": 8103092,
+            "min": 8041846,
+            "max": 8127667,
+            "spread": 1
           },
           "decode": {
-            "median": 12178186,
-            "min": 12108529,
-            "max": 12360136,
-            "spread": 2
+            "median": 16464709,
+            "min": 15954151,
+            "max": 16503302,
+            "spread": 3
           },
           "bytes": {
             "raw": 9,
@@ -1128,15 +1128,15 @@
         },
         "msgpack": {
           "encode": {
-            "median": 5224674,
-            "min": 5140211,
-            "max": 5242807,
-            "spread": 2
+            "median": 6955545,
+            "min": 6601215,
+            "max": 7285588,
+            "spread": 10
           },
           "decode": {
-            "median": 3403714,
-            "min": 3372615,
-            "max": 3449440,
+            "median": 4746005,
+            "min": 4674772,
+            "max": 4760275,
             "spread": 2
           },
           "bytes": {
@@ -1147,16 +1147,16 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 3036913,
-            "min": 3024339,
-            "max": 3063052,
-            "spread": 1
+            "median": 4182978,
+            "min": 4027351,
+            "max": 4191120,
+            "spread": 4
           },
           "decode": {
-            "median": 3620365,
-            "min": 3589133,
-            "max": 3646884,
-            "spread": 2
+            "median": 4975100,
+            "min": 4924236,
+            "max": 4997548,
+            "spread": 1
           },
           "bytes": {
             "raw": 27,
@@ -1166,16 +1166,16 @@
         },
         "bson": {
           "encode": {
-            "median": 3279163,
-            "min": 3231021,
-            "max": 3292406,
-            "spread": 2
+            "median": 4560103,
+            "min": 4285745,
+            "max": 4671336,
+            "spread": 8
           },
           "decode": {
-            "median": 4089815,
-            "min": 4053066,
-            "max": 4097801,
-            "spread": 1
+            "median": 5574948,
+            "min": 5423774,
+            "max": 5604578,
+            "spread": 3
           },
           "bytes": {
             "raw": 33,
@@ -1185,16 +1185,16 @@
         },
         "v8": {
           "encode": {
-            "median": 1238524,
-            "min": 1196840,
-            "max": 1262096,
-            "spread": 5
+            "median": 1839891,
+            "min": 1817523,
+            "max": 1846820,
+            "spread": 2
           },
           "decode": {
-            "median": 1367302,
-            "min": 1311351,
-            "max": 1427017,
-            "spread": 8
+            "median": 1874313,
+            "min": 1558883,
+            "max": 1928851,
+            "spread": 20
           },
           "bytes": {
             "raw": 28,
@@ -1204,16 +1204,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 797123,
-            "min": 784563,
-            "max": 807246,
-            "spread": 3
+            "median": 1006652,
+            "min": 984790,
+            "max": 1022555,
+            "spread": 4
           },
           "decode": {
-            "median": 3232153,
-            "min": 3213913,
-            "max": 3249252,
-            "spread": 1
+            "median": 4039898,
+            "min": 4002420,
+            "max": 4068433,
+            "spread": 2
           },
           "bytes": {
             "raw": 42,
@@ -1223,16 +1223,16 @@
         },
         "devalue": {
           "encode": {
-            "median": 1733712,
-            "min": 1724842,
-            "max": 1769904,
+            "median": 2220156,
+            "min": 2175126,
+            "max": 2236624,
             "spread": 3
           },
           "decode": {
-            "median": 2408284,
-            "min": 2400634,
-            "max": 2417405,
-            "spread": 1
+            "median": 3005865,
+            "min": 2853487,
+            "max": 3034277,
+            "spread": 6
           },
           "bytes": {
             "raw": 41,
@@ -1242,16 +1242,16 @@
         },
         "fast-json-stringify": {
           "encode": {
-            "median": 14537667,
-            "min": 14418944,
-            "max": 14677225,
-            "spread": 2
+            "median": 18782986,
+            "min": 18702687,
+            "max": 18846560,
+            "spread": 1
           },
           "decode": {
-            "median": 4708885,
-            "min": 4677748,
-            "max": 4730682,
-            "spread": 1
+            "median": 6104374,
+            "min": 5993249,
+            "max": 6195607,
+            "spread": 3
           },
           "bytes": {
             "raw": 33,
@@ -1261,16 +1261,16 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 12047751,
-            "min": 11333867,
-            "max": 12124969,
-            "spread": 7
+            "median": 16072757,
+            "min": 15730563,
+            "max": 16513163,
+            "spread": 5
           },
           "decode": {
-            "median": 13150567,
-            "min": 12830325,
-            "max": 13173375,
-            "spread": 3
+            "median": 16505806,
+            "min": 14982724,
+            "max": 17384215,
+            "spread": 15
           },
           "bytes": {
             "raw": 18,
@@ -1287,16 +1287,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 821191,
-            "min": 813369,
-            "max": 823187,
-            "spread": 1
+            "median": 1042375,
+            "min": 1004071,
+            "max": 1045317,
+            "spread": 4
           },
           "decode": {
-            "median": 2898740,
-            "min": 2886109,
-            "max": 2974893,
-            "spread": 3
+            "median": 3224688,
+            "min": 3133925,
+            "max": 3529446,
+            "spread": 12
           },
           "bytes": {
             "raw": 123,
@@ -1306,16 +1306,16 @@
         },
         "protoarray": {
           "encode": {
-            "median": 4779381,
-            "min": 4778641,
-            "max": 4791876,
-            "spread": 0
+            "median": 5874510,
+            "min": 5732304,
+            "max": 5977494,
+            "spread": 4
           },
           "decode": {
-            "median": 4829956,
-            "min": 4814243,
-            "max": 4881542,
-            "spread": 1
+            "median": 6181903,
+            "min": 5975002,
+            "max": 6259912,
+            "spread": 5
           },
           "bytes": {
             "raw": 36,
@@ -1325,16 +1325,16 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 3567485,
-            "min": 3542495,
-            "max": 3582852,
-            "spread": 1
+            "median": 4726642,
+            "min": 4556665,
+            "max": 4757985,
+            "spread": 4
           },
           "decode": {
-            "median": 3132542,
-            "min": 3072485,
-            "max": 3146100,
-            "spread": 2
+            "median": 4093709,
+            "min": 3948391,
+            "max": 4175264,
+            "spread": 6
           },
           "bytes": {
             "raw": 36,
@@ -1344,16 +1344,16 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 4674331,
-            "min": 4583420,
-            "max": 4757675,
-            "spread": 4
+            "median": 6250066,
+            "min": 6142496,
+            "max": 6313029,
+            "spread": 3
           },
           "decode": {
-            "median": 4761469,
-            "min": 4717456,
-            "max": 4792176,
-            "spread": 2
+            "median": 6287892,
+            "min": 6119483,
+            "max": 6441430,
+            "spread": 5
           },
           "bytes": {
             "raw": 36,
@@ -1363,16 +1363,16 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 2799070,
-            "min": 2716685,
-            "max": 2826494,
-            "spread": 4
+            "median": 3744203,
+            "min": 3565170,
+            "max": 3817412,
+            "spread": 7
           },
           "decode": {
-            "median": 4858565,
-            "min": 4789966,
-            "max": 4902224,
-            "spread": 2
+            "median": 6389956,
+            "min": 6342812,
+            "max": 6588706,
+            "spread": 4
           },
           "bytes": {
             "raw": 36,
@@ -1382,16 +1382,16 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 3837319,
-            "min": 3690098,
-            "max": 3860093,
-            "spread": 4
+            "median": 5010370,
+            "min": 4831983,
+            "max": 5112948,
+            "spread": 6
           },
           "decode": {
-            "median": 12143747,
-            "min": 11842524,
-            "max": 12181481,
-            "spread": 3
+            "median": 16857762,
+            "min": 16757487,
+            "max": 17012009,
+            "spread": 2
           },
           "bytes": {
             "raw": 13,
@@ -1401,16 +1401,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 1272891,
-            "min": 1268869,
-            "max": 1285135,
-            "spread": 1
+            "median": 1730049,
+            "min": 1607465,
+            "max": 1749388,
+            "spread": 8
           },
           "decode": {
-            "median": 2952236,
-            "min": 2897792,
-            "max": 2956570,
-            "spread": 2
+            "median": 3961367,
+            "min": 3842903,
+            "max": 3995757,
+            "spread": 4
           },
           "bytes": {
             "raw": 13,
@@ -1420,16 +1420,16 @@
         },
         "avsc": {
           "encode": {
-            "median": 2135877,
-            "min": 2080364,
-            "max": 2167769,
+            "median": 2972636,
+            "min": 2885678,
+            "max": 3004093,
             "spread": 4
           },
           "decode": {
-            "median": 7911258,
-            "min": 7806953,
-            "max": 7938817,
-            "spread": 2
+            "median": 10723036,
+            "min": 10337030,
+            "max": 10777945,
+            "spread": 4
           },
           "bytes": {
             "raw": 12,
@@ -1439,16 +1439,16 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 2770059,
-            "min": 2762108,
-            "max": 2800620,
+            "median": 3792956,
+            "min": 3769862,
+            "max": 3796340,
             "spread": 1
           },
           "decode": {
-            "median": 2776545,
-            "min": 2768570,
-            "max": 2781437,
-            "spread": 0
+            "median": 3929971,
+            "min": 3761319,
+            "max": 3959050,
+            "spread": 5
           },
           "bytes": {
             "raw": 73,
@@ -1458,16 +1458,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 3373007,
-            "min": 3361773,
-            "max": 3400929,
-            "spread": 1
+            "median": 4583985,
+            "min": 4530989,
+            "max": 4771785,
+            "spread": 5
           },
           "decode": {
-            "median": 5181591,
-            "min": 5166980,
-            "max": 5281573,
-            "spread": 2
+            "median": 7307701,
+            "min": 7224241,
+            "max": 7326700,
+            "spread": 1
           },
           "bytes": {
             "raw": 24,
@@ -1477,16 +1477,16 @@
         },
         "msgpack": {
           "encode": {
-            "median": 1155596,
-            "min": 1137823,
-            "max": 1178464,
+            "median": 1639576,
+            "min": 1584130,
+            "max": 1646225,
             "spread": 4
           },
           "decode": {
-            "median": 1540533,
-            "min": 1530452,
-            "max": 1543353,
-            "spread": 1
+            "median": 2169286,
+            "min": 1785103,
+            "max": 2183019,
+            "spread": 18
           },
           "bytes": {
             "raw": 71,
@@ -1496,16 +1496,16 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 1768803,
-            "min": 1737577,
-            "max": 1773445,
-            "spread": 2
+            "median": 2253313,
+            "min": 2008080,
+            "max": 2322550,
+            "spread": 14
           },
           "decode": {
-            "median": 1529636,
-            "min": 1513918,
-            "max": 1538673,
-            "spread": 2
+            "median": 1985460,
+            "min": 1970162,
+            "max": 1999750,
+            "spread": 1
           },
           "bytes": {
             "raw": 79,
@@ -1515,16 +1515,16 @@
         },
         "bson": {
           "encode": {
-            "median": 1871497,
-            "min": 1847464,
-            "max": 1880564,
+            "median": 2387153,
+            "min": 2368200,
+            "max": 2409370,
             "spread": 2
           },
           "decode": {
-            "median": 1338309,
-            "min": 1329085,
-            "max": 1352596,
-            "spread": 2
+            "median": 1716972,
+            "min": 1641599,
+            "max": 1755252,
+            "spread": 7
           },
           "bytes": {
             "raw": 98,
@@ -1534,16 +1534,16 @@
         },
         "v8": {
           "encode": {
-            "median": 1012846,
-            "min": 991658,
-            "max": 1028227,
-            "spread": 4
+            "median": 1319529,
+            "min": 1308493,
+            "max": 1338540,
+            "spread": 2
           },
           "decode": {
-            "median": 1126288,
-            "min": 1082585,
-            "max": 1137191,
-            "spread": 5
+            "median": 1443747,
+            "min": 1323631,
+            "max": 1458739,
+            "spread": 9
           },
           "bytes": {
             "raw": 89,
@@ -1553,16 +1553,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 291201,
-            "min": 285929,
-            "max": 292166,
-            "spread": 2
+            "median": 366375,
+            "min": 360469,
+            "max": 372433,
+            "spread": 3
           },
           "decode": {
-            "median": 789994,
-            "min": 788736,
-            "max": 799005,
-            "spread": 1
+            "median": 975434,
+            "min": 947631,
+            "max": 1020476,
+            "spread": 7
           },
           "bytes": {
             "raw": 179,
@@ -1572,15 +1572,15 @@
         },
         "devalue": {
           "encode": {
-            "median": 604182,
-            "min": 601770,
-            "max": 608130,
-            "spread": 1
+            "median": 731774,
+            "min": 693104,
+            "max": 752716,
+            "spread": 8
           },
           "decode": {
-            "median": 1043080,
-            "min": 1037180,
-            "max": 1045601,
+            "median": 1341115,
+            "min": 1334631,
+            "max": 1346698,
             "spread": 1
           },
           "bytes": {
@@ -1591,16 +1591,16 @@
         },
         "fast-json-stringify": {
           "encode": {
-            "median": 5208951,
-            "min": 5142759,
-            "max": 5263499,
-            "spread": 2
+            "median": 7026485,
+            "min": 6783410,
+            "max": 7093148,
+            "spread": 4
           },
           "decode": {
-            "median": 2808826,
-            "min": 2796772,
-            "max": 2817656,
-            "spread": 1
+            "median": 3605438,
+            "min": 3451496,
+            "max": 3617489,
+            "spread": 5
           },
           "bytes": {
             "raw": 110,
@@ -1610,15 +1610,15 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 6597400,
-            "min": 6575174,
-            "max": 6680077,
-            "spread": 2
+            "median": 8650072,
+            "min": 8475796,
+            "max": 8802671,
+            "spread": 4
           },
           "decode": {
-            "median": 8905494,
-            "min": 8748127,
-            "max": 8961718,
+            "median": 11553259,
+            "min": 11400606,
+            "max": 11650121,
             "spread": 2
           },
           "bytes": {
@@ -1636,16 +1636,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 1557669,
-            "min": 1548827,
-            "max": 1568928,
-            "spread": 1
+            "median": 2043991,
+            "min": 2028409,
+            "max": 2075722,
+            "spread": 2
           },
           "decode": {
-            "median": 1335778,
-            "min": 1330949,
-            "max": 1343347,
-            "spread": 1
+            "median": 1759941,
+            "min": 1729793,
+            "max": 1775783,
+            "spread": 3
           },
           "bytes": {
             "raw": 816,
@@ -1655,16 +1655,16 @@
         },
         "protoarray": {
           "encode": {
-            "median": 1820363,
-            "min": 1804087,
-            "max": 1852538,
-            "spread": 3
+            "median": 2370711,
+            "min": 2357979,
+            "max": 2383624,
+            "spread": 1
           },
           "decode": {
-            "median": 1714210,
-            "min": 1699944,
-            "max": 1717721,
-            "spread": 1
+            "median": 2238129,
+            "min": 2201289,
+            "max": 2273721,
+            "spread": 3
           },
           "bytes": {
             "raw": 785,
@@ -1674,16 +1674,16 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 1717264,
-            "min": 1712757,
-            "max": 1727980,
-            "spread": 1
+            "median": 2267780,
+            "min": 2240304,
+            "max": 2305544,
+            "spread": 3
           },
           "decode": {
-            "median": 1562958,
-            "min": 1561830,
-            "max": 1568433,
-            "spread": 0
+            "median": 2069554,
+            "min": 2029954,
+            "max": 2109237,
+            "spread": 4
           },
           "bytes": {
             "raw": 785,
@@ -1693,16 +1693,16 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 1784109,
-            "min": 1767374,
-            "max": 1787996,
-            "spread": 1
+            "median": 2375710,
+            "min": 2285569,
+            "max": 2411535,
+            "spread": 5
           },
           "decode": {
-            "median": 1687798,
-            "min": 1671739,
-            "max": 1699365,
-            "spread": 2
+            "median": 2200907,
+            "min": 2130017,
+            "max": 2245445,
+            "spread": 5
           },
           "bytes": {
             "raw": 785,
@@ -1712,15 +1712,15 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 1561889,
-            "min": 1544735,
-            "max": 1569345,
-            "spread": 2
+            "median": 2124042,
+            "min": 2071690,
+            "max": 2125764,
+            "spread": 3
           },
           "decode": {
-            "median": 1711369,
-            "min": 1693340,
-            "max": 1729287,
+            "median": 2295001,
+            "min": 2255913,
+            "max": 2308762,
             "spread": 2
           },
           "bytes": {
@@ -1731,16 +1731,16 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 575285,
-            "min": 567900,
-            "max": 577269,
-            "spread": 2
+            "median": 803868,
+            "min": 800951,
+            "max": 807517,
+            "spread": 1
           },
           "decode": {
-            "median": 507626,
-            "min": 504713,
-            "max": 509022,
-            "spread": 1
+            "median": 700281,
+            "min": 681792,
+            "max": 707849,
+            "spread": 4
           },
           "bytes": {
             "raw": 777,
@@ -1750,16 +1750,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 407763,
-            "min": 391024,
-            "max": 410629,
-            "spread": 5
+            "median": 584100,
+            "min": 581417,
+            "max": 586948,
+            "spread": 1
           },
           "decode": {
-            "median": 427814,
-            "min": 423542,
-            "max": 431597,
-            "spread": 2
+            "median": 606361,
+            "min": 576352,
+            "max": 612145,
+            "spread": 6
           },
           "bytes": {
             "raw": 777,
@@ -1769,15 +1769,15 @@
         },
         "avsc": {
           "encode": {
-            "median": 491511,
-            "min": 488514,
-            "max": 493298,
-            "spread": 1
+            "median": 685120,
+            "min": 666813,
+            "max": 686109,
+            "spread": 3
           },
           "decode": {
-            "median": 769652,
-            "min": 765013,
-            "max": 770373,
+            "median": 1078628,
+            "min": 1071617,
+            "max": 1084253,
             "spread": 1
           },
           "bytes": {
@@ -1788,16 +1788,16 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 840197,
-            "min": 830046,
-            "max": 843768,
-            "spread": 2
+            "median": 1161697,
+            "min": 1130641,
+            "max": 1166886,
+            "spread": 3
           },
           "decode": {
-            "median": 212834,
-            "min": 212460,
-            "max": 213663,
-            "spread": 1
+            "median": 295408,
+            "min": 286935,
+            "max": 295681,
+            "spread": 3
           },
           "bytes": {
             "raw": 800,
@@ -1807,16 +1807,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 862533,
-            "min": 840475,
-            "max": 866609,
-            "spread": 3
+            "median": 1202011,
+            "min": 1194394,
+            "max": 1208321,
+            "spread": 1
           },
           "decode": {
-            "median": 240954,
-            "min": 239143,
-            "max": 241024,
-            "spread": 1
+            "median": 329406,
+            "min": 317488,
+            "max": 332655,
+            "spread": 5
           },
           "bytes": {
             "raw": 775,
@@ -1826,16 +1826,16 @@
         },
         "msgpack": {
           "encode": {
-            "median": 377771,
-            "min": 374768,
-            "max": 379232,
+            "median": 525353,
+            "min": 519899,
+            "max": 526747,
             "spread": 1
           },
           "decode": {
-            "median": 690308,
-            "min": 689544,
-            "max": 696088,
-            "spread": 1
+            "median": 956491,
+            "min": 907815,
+            "max": 956651,
+            "spread": 5
           },
           "bytes": {
             "raw": 798,
@@ -1845,15 +1845,15 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 707953,
-            "min": 697054,
-            "max": 715511,
+            "median": 976196,
+            "min": 948085,
+            "max": 982243,
             "spread": 3
           },
           "decode": {
-            "median": 241858,
-            "min": 240744,
-            "max": 242968,
+            "median": 333111,
+            "min": 332676,
+            "max": 334647,
             "spread": 1
           },
           "bytes": {
@@ -1864,16 +1864,16 @@
         },
         "bson": {
           "encode": {
-            "median": 604607,
-            "min": 596618,
-            "max": 605364,
-            "spread": 1
+            "median": 822396,
+            "min": 799683,
+            "max": 828080,
+            "spread": 3
           },
           "decode": {
-            "median": 387918,
-            "min": 384621,
-            "max": 388760,
-            "spread": 1
+            "median": 539360,
+            "min": 532868,
+            "max": 543896,
+            "spread": 2
           },
           "bytes": {
             "raw": 840,
@@ -1883,16 +1883,16 @@
         },
         "v8": {
           "encode": {
-            "median": 822278,
-            "min": 801510,
-            "max": 827981,
-            "spread": 3
+            "median": 1203373,
+            "min": 1179357,
+            "max": 1206332,
+            "spread": 2
           },
           "decode": {
-            "median": 1033535,
-            "min": 1003061,
-            "max": 1049949,
-            "spread": 5
+            "median": 1413691,
+            "min": 1401351,
+            "max": 1458150,
+            "spread": 4
           },
           "bytes": {
             "raw": 863,
@@ -1902,16 +1902,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 310472,
-            "min": 306161,
-            "max": 319632,
-            "spread": 4
+            "median": 433703,
+            "min": 428776,
+            "max": 442391,
+            "spread": 3
           },
           "decode": {
-            "median": 1177765,
-            "min": 1175635,
-            "max": 1186690,
-            "spread": 1
+            "median": 1606655,
+            "min": 1570404,
+            "max": 1645173,
+            "spread": 5
           },
           "bytes": {
             "raw": 825,
@@ -1921,15 +1921,15 @@
         },
         "devalue": {
           "encode": {
-            "median": 547691,
-            "min": 545720,
-            "max": 552909,
-            "spread": 1
+            "median": 756742,
+            "min": 746919,
+            "max": 763393,
+            "spread": 2
           },
           "decode": {
-            "median": 924009,
-            "min": 919603,
-            "max": 929026,
+            "median": 1260819,
+            "min": 1254855,
+            "max": 1265575,
             "spread": 1
           },
           "bytes": {
@@ -1940,15 +1940,15 @@
         },
         "fast-json-stringify": {
           "encode": {
-            "median": 1320247,
-            "min": 1313893,
-            "max": 1329395,
-            "spread": 1
+            "median": 1812150,
+            "min": 1762182,
+            "max": 1816558,
+            "spread": 3
           },
           "decode": {
-            "median": 1335361,
-            "min": 1327062,
-            "max": 1339471,
+            "median": 1838928,
+            "min": 1823581,
+            "max": 1843984,
             "spread": 1
           },
           "bytes": {
@@ -1959,16 +1959,16 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 1859968,
-            "min": 1815672,
-            "max": 1915321,
+            "median": 2680264,
+            "min": 2569463,
+            "max": 2707893,
             "spread": 5
           },
           "decode": {
-            "median": 2252598,
-            "min": 2252038,
-            "max": 2254502,
-            "spread": 0
+            "median": 3047949,
+            "min": 2970572,
+            "max": 3054214,
+            "spread": 3
           },
           "bytes": {
             "raw": 821,
@@ -1985,16 +1985,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 51915,
-            "min": 51727,
-            "max": 52140,
-            "spread": 1
+            "median": 71459,
+            "min": 68296,
+            "max": 71935,
+            "spread": 5
           },
           "decode": {
-            "median": 24070,
-            "min": 23999,
-            "max": 24130,
-            "spread": 1
+            "median": 32861,
+            "min": 32082,
+            "max": 33114,
+            "spread": 3
           },
           "bytes": {
             "raw": 8834,
@@ -2004,16 +2004,16 @@
         },
         "protoarray": {
           "encode": {
-            "median": 67245,
-            "min": 66900,
-            "max": 67533,
+            "median": 92009,
+            "min": 91966,
+            "max": 92804,
             "spread": 1
           },
           "decode": {
-            "median": 50941,
-            "min": 50552,
-            "max": 51242,
-            "spread": 1
+            "median": 68754,
+            "min": 66694,
+            "max": 68866,
+            "spread": 3
           },
           "bytes": {
             "raw": 4332,
@@ -2023,15 +2023,15 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 47385,
-            "min": 47143,
-            "max": 47661,
-            "spread": 1
+            "median": 64610,
+            "min": 63457,
+            "max": 64941,
+            "spread": 2
           },
           "decode": {
-            "median": 25937,
-            "min": 25767,
-            "max": 26053,
+            "median": 34467,
+            "min": 34272,
+            "max": 34544,
             "spread": 1
           },
           "bytes": {
@@ -2042,16 +2042,16 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 67030,
-            "min": 66608,
-            "max": 67721,
-            "spread": 2
+            "median": 91661,
+            "min": 88932,
+            "max": 92340,
+            "spread": 4
           },
           "decode": {
-            "median": 48073,
-            "min": 47791,
-            "max": 48302,
-            "spread": 1
+            "median": 64221,
+            "min": 63080,
+            "max": 64914,
+            "spread": 3
           },
           "bytes": {
             "raw": 4332,
@@ -2061,16 +2061,16 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 34188,
-            "min": 33757,
-            "max": 34253,
-            "spread": 1
+            "median": 46588,
+            "min": 46192,
+            "max": 46912,
+            "spread": 2
           },
           "decode": {
-            "median": 48879,
-            "min": 48718,
-            "max": 49306,
-            "spread": 1
+            "median": 66138,
+            "min": 64888,
+            "max": 66960,
+            "spread": 3
           },
           "bytes": {
             "raw": 4332,
@@ -2080,16 +2080,16 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 24172,
-            "min": 23883,
-            "max": 24344,
-            "spread": 2
+            "median": 32760,
+            "min": 31439,
+            "max": 33006,
+            "spread": 5
           },
           "decode": {
-            "median": 37015,
-            "min": 36716,
-            "max": 37165,
-            "spread": 1
+            "median": 50622,
+            "min": 50219,
+            "max": 51001,
+            "spread": 2
           },
           "bytes": {
             "raw": 3691,
@@ -2099,16 +2099,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 10961,
-            "min": 10824,
-            "max": 11066,
-            "spread": 2
+            "median": 14770,
+            "min": 14170,
+            "max": 14916,
+            "spread": 5
           },
           "decode": {
-            "median": 15383,
-            "min": 15338,
-            "max": 15389,
-            "spread": 0
+            "median": 20942,
+            "min": 20316,
+            "max": 21145,
+            "spread": 4
           },
           "bytes": {
             "raw": 3691,
@@ -2118,16 +2118,16 @@
         },
         "avsc": {
           "encode": {
-            "median": 20632,
-            "min": 19832,
-            "max": 21014,
-            "spread": 6
+            "median": 27692,
+            "min": 27198,
+            "max": 28189,
+            "spread": 4
           },
           "decode": {
-            "median": 46294,
-            "min": 46139,
-            "max": 46607,
-            "spread": 1
+            "median": 63726,
+            "min": 61564,
+            "max": 64188,
+            "spread": 4
           },
           "bytes": {
             "raw": 2833,
@@ -2137,16 +2137,16 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 31025,
-            "min": 30763,
-            "max": 31220,
+            "median": 42800,
+            "min": 42340,
+            "max": 42878,
             "spread": 1
           },
           "decode": {
-            "median": 23611,
-            "min": 23532,
-            "max": 23639,
-            "spread": 0
+            "median": 31602,
+            "min": 31352,
+            "max": 33063,
+            "spread": 5
           },
           "bytes": {
             "raw": 6800,
@@ -2156,16 +2156,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 28725,
-            "min": 28501,
-            "max": 28868,
-            "spread": 1
+            "median": 40902,
+            "min": 39719,
+            "max": 41475,
+            "spread": 4
           },
           "decode": {
-            "median": 84980,
-            "min": 84679,
-            "max": 85637,
-            "spread": 1
+            "median": 123852,
+            "min": 118938,
+            "max": 124713,
+            "spread": 5
           },
           "bytes": {
             "raw": 3697,
@@ -2175,16 +2175,16 @@
         },
         "msgpack": {
           "encode": {
-            "median": 25155,
-            "min": 25130,
-            "max": 25267,
-            "spread": 1
+            "median": 34637,
+            "min": 33276,
+            "max": 34833,
+            "spread": 4
           },
           "decode": {
-            "median": 20986,
-            "min": 20894,
-            "max": 21125,
-            "spread": 1
+            "median": 29016,
+            "min": 27809,
+            "max": 29049,
+            "spread": 4
           },
           "bytes": {
             "raw": 6400,
@@ -2194,16 +2194,16 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 23920,
-            "min": 23890,
-            "max": 24125,
+            "median": 32501,
+            "min": 32351,
+            "max": 32628,
             "spread": 1
           },
           "decode": {
-            "median": 50532,
-            "min": 49978,
-            "max": 51899,
-            "spread": 4
+            "median": 68619,
+            "min": 67255,
+            "max": 70356,
+            "spread": 5
           },
           "bytes": {
             "raw": 4401,
@@ -2213,16 +2213,16 @@
         },
         "bson": {
           "encode": {
-            "median": 16962,
-            "min": 16844,
-            "max": 17057,
-            "spread": 1
+            "median": 22686,
+            "min": 22245,
+            "max": 23008,
+            "spread": 3
           },
           "decode": {
-            "median": 15135,
-            "min": 14988,
-            "max": 15167,
-            "spread": 1
+            "median": 21016,
+            "min": 19609,
+            "max": 21071,
+            "spread": 7
           },
           "bytes": {
             "raw": 9742,
@@ -2232,16 +2232,16 @@
         },
         "v8": {
           "encode": {
-            "median": 42445,
-            "min": 40776,
-            "max": 43286,
-            "spread": 6
+            "median": 57117,
+            "min": 55283,
+            "max": 57612,
+            "spread": 4
           },
           "decode": {
-            "median": 17679,
-            "min": 16748,
-            "max": 17755,
-            "spread": 6
+            "median": 24211,
+            "min": 23630,
+            "max": 24359,
+            "spread": 3
           },
           "bytes": {
             "raw": 7772,
@@ -2251,16 +2251,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 4248,
-            "min": 4128,
-            "max": 4271,
-            "spread": 3
+            "median": 5783,
+            "min": 5546,
+            "max": 5839,
+            "spread": 5
           },
           "decode": {
-            "median": 24268,
-            "min": 24179,
-            "max": 24430,
-            "spread": 1
+            "median": 32350,
+            "min": 31343,
+            "max": 32497,
+            "spread": 4
           },
           "bytes": {
             "raw": 8843,
@@ -2270,16 +2270,16 @@
         },
         "devalue": {
           "encode": {
-            "median": 9382,
-            "min": 9278,
-            "max": 9447,
+            "median": 12999,
+            "min": 12918,
+            "max": 13145,
             "spread": 2
           },
           "decode": {
-            "median": 16310,
-            "min": 16076,
-            "max": 16403,
-            "spread": 2
+            "median": 22678,
+            "min": 22078,
+            "max": 22769,
+            "spread": 3
           },
           "bytes": {
             "raw": 8202,
@@ -2289,16 +2289,16 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 110720,
-            "min": 106965,
-            "max": 111491,
-            "spread": 4
+            "median": 149106,
+            "min": 146855,
+            "max": 150030,
+            "spread": 2
           },
           "decode": {
-            "median": 66837,
-            "min": 66274,
-            "max": 67333,
-            "spread": 2
+            "median": 92071,
+            "min": 88664,
+            "max": 92470,
+            "spread": 4
           },
           "bytes": {
             "raw": 3064,
@@ -2315,16 +2315,16 @@
       "results": {
         "json": {
           "encode": {
-            "median": 323242,
-            "min": 319847,
-            "max": 325637,
+            "median": 441451,
+            "min": 433866,
+            "max": 444900,
             "spread": 2
           },
           "decode": {
-            "median": 483381,
-            "min": 480085,
-            "max": 485106,
-            "spread": 1
+            "median": 650344,
+            "min": 646888,
+            "max": 661344,
+            "spread": 2
           },
           "bytes": {
             "raw": 764,
@@ -2334,15 +2334,15 @@
         },
         "protoarray": {
           "encode": {
-            "median": 406422,
-            "min": 400918,
-            "max": 410936,
-            "spread": 2
+            "median": 554339,
+            "min": 537892,
+            "max": 558847,
+            "spread": 4
           },
           "decode": {
-            "median": 739873,
-            "min": 736565,
-            "max": 749611,
+            "median": 1009812,
+            "min": 997889,
+            "max": 1015322,
             "spread": 2
           },
           "bytes": {
@@ -2353,16 +2353,16 @@
         },
         "protoarray-closures": {
           "encode": {
-            "median": 355885,
-            "min": 352330,
-            "max": 362975,
+            "median": 502497,
+            "min": 489115,
+            "max": 505725,
             "spread": 3
           },
           "decode": {
-            "median": 577193,
-            "min": 576004,
-            "max": 579421,
-            "spread": 1
+            "median": 777641,
+            "min": 768387,
+            "max": 787360,
+            "spread": 2
           },
           "bytes": {
             "raw": 582,
@@ -2372,16 +2372,16 @@
         },
         "protoarray-standalone": {
           "encode": {
-            "median": 434404,
-            "min": 424612,
-            "max": 436205,
-            "spread": 3
+            "median": 576904,
+            "min": 557243,
+            "max": 586923,
+            "spread": 5
           },
           "decode": {
-            "median": 735706,
-            "min": 733156,
-            "max": 745523,
-            "spread": 2
+            "median": 994407,
+            "min": 971179,
+            "max": 999193,
+            "spread": 3
           },
           "bytes": {
             "raw": 582,
@@ -2391,16 +2391,16 @@
         },
         "protoarray-checked": {
           "encode": {
-            "median": 344294,
-            "min": 341081,
-            "max": 344651,
-            "spread": 1
+            "median": 453721,
+            "min": 437786,
+            "max": 456584,
+            "spread": 4
           },
           "decode": {
-            "median": 743449,
-            "min": 739507,
-            "max": 746322,
-            "spread": 1
+            "median": 1022366,
+            "min": 991604,
+            "max": 1025633,
+            "spread": 3
           },
           "bytes": {
             "raw": 582,
@@ -2410,15 +2410,15 @@
         },
         "protobufjs": {
           "encode": {
-            "median": 709089,
-            "min": 698854,
-            "max": 714793,
-            "spread": 2
+            "median": 976506,
+            "min": 943174,
+            "max": 985802,
+            "spread": 4
           },
           "decode": {
-            "median": 1944328,
-            "min": 1915951,
-            "max": 1954407,
+            "median": 2590675,
+            "min": 2572273,
+            "max": 2615036,
             "spread": 2
           },
           "bytes": {
@@ -2429,16 +2429,16 @@
         },
         "protobuf-es": {
           "encode": {
-            "median": 252782,
-            "min": 250058,
-            "max": 254961,
-            "spread": 2
+            "median": 349907,
+            "min": 346048,
+            "max": 351268,
+            "spread": 1
           },
           "decode": {
-            "median": 455256,
-            "min": 453154,
-            "max": 456189,
-            "spread": 1
+            "median": 640943,
+            "min": 634777,
+            "max": 651484,
+            "spread": 3
           },
           "bytes": {
             "raw": 305,
@@ -2448,16 +2448,16 @@
         },
         "avsc": {
           "encode": {
-            "median": 1937808,
-            "min": 1934287,
-            "max": 1941406,
-            "spread": 0
+            "median": 2733698,
+            "min": 2644496,
+            "max": 2752552,
+            "spread": 4
           },
           "decode": {
-            "median": 3115855,
-            "min": 3062493,
-            "max": 3129900,
-            "spread": 2
+            "median": 4273910,
+            "min": 4149349,
+            "max": 4298317,
+            "spread": 3
           },
           "bytes": {
             "raw": 256,
@@ -2467,15 +2467,15 @@
         },
         "msgpackr": {
           "encode": {
-            "median": 1100446,
-            "min": 1086699,
-            "max": 1102492,
-            "spread": 1
+            "median": 1509682,
+            "min": 1477109,
+            "max": 1521809,
+            "spread": 3
           },
           "decode": {
-            "median": 428775,
-            "min": 421948,
-            "max": 430815,
+            "median": 591208,
+            "min": 587454,
+            "max": 600990,
             "spread": 2
           },
           "bytes": {
@@ -2486,16 +2486,16 @@
         },
         "msgpackr-records": {
           "encode": {
-            "median": 1413446,
-            "min": 1407994,
-            "max": 1421249,
-            "spread": 1
+            "median": 1948323,
+            "min": 1907391,
+            "max": 1957074,
+            "spread": 3
           },
           "decode": {
-            "median": 3523365,
-            "min": 3410865,
-            "max": 3538846,
-            "spread": 4
+            "median": 4494318,
+            "min": 4423420,
+            "max": 4577930,
+            "spread": 3
           },
           "bytes": {
             "raw": 289,
@@ -2505,16 +2505,16 @@
         },
         "msgpack": {
           "encode": {
-            "median": 731077,
-            "min": 729138,
-            "max": 734447,
-            "spread": 1
+            "median": 1004862,
+            "min": 975927,
+            "max": 1011791,
+            "spread": 4
           },
           "decode": {
-            "median": 187123,
-            "min": 185883,
-            "max": 187887,
-            "spread": 1
+            "median": 257531,
+            "min": 255185,
+            "max": 261464,
+            "spread": 2
           },
           "bytes": {
             "raw": 409,
@@ -2524,16 +2524,16 @@
         },
         "cbor-x": {
           "encode": {
-            "median": 711125,
-            "min": 701559,
-            "max": 712174,
-            "spread": 1
+            "median": 953328,
+            "min": 949613,
+            "max": 964694,
+            "spread": 2
           },
           "decode": {
-            "median": 433751,
-            "min": 428134,
-            "max": 436094,
-            "spread": 2
+            "median": 588704,
+            "min": 564914,
+            "max": 591352,
+            "spread": 4
           },
           "bytes": {
             "raw": 416,
@@ -2543,15 +2543,15 @@
         },
         "bson": {
           "encode": {
-            "median": 688975,
-            "min": 683203,
-            "max": 693375,
-            "spread": 1
+            "median": 941013,
+            "min": 925158,
+            "max": 948886,
+            "spread": 3
           },
           "decode": {
-            "median": 474833,
-            "min": 465995,
-            "max": 480279,
+            "median": 662445,
+            "min": 650050,
+            "max": 667386,
             "spread": 3
           },
           "bytes": {
@@ -2562,16 +2562,16 @@
         },
         "v8": {
           "encode": {
-            "median": 644279,
-            "min": 630421,
-            "max": 659780,
-            "spread": 5
+            "median": 953066,
+            "min": 932924,
+            "max": 968994,
+            "spread": 4
           },
           "decode": {
-            "median": 594638,
-            "min": 559998,
-            "max": 607556,
-            "spread": 8
+            "median": 816306,
+            "min": 791684,
+            "max": 833834,
+            "spread": 5
           },
           "bytes": {
             "raw": 443,
@@ -2581,16 +2581,16 @@
         },
         "superjson": {
           "encode": {
-            "median": 87844,
-            "min": 85549,
-            "max": 89819,
-            "spread": 5
+            "median": 122119,
+            "min": 120391,
+            "max": 123622,
+            "spread": 3
           },
           "decode": {
-            "median": 449255,
-            "min": 446520,
-            "max": 454297,
-            "spread": 2
+            "median": 620461,
+            "min": 606257,
+            "max": 629484,
+            "spread": 4
           },
           "bytes": {
             "raw": 773,
@@ -2600,16 +2600,16 @@
         },
         "devalue": {
           "encode": {
-            "median": 230286,
-            "min": 226128,
-            "max": 235449,
-            "spread": 4
+            "median": 318143,
+            "min": 313503,
+            "max": 319028,
+            "spread": 2
           },
           "decode": {
-            "median": 265668,
-            "min": 262278,
-            "max": 265853,
-            "spread": 1
+            "median": 367834,
+            "min": 361269,
+            "max": 369211,
+            "spread": 2
           },
           "bytes": {
             "raw": 853,
@@ -2619,15 +2619,15 @@
         },
         "fast-json-stringify": {
           "encode": {
-            "median": 2243379,
-            "min": 2191865,
-            "max": 2274275,
-            "spread": 4
+            "median": 3074373,
+            "min": 3043975,
+            "max": 3120179,
+            "spread": 2
           },
           "decode": {
-            "median": 479670,
-            "min": 474254,
-            "max": 482542,
+            "median": 660194,
+            "min": 652987,
+            "max": 662951,
             "spread": 2
           },
           "bytes": {
@@ -2638,16 +2638,16 @@
         },
         "protoarray-binary": {
           "encode": {
-            "median": 2477663,
-            "min": 2453448,
-            "max": 2484792,
-            "spread": 1
+            "median": 3397389,
+            "min": 3321011,
+            "max": 3439452,
+            "spread": 3
           },
           "decode": {
-            "median": 4920811,
-            "min": 4875934,
-            "max": 4959210,
-            "spread": 2
+            "median": 6762301,
+            "min": 6591427,
+            "max": 6774765,
+            "spread": 3
           },
           "bytes": {
             "raw": 260,
@@ -2662,123 +2662,123 @@
     "scenario": "single",
     "results": {
       "json": {
-        "load": 0.004,
-        "build": 0.024,
-        "encode": 0.018,
-        "decode": 0.011,
-        "total": 0.058
+        "load": 0.003,
+        "build": 0.017,
+        "encode": 0.012,
+        "decode": 0.007,
+        "total": 0.04
       },
       "protoarray": {
-        "load": 11.93,
-        "build": 4.257,
-        "encode": 0.131,
-        "decode": 0.152,
-        "total": 16.48
+        "load": 9.337,
+        "build": 3.225,
+        "encode": 0.099,
+        "decode": 0.119,
+        "total": 12.838
       },
       "protoarray-snapshot": {
-        "load": 4.423,
-        "build": 2.843,
-        "encode": 0.133,
-        "decode": 0.15,
-        "total": 7.557
+        "load": 3.305,
+        "build": 2.009,
+        "encode": 0.096,
+        "decode": 0.115,
+        "total": 5.517
       },
       "protoarray-closures": {
-        "load": 12.507,
-        "build": 3.868,
-        "encode": 0.12,
-        "decode": 0.174,
-        "total": 16.665
+        "load": 8.93,
+        "build": 2.834,
+        "encode": 0.086,
+        "decode": 0.132,
+        "total": 11.981
       },
       "protoarray-standalone": {
-        "load": 1.199,
-        "build": 0.015,
-        "encode": 0.146,
-        "decode": 0.155,
-        "total": 1.516
+        "load": 0.867,
+        "build": 0.011,
+        "encode": 0.104,
+        "decode": 0.116,
+        "total": 1.099
       },
       "protobufjs": {
-        "load": 11.119,
-        "build": 1.506,
-        "encode": 3.117,
-        "decode": 0.35,
-        "total": 16.203
+        "load": 7.904,
+        "build": 1.204,
+        "encode": 2.281,
+        "decode": 0.253,
+        "total": 11.619
       },
       "protobuf-es": {
-        "load": 24.478,
-        "build": 0.378,
-        "encode": 0.803,
-        "decode": 0.063,
-        "total": 25.893
+        "load": 16.919,
+        "build": 0.282,
+        "encode": 0.56,
+        "decode": 0.044,
+        "total": 17.786
       },
       "avsc": {
-        "load": 8.164,
-        "build": 0.588,
-        "encode": 0.184,
-        "decode": 0.169,
-        "total": 9.112
+        "load": 5.842,
+        "build": 0.424,
+        "encode": 0.135,
+        "decode": 0.127,
+        "total": 6.533
       },
       "msgpackr-records": {
-        "load": 5.314,
-        "build": 0.029,
-        "encode": 0.633,
-        "decode": 0.432,
-        "total": 6.441
+        "load": 4.042,
+        "build": 0.022,
+        "encode": 0.48,
+        "decode": 0.327,
+        "total": 4.882
       },
       "msgpack": {
-        "load": 2.861,
-        "build": 0.099,
-        "encode": 0.369,
-        "decode": 0.571,
-        "total": 3.898
+        "load": 2.095,
+        "build": 0.073,
+        "encode": 0.278,
+        "decode": 0.413,
+        "total": 2.856
       },
       "cbor-x": {
-        "load": 5.34,
-        "build": 0.029,
-        "encode": 0.641,
-        "decode": 0.472,
-        "total": 6.492
+        "load": 3.691,
+        "build": 0.022,
+        "encode": 0.453,
+        "decode": 0.343,
+        "total": 4.5
       },
       "bson": {
-        "load": 5.372,
-        "build": 0.02,
-        "encode": 0.511,
-        "decode": 0.596,
-        "total": 6.503
+        "load": 3.678,
+        "build": 0.014,
+        "encode": 0.369,
+        "decode": 0.419,
+        "total": 4.475
       },
       "v8": {
-        "load": 0.266,
-        "build": 0.013,
-        "encode": 0.039,
-        "decode": 0.035,
-        "total": 0.364
+        "load": 0.186,
+        "build": 0.01,
+        "encode": 0.026,
+        "decode": 0.023,
+        "total": 0.244
       },
       "superjson": {
-        "load": 5.804,
-        "build": 0.015,
-        "encode": 0.584,
-        "decode": 0.037,
-        "total": 6.441
+        "load": 4.204,
+        "build": 0.01,
+        "encode": 0.426,
+        "decode": 0.027,
+        "total": 4.666
       },
       "devalue": {
-        "load": 5.128,
-        "build": 0.015,
-        "encode": 0.494,
-        "decode": 0.258,
-        "total": 5.918
+        "load": 3.673,
+        "build": 0.01,
+        "encode": 0.353,
+        "decode": 0.188,
+        "total": 4.232
       },
       "fast-json-stringify": {
-        "load": 20.961,
-        "build": 4.533,
-        "encode": 0.255,
-        "decode": 0.012,
-        "total": 25.748
+        "load": 15.297,
+        "build": 3.285,
+        "encode": 0.186,
+        "decode": 0.008,
+        "total": 18.786
       },
       "protoarray-binary": {
-        "load": 13.637,
-        "build": 4.202,
-        "encode": 1.594,
-        "decode": 0.28,
-        "total": 19.775
+        "load": 10.173,
+        "build": 3.102,
+        "encode": 1.149,
+        "decode": 0.211,
+        "total": 14.63
       }
     }
   }

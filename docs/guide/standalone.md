@@ -118,8 +118,9 @@ A schema with no binary form (`intern`, `delta`, a `flat` or `columns` layout, s
 written, `SchemaDefinitionError` `ALX_ERR_NO_BINARY_FORM` naming it, an entity it reaches by a
 reference included: write such schemas into a module of their own, without the flag. A module
 without the flag carries nothing of the binary wire: the inline module of a record of five fields
-is 6.5 KB min+gzip without it (6.1 KB in 2.0: the string functions of the runtime and the depth
-guard, which its kernels carry whole, are the difference) and 8.6 KB with it. A recursive schema's
+is 6.7 KB min+gzip without it and 8.8 KB with it (5.9 KB in 2.0, 6.2 and 8.3 KB in 2.1: the
+string functions of the runtime and the depth guard of 2.1 and the errors and names of 3.0,
+which its kernels carry whole, are the difference). A recursive schema's
 `maxDepth` counts on the module's binary codec as on its text one, slots included.
 
 Either way the module compiles no source text to load, and its schemas run at the speed of the codegen

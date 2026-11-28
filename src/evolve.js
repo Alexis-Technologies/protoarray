@@ -70,25 +70,48 @@ const isDeltas = (node) => node.kind === 'scalar' && node.type === 'deltas';
 const isList = (node) => node.kind === 'array' || isDeltas(node);
 
 const show = (value) => JSON.stringify(value);
-const listed = (values) => {
-  const count = Math.min(values.length, MOST_VALUES);
-  const more = values.length - count;
+// The first few of `total` values, and the count of the rest.
+const listed = (values, total) => {
+  const more = total - values.length;
   let text = '';
-  for (let i = 0; i < count; i++) {
-    if (i > 0) text += more === 0 && i === count - 1 ? ' and ' : ', ';
+  for (let i = 0; i < values.length; i++) {
+    if (i > 0) text += more === 0 && i === values.length - 1 ? ' and ' : ', ';
     text += show(values[i]);
   }
   return more === 0 ? text : `${text} and ${more} more`;
 };
 // `"a" moves up`, `"a" and "b" move further`.
-const moves = (values, where) => `${listed(values)} move${values.length === 1 ? 's' : ''} ${where}`;
+const moves = (shift, where) => {
+  const verb = shift.count === 1 ? 'moves' : 'move';
+  return `${listed(shift.first, shift.count)} ${verb} ${where}`;
+};
 
-// The names from `start` on that keep a place in the next version: what an
-// insertion or a removal before them shifts.
-const keptFrom = (names, start, kept) => {
-  const out = [];
-  for (let i = start; i < names.length; i++) if (kept.has(names[i])) out.push(names[i]);
-  return out;
+// The names from a place on that keep a place in the next version: what an
+// insertion or a removal before them shifts, as the first few of them and
+// their count. Two tables built once per list answer every place without
+// walking the rest of it: how many kept names start at each place, and where
+// the next one stands. Walking the rest for each problem made a list with
+// many removals quadratic (an enum of 40,000 values losing every other one
+// took five seconds).
+const shiftsOf = (names, kept) => {
+  const length = names.length;
+  const counts = new Int32Array(length + 1);
+  const following = new Int32Array(length + 1);
+  following[length] = length;
+  for (let i = length - 1; i >= 0; i--) {
+    const isKept = kept.has(names[i]);
+    counts[i] = counts[i + 1] + (isKept ? 1 : 0);
+    following[i] = isKept ? i : following[i + 1];
+  }
+  return (start) => {
+    const first = [];
+    let i = following[start];
+    while (i < length && first.length < MOST_VALUES) {
+      first.push(names[i]);
+      i = following[i + 1];
+    }
+    return { first, count: counts[start] };
+  };
 };
 
 const shownAll = (values) => {
@@ -340,10 +363,10 @@ const comparePlans = (previousPlan, nextPlan) => {
   // nodes print with the first problem of the place only: every problem of a
   // wide enum would otherwise carry the whole enum.
   const values = (previous, next, word, path, before, after) => {
-    const kept = new Set(next);
+    const shifted = shiftsOf(previous, new Set(next));
     const rest = (i) => {
-      const newer = keptFrom(previous, i + 1, kept);
-      return newer.length === 0 ? '' : `: ${moves(newer, 'up')}`;
+      const shift = shifted(i + 1);
+      return shift.count === 0 ? '' : `: ${moves(shift, 'up')}`;
     };
     let isDescribed = false;
     const once = (text, rule) => {
@@ -375,13 +398,16 @@ const comparePlans = (previousPlan, nextPlan) => {
     const previous = keysOf(before.fields);
     const next = keysOf(after.fields);
     const kept = new Set(next);
+    const shifted = shiftsOf(previous, kept);
     // Rule 8: a stored kind's id, appended by metaschema after the fields of
-    // the definition, moves when a field is appended to the definition.
-    const hint = (keys) => {
+    // the definition, moves when a field is appended to the definition. An
+    // insertion comes before an older field, so the last one moves with the
+    // others whenever the next version keeps it.
+    const hint = () => {
       const last = before.fields[before.fields.length - 1];
       const isTrailingId =
         last.key.endsWith('Id') && !last.isRequired && last.node.type === 'string';
-      return isTrailingId && keys.includes(last.key)
+      return isTrailingId && kept.has(last.key)
         ? ` (rule 8: declare ${show(last.key)} in the definition and append after it)`
         : '';
     };
@@ -393,18 +419,17 @@ const comparePlans = (previousPlan, nextPlan) => {
         place(before.fields[i], after.fields[j], at(after.fields[j]));
       },
       removed: (i) => {
-        const keys = keptFrom(previous, i + 1, kept);
+        const shift = shifted(i + 1);
         const text =
           `Field ${show(previous[i])} removed from position ${i}` +
-          (keys.length === 0 ? '' : `: ${moves(keys, 'up')}`) +
+          (shift.count === 0 ? '' : `: ${moves(shift, 'up')}`) +
           '; keep the slot of a retired field, as ?any';
         report(at(before.fields[i]), 'removed', text, before.fields[i].node);
       },
       inserted: (i, j) => {
-        const keys = keptFrom(previous, i, kept);
         const text =
-          `Field ${show(next[j])} inserted at position ${j}: ${moves(keys, 'further')}` +
-          hint(keys);
+          `Field ${show(next[j])} inserted at position ${j}: ${moves(shifted(i), 'further')}` +
+          hint();
         report(at(after.fields[j]), 'inserted', text, undefined, after.fields[j].node);
       },
       // A field that moved is compared where it stands now: what changed

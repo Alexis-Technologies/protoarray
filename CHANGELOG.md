@@ -64,6 +64,12 @@ lint, the code conventions and the test style of alexiskills 1.1.
 
 ### Fixed
 
+- **`compatible()` takes linear time on a list with many changes.** Each removal or insertion
+  in an enum, the names of flags, a union's values or a record's fields walked the rest of the
+  list to name what it moves, so an enum of 100,000 values losing every other one took 46
+  seconds, and a record of 60,000 fields losing half of them 22. Two tables built once per list
+  answer each problem now: the same enum takes 0.1 s, one of 1,000,000 values a second. The
+  messages are the same text.
 - **A `$` in an enum or union value reads as itself in a message.** The value went into the
   message through `String.prototype.replace`, which read `$&` and `$'` as patterns:
   `Field "role" is not of enum: a$&b, c` came out as `a%b, , c`.
@@ -117,7 +123,7 @@ lint, the code conventions and the test style of alexiskills 1.1.
 - **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
   `test()` calls, 566 tests before and after.
 - **The tests read no clock**: the bound of a binary count is its `offset` (the reader refuses a
-  count past the bytes left where the count ends, before an item), and the two linear-time
+  count past the bytes left where the count ends, before an item), and the three linear-time
   tests run under the runner's `timeout` instead of comparing `Date.now()`, through `bounded`
   of `tests/support`: the timeout races only an async test, once the event loop turns, so a
   synchronous test past it passed; `bounded` waits for a timer after the work. Every error a

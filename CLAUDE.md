@@ -698,8 +698,8 @@ adapted to this repository; what they said of protoarray alone is in this file n
   can and one without an entry, and the repository's own; and `scripts/check-pack.js` on packing
   lists (`--list`) that ship too much or too little.
 - No test reads the clock: a count of the binary wire is shown bounded by the `offset` it is
-  refused at, and the two tests of linear time (`resolve` of a long enum, `compatible` of a wide
-  enum) run under the runner's `timeout`
+  refused at, and the three tests of linear time (`resolve` of a long enum, `compatible` of a
+  wide enum and of lists losing half their names) run under the runner's `timeout`
   (`it(title, { timeout }, bounded(fn))`, Node.js 18.7), at sizes a quadratic walk takes
   minutes on. The timeout races only an async test and fires only once the event loop turns:
   a synchronous test past it passes, on every Node.js from 18.12 to 24. `bounded` of

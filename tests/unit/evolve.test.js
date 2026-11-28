@@ -700,6 +700,49 @@ describe('Evolve', () => {
     }),
   );
 
+  // Each problem walked the rest of the list to name what it moves: an enum of 100,000 values
+  // losing every other one took 46 seconds, a record of 60,000 fields 22.
+  const halved = () => {
+    const names = (prefix, length, keep) => {
+      const out = [];
+      for (let i = 0; i < length; i++) if (keep(i)) out.push(`${prefix}${i}`);
+      return out;
+    };
+    const all = () => true;
+    const even = (i) => i % 2 === 0;
+    const enums = compatible(
+      define({ e: { enum: names('v', 100_000, all) } }),
+      define({ e: { enum: names('v', 100_000, even) } }),
+    );
+    assert.equal(enums.problems.length, 50_000);
+    assert.equal(
+      enums.problems[0].message,
+      'Enum value "v1" removed: "v2", "v4", "v6", "v8", "v10" and 49994 more move up',
+    );
+    assert.equal(enums.problems[49_999].message, 'Enum value "v99999" removed');
+    const fields = (keep) => {
+      const out = {};
+      for (const key of names('f', 60_000, keep)) out[key] = 'string';
+      return out;
+    };
+    const records = compatible(define(fields(all)), define(fields(even)));
+    assert.equal(records.problems.length, 30_000);
+    const retired = '; keep the slot of a retired field, as ?any';
+    assert.equal(
+      records.problems[29_997].message,
+      `Field "f59995" removed from position 59995: "f59996" and "f59998" move up${retired}`,
+    );
+    assert.equal(
+      records.problems[29_998].message,
+      `Field "f59997" removed from position 59997: "f59998" moves up${retired}`,
+    );
+  };
+  it(
+    'should compare lists that lose half their names in linear time',
+    WIDE_TIMEOUT,
+    bounded(halved),
+  );
+
   it('should keep the rules of the code, the typings and the guide as one list', () => {
     const fs = require('node:fs');
     const path = require('node:path');

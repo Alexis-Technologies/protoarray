@@ -713,7 +713,9 @@ adapted to this repository; what they said of protoarray alone is in this file n
   them to the unions of `index.d.ts` and the tables of `docs/guide/errors.md`: a new code fails
   it until it is declared and documented. It also holds the kinds `src/` throws (the first
   argument of `fail`/`F`/`refuse`/`E`/`decodeError`/`encodeError`, the type nodes' `code`) to the
-  keys of `ENCODE` and `DECODE`, both ways.
+  keys of `ENCODE` and `DECODE`, both ways. It reads every file with LF: the Windows legs of CI
+  check out with CRLF (`core.autocrlf`), and a test that finds a heading by its line has to
+  read it the same on both.
 - New behavior needs a test that fails without the change. Coverage is 100% and there are no
   `c8 ignore` comments in `src/`: an unreachable branch is removed, not ignored.
 

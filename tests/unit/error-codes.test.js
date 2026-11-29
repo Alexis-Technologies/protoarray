@@ -7,7 +7,9 @@ const { ENCODE, DECODE } = require('../../src/errors.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+// A Windows checkout writes the files with CRLF (`core.autocrlf`), and the
+// tables of the errors guide are found by their heading's line: read as LF.
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
 
 // The text of every .js file under `dir`: walked by hand, since readdirSync
 // takes `recursive` only from Node.js 18.17 and CI runs 18.12.

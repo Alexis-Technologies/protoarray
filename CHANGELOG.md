@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.0.0] - 2026-11-28
+## [3.0.0] - 2026-11-29
 
 3.0 gives every error a code of the form every Alexis library uses, `ALX_ERR_*`, and `Error`'s
 constructor, `(message, options = {})`, as alexiskills 1.2 asks of every library and metaschema

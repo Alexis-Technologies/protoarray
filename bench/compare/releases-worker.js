@@ -44,7 +44,7 @@ const main = () => {
   }
   const settings = { ...scenario.schema.options, codegen: options.backend !== 'closures' };
   if (Number(version.split('.')[0]) >= 2) settings.metaschema = require('@alexify/metaschema');
-  let schema;
+  let schema = null;
   try {
     schema = Schema.from(definition, settings);
   } catch (error) {

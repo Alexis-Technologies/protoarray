@@ -254,15 +254,15 @@
       "url": "https://github.com/Alexis-Technologies/protoarray",
       "direction": "positional JSON",
       "package": "@alexify/protoarray",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "cells": {
         "version": {
           "mark": "",
-          "text": "2.0.0"
+          "text": "3.0.0"
         },
         "released": {
           "mark": "",
-          "text": "2026-10 (this release)"
+          "text": "2026-11 (this release)"
         },
         "deps": {
           "mark": "✅",

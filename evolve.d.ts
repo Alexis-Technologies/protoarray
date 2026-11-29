@@ -102,9 +102,9 @@ export interface Baseline {
  * Whether `next` reads what `previous` writes, and writes what it reads, by position: the two
  * plans walked together, every place where the newer version reads an older payload differently
  * reported with the rule it breaks; two versions hashed with different fingerprints are told
- * apart (`fingerprint`, info), since their ids are not comparable. Throws `ERR_SCHEMA_EXPECTED`
- * for anything but a schema of its own (a resolved schema is no version), `ERR_INCOMPATIBLE` for
- * a chain of references too long for the stack.
+ * apart (`fingerprint`, info), since their ids are not comparable. Throws
+ * `ALX_ERR_SCHEMA_EXPECTED` for anything but a schema of its own (a resolved schema is no
+ * version), `ALX_ERR_INCOMPATIBLE` for a chain of references too long for the stack.
  */
 export function compatible(
   previous: AnySchema,
@@ -115,14 +115,14 @@ export function compatible(
 /**
  * The schemas given, by name, as JSON: their snapshots, the options that shape their wire, and
  * their canonical forms and ids as checksums. Each must have been read from a snapshot (not
- * `schema.list`, not a resolved schema): `ERR_SCHEMA_EXPECTED` otherwise.
+ * `schema.list`, not a resolved schema): `ALX_ERR_SCHEMA_EXPECTED` otherwise.
  */
 export function baseline(schemas: Readonly<Record<string, AnySchema>>): Baseline;
 
 /**
  * The schemas of a baseline (the parsed JSON, checked here: anything else is
- * `ERR_INVALID_SNAPSHOT`), built again and held to the canonical form, the signature and the id
- * each was written with (`ERR_INVALID_SNAPSHOT`, naming what differs with both values: another
+ * `ALX_ERR_INVALID_SNAPSHOT`), built again and held to the canonical form, the signature and the id
+ * each was written with (`ALX_ERR_INVALID_SNAPSHOT`, naming what differs with both values: another
  * version of protoarray wrote the baseline, or it was edited). Only the options of the wire are
  * taken from a baseline.
  */

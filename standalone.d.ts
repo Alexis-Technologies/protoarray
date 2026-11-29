@@ -18,7 +18,7 @@ export interface SourceOptions {
    * `true` writes each schema's codec of the binary wire (`@alexify/protoarray/binary`) next to
    * its text codec: an import module's schemas carry it for `toBinary` and `fromBinary`, an inline
    * module's get the two as methods. A schema with no binary form is refused
-   * (`SchemaDefinitionError` `ERR_NO_BINARY_FORM`). `false` by default: the module carries no
+   * (`SchemaDefinitionError` `ALX_ERR_NO_BINARY_FORM`). `false` by default: the module carries no
    * bytes.
    */
   readonly binary?: boolean;

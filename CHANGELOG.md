@@ -7,6 +7,185 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-29
+
+3.0 gives every error a code of the form every Alexis library uses, `ALX_ERR_*`, and `Error`'s
+constructor, `(message, options = {})`, as alexiskills 1.2 asks of every library and metaschema
+4.0 does; every `DecodeError` has one shape, `id` and `offset` included, and the command line
+answers `--version` and names `ALX_ERR_MODULE` for a module that throws without a code. Beyond
+that and three fixes, among them `compatible()` in linear time on a list with many changes, a
+consumer sees nothing change: the wire, text and binary, the canonical form, the ids, the options and the
+subpaths are those of 2.1, and a standalone module written by 2.x with the `import` runtime still
+loads. The repository moves to the lint, the layout, the names and the test style of alexiskills
+1.1 and 1.2, and the package checks what it ships: its packing list, a size budget per entry and
+its types as a consumer imports them.
+
+### Changed (breaking)
+
+- **Every error code is `ALX_ERR_*`.** A `SchemaDefinitionError`'s takes the prefix
+  (`ERR_INVALID_SNAPSHOT` is `ALX_ERR_INVALID_SNAPSHOT`), so the seven codes protoarray shares
+  with metaschema read the same as metaschema 4.0's; an `EncodeError`'s and a `DecodeError`'s
+  name the side, since the two shared words (`object` is `ALX_ERR_ENCODE_OBJECT`, `structure`
+  `ALX_ERR_DECODE_STRUCTURE`, `type` `ALX_ERR_ENCODE_TYPE` or `ALX_ERR_DECODE_TYPE`); the command
+  line's are `ALX_ERR_USAGE` and `ALX_ERR_REFUSED`, in its messages and in the `error.code` of
+  `--json`. The unions of `index.d.ts` hold the new names. The codecs still throw by a short
+  kind inside (the text generated code spells, unchanged), so an `import` module written by 2.x
+  throws the new codes; an `inline` one carries its own runtime and throws the old codes until
+  it is written again.
+- **The command line's `--json` failure of a module that throws without a code is
+  `ALX_ERR_MODULE`**, with the `name` of the error (`SyntaxError`, `TypeError`) or the type of
+  what was thrown beside it, where 2.x wrote that name, or the thrown value itself, as the
+  `code`. A code the error has (protoarray's, metaschema's, one of Node.js) is written as
+  before.
+- **Every `DecodeError` has `id` and `offset`**, `undefined` where they do not apply, where
+  2.x set them only on an envelope's error and an error of the binary wire: every decode error
+  has one shape, as alexiskills asks of every object. Test the value, not the key
+  (`error.id !== undefined`); `DecodeErrorOptions` takes `offset` too.
+- **The error classes take `(message, options = {})`, as `Error` does:**
+  `new SchemaDefinitionError(message, { code, schema, field, cause })`,
+  `new EncodeError(message, { code, path, schema, cause })` and
+  `new DecodeError(message, { code, path, schema, id, cause })`, where they took
+  `(code, message, schema, field, cause)`, `(code, path, detail)` and
+  `(code, path, detail, cause)` in 2.x. The message is the one given (2.x wrote it from the code,
+  the path and a detail), `options` goes to `Error` whole, so `cause` is set only when given, and
+  a code left out is `ALX_ERR_INVALID_DEFINITION`, `ALX_ERR_ENCODE_TYPE` or
+  `ALX_ERR_DECODE_TYPE`. The id of an `ALX_ERR_DECODE_SCHEMA` error is the option `id`, where 2.x
+  took it from the detail. `DefinitionErrorOptions`, `EncodeErrorOptions` and
+  `DecodeErrorOptions` type the options. An error thrown inside a nested value gets the longer
+  path on its way out as before; its message names it too where it begins with the place it
+  names (`Value …`, `Field "x" …`), and stays as written otherwise.
+
+### Added
+
+- **`protoarray --version`** (and `-v`) prints the version of the package.
+
+### Changed
+
+- **The depth error of an exhausted stack has the engine's error as its `cause`** (a
+  `RangeError`, or SpiderMonkey's `InternalError`), as alexiskills asks of an error that crosses
+  a layer; one `maxDepth` counts has none. The command line's refusal of a baseline it cannot
+  read or parse has the error behind it as its `cause` too.
+- **The command line's errors are `UsageError` and `RefusedError`** by `name` (the second was
+  `Refusal`, and both were `Error`), with `Error`'s constructor.
+
+### Fixed
+
+- **`compatible()` takes linear time on a list with many changes.** Each removal or insertion
+  in an enum, the names of flags, a union's values or a record's fields walked the rest of the
+  list to name what it moves, so an enum of 100,000 values losing every other one took 46
+  seconds, and a record of 60,000 fields losing half of them 22. Two tables built once per list
+  answer each problem now: the same enum takes 0.1 s, one of 1,000,000 values a second. The
+  messages are the same text.
+- **A `$` in an enum or union value reads as itself in a message.** The value went into the
+  message through `String.prototype.replace`, which read `$&` and `$'` as patterns:
+  `Field "role" is not of enum: a$&b, c` came out as `a%b, , c`.
+- **Every error code is declared.** `SchemaErrorCode` lacked the code of a place with no binary
+  form (`ALX_ERR_NO_BINARY_FORM` now), which the binary wire and `toSource(…, { binary: true })`
+  throw, and `EncodeErrorCode` lacked the one of a `null` root (`ALX_ERR_ENCODE_REQUIRED`),
+  which `toBinary` throws (a test of the types held it out since 2.0, when the text wire stopped
+  throwing it). Both are in the unions and in the tables of the
+  [errors guide](https://protoarray.vercel.app/guide/errors) now, and a test holds the codes
+  `src/` throws, the unions and the tables to one set.
+
+### Documentation
+
+- **The errors guide** has the codes above, a table of the codes of the command line
+  (`ALX_ERR_USAGE`, exit code 2, and `ALX_ERR_REFUSED`, exit code 3) and how an error is built.
+- **[Migrating from 2.x](https://protoarray.vercel.app/guide/migrating-from-2)**: every code
+  of 2.x and its name in 3.0, and the constructors before and after.
+
+### Tooling
+
+- **The skills come from `@alexify/metaskills` 1.2.0** (a devDependency), linked into
+  `.claude/skills` by the `prepare` script in place of the seven copies of metarhia/metaskills
+  1.0.5; what two of them said of protoarray alone is in CLAUDE.md.
+- **The tests run on metaschema 4.0** (the devDependency moves from 3.4); protoarray reads the
+  snapshot of 3.4 and of 4.0 alike, through the same structural contract.
+- **The lint of alexiskills 1.1:** strict comparisons with `null` included, `func-style`,
+  `no-nested-ternary` and `max-depth` everywhere, and in `src/` no array iteration method, the
+  unicorn rules and `max-lines-per-function`; a disable directive that suppresses nothing is an
+  error. `src/` and `bin/` follow it with no behaviour change: about 100 array iteration
+  methods became loops in one pass, 51 loose comparisons strict ones, 39 `let`s without a value
+  bound ones, 12 nested ternaries `if`s, and the generated code of both backends is the same
+  text as before. A loop in place of `every` passes over a hole as `every` did (alexiskills
+  1.1.2), so a sparse array decoded in process, the words of a flags mask or the string table
+  of an interned payload, reads as in 2.1. The loops cost the core about 850 bytes (the Node.js
+  entry from 22.7 to 23.6 KB min+gzip, the browser one from 22.6 to 23.4), past the 23 KB gate
+  of 2.1.
+- **The layout of alexiskills 1.2 in `src/` and `bin/`**, with no behaviour change and the
+  generated code of both wires the same text: each module's literal constants come before its
+  functions and its classes after them, its exports in the order it declares them, its requires
+  in three groups (Node.js, packages, the project's own); a condition that wraps is a named
+  boolean, an arrow whose body does not fit on its line a block of named steps, and a fixed table
+  keyed by input a `{ __proto__: null }` literal. `./resolve`'s `register()` is the
+  `registrar` the other subpaths use.
+- **The names of alexiskills 1.2 in `src/`**: a boolean, a local or a field of a plan node, is
+  `is…`, `has…`, `can…` (`isRequired`, `isSparse`, `isItemRequired`, `hasNumbers`), a name is a
+  word (`writer` and `reader`, not `w` and `r`; `defaultValue`, not `def`), and a numeric
+  constant names its unit (`RETAIN_BYTES`, `WORD_BITS`). `id-length` in the lint of `src/`
+  keeps it so. What a standalone module of 2.x passes to the runtime keeps its name (a node's
+  `delta`, the `decode` of `validate`, the `interned` of `R.nested`), so it still loads, and
+  the generated code of both wires is the same text as before.
+- **The tests are `describe` and `it('should …')`** with `node:assert/strict`: the 302 flat
+  `test()` calls, 566 tests before and after.
+- **The tests read no clock**: the bound of a binary count is its `offset` (the reader refuses a
+  count past the bytes left where the count ends, before an item), and the three linear-time
+  tests run under the runner's `timeout` instead of comparing `Date.now()`, through `bounded`
+  of `tests/support`: the timeout races only an async test, once the event loop turns, so a
+  synchronous test past it passed; `bounded` waits for a timer after the work. Every error a
+  test expects is matched by its `name` and its `code` or `message`, never by its class alone,
+  and every `let` of the tests and the benchmarks starts with a value.
+- **`bench/arrays.js`** measures every array a codec fills by index, one case per process, and
+  `--root` another checkout with the same cases: it is what the comments citing their numbers
+  at those `new Array(n)` come from. `pnpm bench` of this tree against 2.1.0's, three runs in
+  turns, moved its 146 rows by −0.4% at the median, within the noise of the reference rows.
+- **`pnpm bench` runs every scenario in a process of its own** and keeps what the measured
+  function returns in a sink: in one process the harness's call of the measured function saw
+  all 146 scenarios and turned megamorphic, which skewed each one after the first. Its numbers
+  are not comparable with 2.1's, so `bench/baseline.json` is measured again.
+- **The comparison, the cold start, the bundle sizes and every release are measured again** for
+  3.0, each in one run: on the same machine under a newer macOS every library is about a third
+  faster than in the tables of 2.1, protoarray as much as the others, and 3.0 is within 6% of
+  2.1 on every scenario, backend and wire.
+- **A release is `pnpm publish`**: the `release` script is gone.
+- **The package says it is CommonJS** (`"type": "commonjs"`, which Deno needs to read `.js`
+  as such) and leaves notes for agents out of the tarball (`"!**/CLAUDE.md"` in `files`).
+- **`pnpm check:pack`** reads pnpm's packing list and fails on a file that stays in the
+  repository (notes for agents, tests, docs, benchmarks, scripts) or a file `package.json`
+  names that does not ship; `prepublishOnly` and CI run it.
+- **Every entry of the `exports` map has a size budget** in `scripts/size-budgets.json`, which
+  `pnpm size` enforces in CI: the core's is 25 KB min+gzip (the gate of 2.1 was 23 KB), each
+  subpath's holds it with the core it requires, and an entry without a budget fails too. The
+  loops of the lint took the core past 23 KB, the names of alexiskills 1.2 past 24 (the Node.js
+  entry from 24,469 to 24,687 bytes): it is 24.1 KB, the browser one 23.9 KB.
+- **`pnpm test:consumer`** type-checks a consumer that imports the package and its six subpaths
+  by name under `nodenext`, as ES module and as CommonJS, through the `exports` map, which tsd
+  and `check:dts` never read.
+- **CI** fails its aggregate job on a skipped job too, and tests Node.js 18.12.0, the lowest
+  version pnpm 10 installs on, next to the newest 18.x, 20, 22 and 24; `engines` stays
+  `>=18.0.0` (CLAUDE.md says what 18.0 to 18.11 leave untested).
+
+### Upgrading from 2.1
+
+The wire did not change, so a 3.0 peer and a 2.x peer talk to each other while they upgrade. What
+changes is the errors (the [migration guide](https://protoarray.vercel.app/guide/migrating-from-2)
+lists every code):
+
+1. Compare `error.code` with the new names: search for `'ERR_` and for the lowercase words
+   (`'structure'`, `'type'`, `'required'`, …), and give an encode or a decode code by the side
+   (`ALX_ERR_ENCODE_TYPE`, `ALX_ERR_DECODE_TYPE`). TypeScript points at every comparison left.
+2. A program that builds a protoarray error writes its message first and the code in `options`:
+   `new DecodeError('type', 'id', 'number')` is `new DecodeError('Field "id" is not of expected
+   type: number', { code: 'ALX_ERR_DECODE_TYPE', path: 'id' })`.
+3. Write the standalone modules of the `inline` runtime again (`protoarray compile`): they carry
+   the codes of the version that wrote them. Modules of the `import` runtime need nothing.
+4. A script that reads the command line's `--json` reads `ALX_ERR_USAGE` and `ALX_ERR_REFUSED`,
+   and `ALX_ERR_MODULE` with a `name` where a module threw without a code of its own; the exit
+   codes are the same.
+5. Code that tells an envelope's error or a binary one by its keys (`'id' in error`,
+   `Object.hasOwn(error, 'offset')`) tests the values: every `DecodeError` has both keys,
+   `undefined` where they do not apply.
+
 ## [2.1.0] - 2026-10-21
 
 2.1 puts the same schema on a binary wire (`@alexify/protoarray/binary`), checks the versions of a
@@ -582,7 +761,8 @@ sides share, so keys never go over the wire and `JSON.parse` has less to do.
 - **CI** on GitHub Actions and a VitePress documentation site at
   [protoarray.vercel.app](https://protoarray.vercel.app/).
 
-[unreleased]: https://github.com/Alexis-Technologies/protoarray/compare/v2.1.0...HEAD
+[unreleased]: https://github.com/Alexis-Technologies/protoarray/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/Alexis-Technologies/protoarray/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/Alexis-Technologies/protoarray/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Alexis-Technologies/protoarray/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/Alexis-Technologies/protoarray/compare/v1.0.0...v1.1.0

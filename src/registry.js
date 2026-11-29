@@ -5,23 +5,30 @@
 
 const { Schema, SAME, SETTINGS } = require('./schema.js');
 const { resolve } = require('./resolve.js');
-const { SchemaDefinitionError, DecodeError, boundary } = require('./errors.js');
+const { SchemaDefinitionError, decodeError, parseText } = require('./errors.js');
 const { isSchema, isResolved } = require('./plan.js');
 
 const expect = (schema) => {
   if (!isSchema(schema)) {
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+    throw new SchemaDefinitionError('Schema instance expected', {
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
+    });
   }
   // A resolved schema has its writer's id: it would stand for its writer.
   if (isResolved(schema)) {
     const text = 'A resolved schema is no version of its own: give its writer or its reader';
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text, schema.name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED', schema: schema.name });
   }
   return schema;
 };
 
-const isEnvelope = (value) =>
-  Array.isArray(value) && value.length === 2 && typeof value[0] === 'string';
+const isEnvelope = (value) => {
+  const isPair = Array.isArray(value) && value.length === 2;
+  return isPair && typeof value[0] === 'string';
+};
+
+// Whether a schema is on the default hash, which a wider one remedies.
+const isNarrow = (schema) => schema[SETTINGS].fingerprint === 'fnv1a32';
 
 class SchemaRegistry {
   #byId = new Map();
@@ -30,14 +37,17 @@ class SchemaRegistry {
   #resolved = new Map();
 
   constructor(schemas) {
-    if (schemas == null) return;
+    if (schemas === undefined || schemas === null) return;
     for (const schema of schemas) this.add(schema);
   }
 
   // Every entity of a metaschema Model or of its snapshot (Schema.fromModel).
   static from(source, options) {
     const schemas = Schema.fromModel(source, options);
-    return new SchemaRegistry(Object.keys(schemas).map((name) => schemas[name]));
+    const registry = new SchemaRegistry();
+    const names = Object.keys(schemas);
+    for (let i = 0; i < names.length; i++) registry.add(schemas[names[i]]);
+    return registry;
   }
 
   // Two schemas with one id must sign the same: a different one under a
@@ -49,15 +59,13 @@ class SchemaRegistry {
     if (known !== undefined && !known[SAME](schema)) {
       // The remedy is a wider hash where the default one collided; schemas
       // already on a wider or their own hash need another one.
-      const narrow = (s) => s[SETTINGS].fingerprint === 'fnv1a32';
       const remedy =
-        narrow(known) && narrow(schema)
+        isNarrow(known) && isNarrow(schema)
           ? "use a wider fingerprint ({ fingerprint: 'fnv1a64' })"
           : 'their fingerprint gives both one id, use a wider or another one';
       throw new SchemaDefinitionError(
-        'ERR_ID_COLLISION',
         `Schemas "${known.name}" and "${schema.name}" share the id ${id}: ${remedy}`,
-        schema.name,
+        { code: 'ALX_ERR_ID_COLLISION', schema: schema.name },
       );
     }
     if (known === undefined) this.#byId.set(id, schema);
@@ -99,8 +107,8 @@ class SchemaRegistry {
     let entry = byReader.get(reader);
     if (entry === undefined) {
       try {
-        const same = writer.id === reader.id && writer[SAME](reader);
-        entry = same ? reader : resolve(writer, reader);
+        const isSame = writer.id === reader.id && writer[SAME](reader);
+        entry = isSame ? reader : resolve(writer, reader);
       } catch (error) {
         if (!(error instanceof SchemaDefinitionError)) throw error;
         entry = error;
@@ -113,7 +121,7 @@ class SchemaRegistry {
   resolve(id, reader) {
     expect(reader);
     const entry = this.#pair(id, reader);
-    if (entry === null) throw boundary(new DecodeError('schema', '', id), reader.name, true);
+    if (entry === null) throw decodeError('schema', '', '', { id, schema: reader.name });
     if (entry instanceof SchemaDefinitionError) throw entry;
     return entry;
   }
@@ -121,11 +129,14 @@ class SchemaRegistry {
   // `as` writes for a peer that knows an older (or newer) id.
   encode(schema, value, options) {
     expect(schema);
-    const as = options == null ? undefined : options.as;
+    const as = options === undefined || options === null ? undefined : options.as;
     if (as === undefined || as === schema.id) return [schema.id, schema.encode(value)];
     if (!this.#byId.has(as)) {
       const text = `The registry has no schema of the id "${as}"`;
-      throw new SchemaDefinitionError('ERR_UNKNOWN_SCHEMA', text, schema.name);
+      throw new SchemaDefinitionError(text, {
+        code: 'ALX_ERR_UNKNOWN_SCHEMA',
+        schema: schema.name,
+      });
     }
     return [as, this.resolve(as, schema).encode(value)];
   }
@@ -135,18 +146,18 @@ class SchemaRegistry {
   // keeps it from reading (the cause says).
   decode(envelope, reader, options) {
     if (!isEnvelope(envelope)) {
-      throw boundary(new DecodeError('structure', '', 'envelope'), '', true);
+      throw decodeError('structure', '', 'envelope');
     }
     const id = envelope[0];
-    let schema = this.#byId.get(id);
-    if (reader != null) {
-      expect(reader);
-      schema = this.#pair(id, reader);
-    }
-    if (schema == null || schema instanceof SchemaDefinitionError) {
-      const cause = schema == null ? undefined : schema;
-      const name = reader == null ? '' : reader.name;
-      throw boundary(new DecodeError('schema', '', id, cause), name, true);
+    const hasReader = reader !== undefined && reader !== null;
+    if (hasReader) expect(reader);
+    // An unknown id: undefined without a reader, null with one (see #pair).
+    const schema = hasReader ? this.#pair(id, reader) : this.#byId.get(id);
+    const isFailed = schema instanceof SchemaDefinitionError;
+    if (schema === undefined || schema === null || isFailed) {
+      const name = hasReader ? reader.name : '';
+      const fields = isFailed ? { id, schema: name, cause: schema } : { id, schema: name };
+      throw decodeError('schema', '', '', fields);
     }
     return schema.decode(envelope[1], options);
   }
@@ -156,12 +167,7 @@ class SchemaRegistry {
   }
 
   parse(text, reader, options) {
-    let envelope;
-    try {
-      envelope = JSON.parse(text);
-    } catch (error) {
-      throw boundary(new DecodeError('json', '', '', error), '', true);
-    }
+    const envelope = parseText(text, '', '');
     return this.decode(envelope, reader, options);
   }
 }

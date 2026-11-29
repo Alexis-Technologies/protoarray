@@ -40,7 +40,7 @@ other on random schemas.
 
 ```js
 Schema.from(source, { codegen: false }); // closures, everywhere
-Schema.from(source, { codegen: true });  // codegen, or ERR_CODEGEN_UNAVAILABLE
+Schema.from(source, { codegen: true });  // codegen, or ALX_ERR_CODEGEN_UNAVAILABLE
 ```
 
 The runtime is asked once, when the first schema that may use generated code is built: a program
@@ -58,7 +58,7 @@ every field. That store is what the fallback costs. On decode it is about 60 ns 
 and 39, as the table below measures (`pnpm bench:sweep`: records of string, integer, boolean and
 number fields, 128 of them in rotation, each backend in a fresh process; Node.js 24, Apple M3
 Max). So on a typical record the closures backend stays near `JSON.stringify` and `JSON.parse` of
-the keyed object, a little ahead on one record and a little behind on a list, where the codegen
+the keyed object, a little ahead on one record and on a list, where the codegen
 backend is ×1.5 and ×1.8. The gap to generated code is structural: the closures are the same code
 for every schema, so the engine's inline caches meet every schema's keys at the same sites, while
 generated code has sites of its own per schema. Both backends grow linearly with the number of
@@ -111,16 +111,18 @@ backend always does.
 
 ## What a bundle carries
 
-`pnpm size` bundles each entry with esbuild, minified, and CI holds the core under its budget:
+`pnpm size` bundles each entry with esbuild, minified, and CI holds every entry to its budget
+(`scripts/size-budgets.json`):
 
 | Entry | min+gzip |
 | --- | ---: |
-| `@alexify/protoarray` (Node.js and browser entries) | 22.7 KB, 22.6 KB |
-| `@alexify/protoarray/registry`, over the core (it brings `resolve`) | +2.5 KB |
-| `@alexify/protoarray/resolve`, over the core | +1.9 KB |
+| `@alexify/protoarray` (Node.js and browser entries) | 24.1 KB, 23.9 KB |
+| `@alexify/protoarray/registry`, over the core (it brings `resolve`) | +2.8 KB |
+| `@alexify/protoarray/resolve`, over the core | +2.0 KB |
 | `@alexify/protoarray/stream`, over the core | +1.8 KB |
-| `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +8.2 KB |
-| `@alexify/protoarray/binary`, over the core | +8.6 KB |
+| `@alexify/protoarray/evolve`, over the core | +4.0 KB |
+| `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +9.3 KB |
+| `@alexify/protoarray/binary`, over the core | +9.6 KB |
 
 metaschema is not part of any of them: protoarray never requires it. A program that defines its
 schemas brings metaschema itself, the core or the 10.3 KB `./definition` entry that builds schemas

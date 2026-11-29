@@ -80,7 +80,7 @@ S.decode([1, 'iVBORw==']);                                     // { id: 1, avata
 subclass or a view into a larger buffer included; other typed arrays and `ArrayBuffer` travel as
 they are (metaschema's `check` rejects them: wrap them in a `Uint8Array` first). Decoding accepts
 canonical base64 only, the text an encoder writes: missing padding, whitespace, the URL-safe
-alphabet or stray bits in the last character are a `type` error (with `validate: false` such a
+alphabet or stray bits in the last character are an `ALX_ERR_DECODE_TYPE` (with `validate: false` such a
 string stays as it is). Decoding always returns a plain `Uint8Array` with a buffer of its own, in
 Node.js as in browsers, never a `Buffer` or a view into a shared pool. Base64 costs a third more
 than the bytes; for large binaries a separate binary channel beats any JSON.
@@ -100,9 +100,9 @@ S.decode([1999]);                // { price: 19.99 }
 `n` goes from 0 to 15. Rounding is `Math.round`, half up, on the double: `1.005` is stored as
 `1.00499999…` and becomes `100`. Decoding divides the integer by 10ⁿ, which gives back the double
 nearest to the decimal, so `19.99` comes back as the literal `19.99`; an integer on the wire that
-is not a safe integer is a `type` error. A number that scales past the safe integers (`1e14` with
+is not a safe integer is an `ALX_ERR_DECODE_TYPE`. A number that scales past the safe integers (`1e14` with
 two decimals, `10` with fifteen, `NaN` and the infinities) has no wire its decoder reads, so
-`encode` refuses it with `EncodeError` `type` whatever `validate` says; a value of another type
+`encode` refuses it with `ALX_ERR_ENCODE_TYPE` whatever `validate` says; a value of another type
 travels as it is. `decimals` is a rule of metaschema too since 3.4: its
 `check` rejects a value with more digits after the point.
 
@@ -161,10 +161,10 @@ S.encode({
 ```
 
 - **`{ set: T }`** travels as the array of its elements and decodes as a `Set`. Encoding takes a
-  `Set` or an array; anything else is an `EncodeError` `set`.
+  `Set` or an array; anything else is an `ALX_ERR_ENCODE_SET`.
 - **`{ map: { K: V } }`**, with `string` or `number` keys, travels as flat pairs
-  `[k0, v0, k1, v1, …]` and decodes as a `Map`; an odd length is a `structure` error. An entry's
-  path is its index: `seen[2]`. Encoding takes a `Map` only (`EncodeError` `map` otherwise).
+  `[k0, v0, k1, v1, …]` and decodes as a `Map`; an odd length is an `ALX_ERR_DECODE_STRUCTURE`. An entry's
+  path is its index: `seen[2]`. Encoding takes a `Map` only (`ALX_ERR_ENCODE_MAP` otherwise).
 - **`{ object: { string: V } }`** is a dictionary: its keys travel as JSON keys and each value is
   converted like a field, with the key in its path (`prices.tea`). With values that travel as they
   are and nothing to check, the object itself goes through. A `__proto__` key stays an own property,
@@ -222,14 +222,14 @@ Packet.decode([1, 'chat/message']);                    // { type: 'event', name:
 - **The kind key.** A struct whose first key is `type` reads as the long form `{ type: … }` in
   metaschema, so a branch with `type` first names its kind before it: `{ Struct: {}, … }`. A branch
   whose discriminator is not first needs nothing.
-- **Errors.** A discriminator outside the union is an `EncodeError` with code `union`, and a tag
-  outside the union a `DecodeError` `union`, even with `validate: false`: there is no branch to fall
+- **Errors.** A discriminator outside the union is an `EncodeError` with code `ALX_ERR_ENCODE_UNION`, and a tag
+  outside the union an `ALX_ERR_DECODE_UNION`, even with `validate: false`: there is no branch to fall
   back to. The decoded object has the branch's keys in the branch's order.
 
 A union can be the whole schema, a field or the item of an array: `Packet.list` encodes a batch as
 `[[0, …], [1, …]]`. It cannot be sparse or use the `flat` and `columns` layouts. A union without a
 `discriminator` (metaschema's `{ union: ['string', 'number'] }`) has no positional form yet and is
-`ERR_UNKNOWN_TYPE`.
+`ALX_ERR_UNKNOWN_TYPE`.
 
 ## References
 
@@ -256,7 +256,7 @@ const { Payment } = Schema.fromModel(model, { types: { decimal: 'string' } });
 Payment.encode({ amount: '10.50' }); // ['10.50']
 ```
 
-Without it the schema is `ERR_UNKNOWN_TYPE`: `Type "decimal" checks values of its own: give it a
+Without it the schema is `ALX_ERR_UNKNOWN_TYPE`: `Type "decimal" checks values of its own: give it a
 wire type in "types"`. A wire type is a scalar: `string`, `number`, `integer`, `boolean`,
 `bigint`, `date`, `bytes`, `json`, `any`, `unknown` or `null`.
 

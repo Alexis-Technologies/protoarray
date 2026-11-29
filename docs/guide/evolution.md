@@ -87,7 +87,7 @@ decoder reads the branch without them.
 
 By default, elements beyond the schema are ignored. If a payload must match the schema exactly,
 pass `{ strict: true }` to `decode` or `parse`: extra elements, values or columns throw
-`DecodeError` with code `extra`.
+`DecodeError` with code `ALX_ERR_DECODE_EXTRA`.
 
 ## Checking it in CI
 
@@ -181,7 +181,7 @@ travel, so it is written as `null` and the id is recorded, not checked), and its
 its signature (the canonical forms of the entities it reaches, by name) and its id as checksums,
 with the version of protoarray that wrote the file (`generator`). `restore` builds them again,
 taking only the options of the wire from the file, and refuses a baseline that does not rebuild
-to what it was written with (`ERR_INVALID_SNAPSHOT`, naming what differs with both values: another
+to what it was written with (`ALX_ERR_INVALID_SNAPSHOT`, naming what differs with both values: another
 version of protoarray wrote it, or it was edited; compare the versions before writing it again):
 
 ```js
@@ -273,7 +273,7 @@ probability P ≈ 1 − exp(−K(K−1)/2ᵇ⁺¹), the birthday bound:
 The `fingerprint` option names the hash: `'fnv1a32'` is the default, `'fnv1a64'` the 64-bit
 FNV-1a of the same signature, as sixteen hex digits, computed as cheaply and without a
 dependency. A registry of thousands of schemas takes it on every schema it holds: the registry
-refuses two schemas of different signatures under one id (`ERR_ID_COLLISION`) rather than mix
+refuses two schemas of different signatures under one id (`ALX_ERR_ID_COLLISION`) rather than mix
 them up. What a schema derives hashes with the same name (`schema.list`, the entities its
 references reach, a resolved schema), and a standalone module carries it.
 
@@ -304,7 +304,7 @@ carries the ids it computed and hashes what it derives with the default; a name 
 
 A sparse record grows past 31 fields without breaking anyone: the first 31 fields keep the 1.0
 form (one segment), and the rest follow in extra segments that an older decoder ignores. Only a
-strict decoder notices them, as `extra`.
+strict decoder notices them, as `ALX_ERR_DECODE_EXTRA`.
 
 A `flags` field grows past 31 names, but the wire changes shape once a name past 31 is set: from
 one integer to an array of words, which a 1.1 or newer decoder reads and a 1.0 decoder does not (it rejects

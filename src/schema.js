@@ -4,8 +4,9 @@
 
 const {
   SchemaDefinitionError,
-  EncodeError,
-  DecodeError,
+  encodeError,
+  decodeError,
+  parseText,
   boundary,
   nest,
   expectedOf,
@@ -67,81 +68,136 @@ const SAME = Symbol('same');
 const SHAPE = Symbol('shape');
 // Whether a recursion goes through the schema: its codec counts the levels.
 const RECURSIVE = Symbol('recursive');
+const STRINGIFY = new Set(['auto', 'builder', 'native']);
+const REFERENCES = new Set(['kind', 'embed', 'id']);
 
-const isCodec = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  typeof value.encode === 'function' &&
-  typeof value.decode === 'function';
+// The options that are lists or records, copied: a schema keeps what it was
+// built with, whatever the caller does with its objects afterwards. A record
+// is a dictionary, never read from a prototype.
+const LISTS = new Set(['sparse', 'intern', 'delta']);
+const RECORDS = new Set(['layout', 'types', 'entities']);
+
+// The records whose text the builder writes faster than JSON.stringify of
+// their wire on every engine measured (Node.js 18 to 24): booleans, enums,
+// flags, dates, integers and decimals, nested records of them included. A
+// string, a float and a collection are written faster by the native
+// serializer since V8 12 (Node.js 22), up to 30% on string-heavy records, so
+// `auto` leaves them to it; `builder` writes them by hand anyway, which pays on
+// older engines (bench/bench.js has the numbers).
+const CONVERTED = /^(integer|boolean|date|enum|flags|null)$/;
+
+// The options an entity reached by a reference is built with: the ones that
+// shape no place of the schema that refers to it, then its own (`entities`).
+const SHARED = [
+  'codegen',
+  'validate',
+  'stringify',
+  'fingerprint',
+  'maxDepth',
+  'references',
+  'types',
+];
+
+// What an entity's own options cannot hold: its name is its key, its snapshot
+// is the one of the schema around it.
+const OWN = ['entity', 'entities', 'metaschema'];
+
+// What a schema built from another one's plan is compiled with: a collection
+// nested in a layout of its own, the list of a schema's records, a resolved
+// schema (the reader's, with the writer's fingerprint).
+const INHERITED = ['codegen', 'validate', 'stringify', 'fingerprint', 'maxDepth'];
+
+// The options that shape one schema, which Schema.fromModel takes by entity.
+const SINGLE = ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema'];
+
+// What a generated module's collection nested in a layout of its own fills
+// in its slot on first read.
+const FILLED = ['codec', 'schema'];
+
+const isCodec = (value) => {
+  if (value === null || typeof value !== 'object') return false;
+  return typeof value.encode === 'function' && typeof value.decode === 'function';
+};
 
 // The binary codec of a plan (./binary), as a generated module passes it:
 // `write(w, v)` into a writer, `read(r)` from a reader.
-const isBinaryCodec = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  typeof value.write === 'function' &&
-  typeof value.read === 'function';
+const isBinaryCodec = (value) => {
+  if (value === null || typeof value !== 'object') return false;
+  return typeof value.write === 'function' && typeof value.read === 'function';
+};
 
 // What a generated module passes as `compiled`: the codec of the plan, the
 // canonical form it was generated from, the codec of one record of a rows
 // collection, for the stream helpers, and the binary codec where the module
 // carries one.
-const isCompiled = (value) =>
-  value !== null &&
-  typeof value === 'object' &&
-  typeof value.canonical === 'string' &&
-  isCodec(value.codec) &&
-  (value.items === undefined || isCodec(value.items)) &&
-  (value.binary === undefined || isBinaryCodec(value.binary));
-const STRINGIFY = ['auto', 'builder', 'native'];
-const REFERENCES = ['kind', 'embed', 'id'];
+const isCompiled = (value) => {
+  if (value === null || typeof value !== 'object') return false;
+  const isCodecOf = typeof value.canonical === 'string' && isCodec(value.codec);
+  const isItemsValid = value.items === undefined || isCodec(value.items);
+  const isBinaryValid = value.binary === undefined || isBinaryCodec(value.binary);
+  return isCodecOf && isItemsValid && isBinaryValid;
+};
 const isBoolean = (value) => typeof value === 'boolean';
 
 // What a caller injects to build from a definition: metaschema itself, or
 // its ./definition entry. protoarray never requires it.
-const isMetaschema = (value) =>
-  value !== null &&
-  (typeof value === 'object' || typeof value === 'function') &&
-  typeof value.Schema === 'function';
+const isMetaschema = (value) => {
+  const isHolder = typeof value === 'object' || typeof value === 'function';
+  return value !== null && isHolder && typeof value.Schema === 'function';
+};
 
 // The wire types a custom type of metaschema with a check of its own may take.
-const isWireTypes = (value) =>
-  isObject(value) &&
-  Object.keys(value).every(
-    (name) => typeof value[name] === 'string' && SCALARS[value[name]] !== undefined,
-  );
+const isWireTypes = (value) => {
+  if (!isObject(value)) return false;
+  const names = Object.keys(value);
+  for (let i = 0; i < names.length; i++) {
+    const type = value[names[i]];
+    if (typeof type !== 'string' || SCALARS[type] === undefined) return false;
+  }
+  return true;
+};
+
+// A record of records: the options of each entity, by its name.
+const isRecords = (value) => {
+  if (!isObject(value)) return false;
+  const names = Object.keys(value);
+  for (let i = 0; i < names.length; i++) if (!isObject(value[names[i]])) return false;
+  return true;
+};
 
 // What each option accepts; a key not in the table is not an option.
-const VALID = Object.assign(Object.create(null), {
+const VALID = {
+  __proto__: null,
   codegen: isBoolean,
   validate: isBoolean,
   sparse: (value) => isBoolean(value) || isPaths(value),
   intern: (value) => isBoolean(value) || isPaths(value),
   delta: isPaths,
-  stringify: (value) => STRINGIFY.includes(value),
+  stringify: (value) => STRINGIFY.has(value),
   compiled: isCompiled,
   layout: isLayouts,
   fingerprint: (value) =>
     typeof value === 'function' || (typeof value === 'string' && FINGERPRINTS[value] !== undefined),
   maxDepth: (value) => value === Infinity || (Number.isSafeInteger(value) && value > 0),
-  references: (value) => REFERENCES.includes(value),
+  references: (value) => REFERENCES.has(value),
   types: isWireTypes,
   entity: (value) => typeof value === 'string',
-  entities: (value) => isObject(value) && Object.values(value).every(isObject),
+  entities: isRecords,
   metaschema: isMetaschema,
-});
+};
 
-// The options that are lists or records, copied: a schema keeps what it was
-// built with, whatever the caller does with its objects afterwards. A record
-// is a dictionary, never read from a prototype.
-const LISTS = ['sparse', 'intern', 'delta'];
-const RECORDS = ['layout', 'types', 'entities'];
+// The first place a record of layouts names wrongly.
+const invalidPlace = (value) => {
+  const places = Object.keys(value);
+  for (let i = 0; i < places.length; i++) if (!isLayouts(value[places[i]])) return places[i];
+  return undefined;
+};
 
 // What is wrong with an option: its name, and the place a record of places
 // names wrongly.
 const invalidOption = (key, value) => {
   if (key === 'layout' && isObject(value)) {
-    const path = Object.keys(value).find((place) => !isLayouts(value[place]));
+    const path = invalidPlace(value);
     return `Invalid option "layout" at "${path}": rows, flat or columns`;
   }
   if (key === 'fingerprint') return 'Invalid option "fingerprint": fnv1a32, fnv1a64 or a function';
@@ -165,23 +221,27 @@ const readOptions = (options, name) => {
     entities: Object.create(null),
     metaschema: undefined,
   };
-  const source = options == null ? {} : options;
+  const source = options === undefined || options === null ? {} : options;
   if (typeof source !== 'object') {
-    throw new SchemaDefinitionError(
-      'ERR_INVALID_OPTIONS',
-      'Invalid options: expected an object',
-      name,
-    );
+    throw new SchemaDefinitionError('Invalid options: expected an object', {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      schema: name,
+    });
   }
-  for (const key of Object.keys(source)) {
+  const keys = Object.keys(source);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     const value = source[key];
     const valid = VALID[key];
     if (value === undefined && valid !== undefined) continue;
     if (valid === undefined || !valid(value)) {
-      throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', invalidOption(key, value), name);
+      throw new SchemaDefinitionError(invalidOption(key, value), {
+        code: 'ALX_ERR_INVALID_OPTIONS',
+        schema: name,
+      });
     }
-    if (LISTS.includes(key) && Array.isArray(value)) settings[key] = value.slice();
-    else if (RECORDS.includes(key) && isObject(value)) {
+    if (LISTS.has(key) && Array.isArray(value)) settings[key] = value.slice();
+    else if (RECORDS.has(key) && isObject(value)) {
       settings[key] = Object.assign(Object.create(null), value);
     } else settings[key] = value;
   }
@@ -192,20 +252,14 @@ const readOptions = (options, name) => {
 // The values given to encode are trusted; checking them is metaschema's.
 const checks = (validate) => ({ decode: validate });
 
-// The records whose text the builder writes faster than JSON.stringify of
-// their wire on every engine measured (Node.js 18 to 24): booleans, enums,
-// flags, dates, integers and decimals, nested records of them included. A
-// string, a float and a collection are written faster by the native
-// serializer since V8 12 (Node.js 22), up to 30% on string-heavy records, so
-// `auto` leaves them to it; `builder` writes them by hand anyway, which pays on
-// older engines (bench/bench.js has the numbers).
-const CONVERTED = /^(integer|boolean|date|enum|flags|null)$/;
-
-const converted = (node) => {
+const isConverted = (node) => {
   if (node === null) return true;
   if (node.kind === 'scalar') return CONVERTED.test(node.type) || node.decimals !== undefined;
   if (node.slot !== undefined) return false;
-  return (node.kind === 'struct' || node.kind === 'union') && children(node).every(converted);
+  if (node.kind !== 'struct' && node.kind !== 'union') return false;
+  const nodes = children(node);
+  for (let i = 0; i < nodes.length; i++) if (!isConverted(nodes[i])) return false;
+  return true;
 };
 
 // Whether a plan holds an interned string, in the schemas it calls too: its
@@ -214,14 +268,16 @@ const converted = (node) => {
 // stands on, which is traversed where it stands, once.
 const internedIn = (node, seen) => {
   if (node === null) return false;
-  if (node.kind === 'scalar') return node.intern === true;
+  if (node.kind === 'scalar') return node.isInterned === true;
   if (node.slot !== undefined) {
     const { slot } = node;
-    if (slot.interned !== undefined) return slot.interned;
+    if (slot.isInterned !== undefined) return slot.isInterned;
     if (node.kind === 'ref' || seen.has(slot)) return false;
     seen.add(slot);
   }
-  return children(node).some((child) => internedIn(child, seen));
+  const nodes = children(node);
+  for (let i = 0; i < nodes.length; i++) if (internedIn(nodes[i], seen)) return true;
+  return false;
 };
 
 // What a backend compiles for a plan, and with which options: the record of
@@ -230,7 +286,7 @@ const internedIn = (node, seen) => {
 const codecOptions = (plan, settings) => {
   const validate = checks(settings.validate);
   const target = plan.kind === 'array' && plan.layout !== 'rows' ? plan.item : plan;
-  const interned = internedIn(plan, new Set());
+  const isInterned = internedIn(plan, new Set());
   // Generated code writes the text of what it encodes where that is faster
   // than JSON.stringify of the wire: by default for records of converted
   // types (see converted), on request for any. An interned payload has its
@@ -238,20 +294,21 @@ const codecOptions = (plan, settings) => {
   // records' wire: both go through encode.
   const { stringify } = settings;
   const builder =
-    !interned &&
+    !isInterned &&
     target === plan &&
-    (stringify === 'builder' || (stringify === 'auto' && plan.kind !== 'array' && converted(plan)));
-  return { target, interned, options: { validate, builder } };
+    (stringify === 'builder' ||
+      (stringify === 'auto' && plan.kind !== 'array' && isConverted(plan)));
+  return { target, isInterned, options: { validate, builder } };
 };
 
 // The codec of a plan, compiled by a backend and wrapped in a layout for a
 // collection.
 const build = (plan, backend, settings) => {
-  const { target, interned, options } = codecOptions(plan, settings);
+  const { target, isInterned, options } = codecOptions(plan, settings);
   const { validate } = options;
   const { compiled } = settings;
   let codec = null;
-  let fallback;
+  let fallback = null;
   // A generated module's codec, where it has the one asked for.
   if (compiled !== undefined) codec = compiled.codec;
   if (codec !== null || target.slot !== undefined) {
@@ -271,58 +328,58 @@ const build = (plan, backend, settings) => {
   }
   if (codec === null) codec = backend.build(target, options);
   if (target !== plan) codec = layouts[plan.layout](codec, plan.item, validate);
-  if (interned) codec = layouts.withTable(codec, validate.decode);
+  if (isInterned) codec = layouts.withTable(codec, validate.decode);
   return { codec, backend, fallback };
 };
 
 // An iterable of values, or an async one; a string is iterable and surely a
 // mistake.
-const iterable = (values) =>
-  values != null &&
-  typeof values !== 'string' &&
-  (typeof values[Symbol.iterator] === 'function' ||
-    typeof values[Symbol.asyncIterator] === 'function');
+const isIterable = (values) => {
+  if (values === undefined || values === null || typeof values === 'string') return false;
+  const isSync = typeof values[Symbol.iterator] === 'function';
+  return isSync || typeof values[Symbol.asyncIterator] === 'function';
+};
 
 // One result per value of an iterable, lazily, in its order: a generator for
 // an iterable, an async generator for an async one. An error names the index
 // of the value it is about.
-const eachSync = function* (values, convert, name, decoding) {
+const eachSync = function* (values, convert, name, isDecoding) {
   let index = 0;
   for (const value of values) {
-    let result;
+    let result = undefined;
     try {
       result = convert(value);
     } catch (error) {
-      throw boundary(nest(error, `[${index}]`), name, decoding);
+      throw boundary(nest(error, `[${index}]`), name, isDecoding);
     }
     yield result;
     index += 1;
   }
 };
 
-const eachAsync = async function* (values, convert, name, decoding) {
+const eachAsync = async function* (values, convert, name, isDecoding) {
   let index = 0;
   for await (const value of values) {
-    let result;
+    let result = undefined;
     try {
       result = convert(value);
     } catch (error) {
-      throw boundary(nest(error, `[${index}]`), name, decoding);
+      throw boundary(nest(error, `[${index}]`), name, isDecoding);
     }
     yield result;
     index += 1;
   }
 };
 
-const each = (values, convert, name, decoding) => {
-  if (!iterable(values)) {
-    const error = decoding
-      ? new DecodeError('structure', '', 'iterable')
-      : new EncodeError('iterable');
-    throw boundary(error, name, decoding);
+const each = (values, convert, name, isDecoding) => {
+  if (!isIterable(values)) {
+    const options = { schema: name };
+    throw isDecoding
+      ? decodeError('structure', '', 'iterable', options)
+      : encodeError('iterable', '', '', options);
   }
   const run = typeof values[Symbol.asyncIterator] === 'function' ? eachAsync : eachSync;
-  return run(values, convert, name, decoding);
+  return run(values, convert, name, isDecoding);
 };
 
 // The codec of one record of a collection from a generated module, where the
@@ -341,9 +398,8 @@ const recordOf = (plan, settings) => {
 const itemCodec = (plan, backend, settings, name) => {
   if (plan.kind !== 'array' || plan.layout === 'columns' || internedIn(plan, new Set())) {
     throw new SchemaDefinitionError(
-      'ERR_INVALID_OPTIONS',
       'Only a collection in rows or flat, without interned strings, streams item by item',
-      name,
+      { code: 'ALX_ERR_INVALID_OPTIONS', schema: name },
     );
   }
   const validate = checks(settings.validate);
@@ -351,13 +407,13 @@ const itemCodec = (plan, backend, settings, name) => {
   const own = recordOf(plan, settings);
   const codec =
     own !== undefined ? own : build(item, backend, { ...settings, compiled: undefined }).codec;
-  const required = plan.itemRequired;
+  const isRequired = plan.isItemRequired;
   const expected = expectedOf(item);
   const size = plan.layout === 'flat' ? item.fields.length : 0;
   const encode = (value, index) => {
     try {
       if (size !== 0) return layouts.padded(codec, value, size, index);
-      return value == null ? null : codec.encode(value);
+      return value === undefined || value === null ? null : codec.encode(value);
     } catch (error) {
       throw boundary(size === 0 ? nest(error, `[${index}]`) : error, name, false);
     }
@@ -367,7 +423,7 @@ const itemCodec = (plan, backend, settings, name) => {
     encode,
     // The text of one item: the record's codec writes it where it can.
     text: (value, index) => {
-      if (size !== 0 || value == null || codec.stringify === undefined) {
+      if (size !== 0 || value === undefined || value === null || codec.stringify === undefined) {
         return JSON.stringify(encode(value, index));
       }
       try {
@@ -378,8 +434,8 @@ const itemCodec = (plan, backend, settings, name) => {
     },
     decode: (wire, index, strict) => {
       try {
-        if (wire != null || size !== 0) return codec.decode(wire, strict);
-        if (required && validate.decode) throw new DecodeError('type', '', expected);
+        if (wire !== null || size !== 0) return codec.decode(wire, strict);
+        if (isRequired && validate.decode) throw decodeError('type', '', expected);
         return null;
       } catch (error) {
         throw boundary(nest(error, `[${index}]`), name, true);
@@ -391,38 +447,25 @@ const itemCodec = (plan, backend, settings, name) => {
 // The codec of an entity a recursion goes through, counted when `maxDepth`
 // limits its nesting; by default nothing is counted and the stack is the
 // limit.
-const limited = (codec, settings) =>
-  settings.maxDepth === Infinity ? codec : layouts.guarded(codec, settings.maxDepth);
-
-// The options an entity reached by a reference is built with: the ones that
-// shape no place of the schema that refers to it, then its own (`entities`).
-const SHARED = [
-  'codegen',
-  'validate',
-  'stringify',
-  'fingerprint',
-  'maxDepth',
-  'references',
-  'types',
-];
-// What an entity's own options cannot hold: its name is its key, its snapshot
-// is the one of the schema around it.
-const OWN = ['entity', 'entities', 'metaschema'];
-// What a schema built from another one's plan is compiled with: a collection
-// nested in a layout of its own, the list of a schema's records, a resolved
-// schema (the reader's, with the writer's fingerprint).
-const INHERITED = ['codegen', 'validate', 'stringify', 'fingerprint', 'maxDepth'];
+const limited = (codec, settings) => {
+  const { maxDepth } = settings;
+  return maxDepth === Infinity ? codec : layouts.guarded(codec, maxDepth);
+};
 
 const inherited = (settings) => {
   const out = {};
-  for (const key of INHERITED) out[key] = settings[key];
+  for (let i = 0; i < INHERITED.length; i++) out[INHERITED[i]] = settings[INHERITED[i]];
   return out;
 };
 
 // The shared options, then an entity's own, where it gives one.
 const merged = (shared, own) => {
   const out = { ...shared };
-  for (const key of Object.keys(own)) if (own[key] !== undefined) out[key] = own[key];
+  const keys = Object.keys(own);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (own[key] !== undefined) out[key] = own[key];
+  }
   return out;
 };
 
@@ -434,12 +477,18 @@ const merged = (shared, own) => {
 // alias after the entity it stands for (see assemble).
 const assemblyOf = (snapshot, settings, name) => {
   const shared = {};
-  for (const key of SHARED) shared[key] = settings[key];
+  for (let i = 0; i < SHARED.length; i++) shared[SHARED[i]] = settings[SHARED[i]];
   const { entities } = settings;
-  const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
-  for (const key of Object.keys(entities)) {
+  const invalid = (text) => {
+    const fields = { code: 'ALX_ERR_INVALID_OPTIONS', schema: name };
+    return new SchemaDefinitionError(text, fields);
+  };
+  const keys = Object.keys(entities);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     const own = entities[key];
-    for (const option of OWN) {
+    for (let j = 0; j < OWN.length; j++) {
+      const option = OWN[j];
       if (own[option] !== undefined) throw invalid(`Option "${option}" is no option of an entity`);
     }
     readOptions(own, key);
@@ -466,7 +515,7 @@ const unitOf = (assembly, entity, settings, name, origin, via) => {
     settings: own,
     snapshot: assembly.snapshot,
     origin: origin === undefined ? null : origin,
-    slot: { codec: null, schema: null, interned: undefined },
+    slot: { codec: null, schema: null, isInterned: undefined },
     plan: null,
     via,
   };
@@ -489,7 +538,7 @@ const readUnit = (assembly, unit) => {
     // A collection in a layout of its own is a codec of its own, compiled
     // with the entities.
     nested: (node) => {
-      const slot = { codec: null, schema: null, interned: undefined };
+      const slot = { codec: null, schema: null, isInterned: undefined };
       assembly.nested.push({ name: unit.name, plan: node, slot, owner: unit });
       return slot;
     },
@@ -502,15 +551,16 @@ const readUnit = (assembly, unit) => {
 // The slots a plan read from a snapshot calls, and whether it holds an
 // interned string itself.
 const scan = (node, slots) => {
-  if (node.kind === 'scalar') return node.intern === true;
+  if (node.kind === 'scalar') return node.isInterned === true;
   if (node.slot !== undefined) {
     slots.push(node.slot);
     return false;
   }
   // Every child, the ones after an interned string too: all slots count.
-  let found = false;
-  for (const child of children(node)) found = scan(child, slots) || found;
-  return found;
+  let isFound = false;
+  const nodes = children(node);
+  for (let i = 0; i < nodes.length; i++) isFound = scan(nodes[i], slots) || isFound;
+  return isFound;
 };
 
 // The units a recursion goes through: the ones on a cycle of calls, as the
@@ -529,7 +579,8 @@ const cyclic = (all, callees) => {
     open.add(unit);
     frames.push({ unit, next: 0 });
   };
-  for (const root of all) {
+  for (let i = 0; i < all.length; i++) {
+    const root = all[i];
     if (index.has(root)) continue;
     const frames = [];
     enter(root, frames);
@@ -550,13 +601,15 @@ const cyclic = (all, callees) => {
       }
       if (low.get(unit) !== index.get(unit)) continue;
       const component = [];
-      let member;
+      let member = null;
       do {
         member = stack.pop();
         open.delete(member);
         component.push(member);
       } while (member !== unit);
-      if (component.length > 1 || next.includes(unit)) for (const one of component) out.add(one);
+      if (component.length > 1 || next.includes(unit)) {
+        for (let k = 0; k < component.length; k++) out.add(component[k]);
+      }
     }
   }
   return out;
@@ -567,37 +620,39 @@ const cyclic = (all, callees) => {
 // one marks every caller, and their callers in turn. And whether a recursion
 // goes through each entity, which then counts its levels.
 const analyse = (assembly) => {
-  const all = [...assembly.units.values(), ...assembly.nested];
+  const all = Array.from(assembly.units.values()).concat(assembly.nested);
   const bySlot = new Map();
-  for (const unit of all) bySlot.set(unit.slot, unit);
+  for (let i = 0; i < all.length; i++) bySlot.set(all[i].slot, all[i]);
   const callers = new Map();
   const callees = new Map();
   const found = [];
-  for (const unit of all) {
+  for (let i = 0; i < all.length; i++) {
+    const unit = all[i];
     const slots = [];
-    unit.interned = scan(unit.plan, slots);
+    unit.isInterned = scan(unit.plan, slots);
     callees.set(unit, []);
-    for (const slot of slots) {
-      const callee = bySlot.get(slot);
+    for (let j = 0; j < slots.length; j++) {
+      const callee = bySlot.get(slots[j]);
       callees.get(unit).push(callee);
       const list = callers.get(callee);
       if (list === undefined) callers.set(callee, [unit]);
       else list.push(unit);
     }
-    if (unit.interned) found.push(unit);
+    if (unit.isInterned) found.push(unit);
   }
-  const recursive = cyclic(all, callees);
-  for (const unit of assembly.units.values()) unit.recursive = recursive.has(unit);
+  const isRecursive = cyclic(all, callees);
+  for (const unit of assembly.units.values()) unit.isRecursive = isRecursive.has(unit);
   for (let i = 0; i < found.length; i++) {
     const list = callers.get(found[i]);
     if (list === undefined) continue;
-    for (const caller of list) {
-      if (caller.interned) continue;
-      caller.interned = true;
+    for (let j = 0; j < list.length; j++) {
+      const caller = list[j];
+      if (caller.isInterned) continue;
+      caller.isInterned = true;
       found.push(caller);
     }
   }
-  for (const unit of all) unit.slot.interned = unit.interned;
+  for (let i = 0; i < all.length; i++) all[i].slot.isInterned = all[i].isInterned;
 };
 
 // The units in the order they are compiled: an alias (an entity whose root is
@@ -615,7 +670,10 @@ const ordered = (assembly) => {
     while (!placed.has(current)) {
       if (seen.has(current)) {
         const text = `The entity "${unit.entity}" refers to itself through references alone`;
-        throw new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, unit.name);
+        throw new SchemaDefinitionError(text, {
+          code: 'ALX_ERR_INVALID_SNAPSHOT',
+          schema: unit.name,
+        });
       }
       seen.add(current);
       pending.push(current);
@@ -640,7 +698,8 @@ const compileNested = (nested) => {
   const make = () => new Schema(nested.name, null, own);
   if (owner.settings.compiled === undefined) return make();
   const data = { value: null, writable: true, configurable: true, enumerable: true };
-  for (const key of ['codec', 'schema']) {
+  for (let i = 0; i < FILLED.length; i++) {
+    const key = FILLED[i];
     Object.defineProperty(slot, key, {
       configurable: true,
       enumerable: true,
@@ -670,15 +729,21 @@ const assemble = (assembly, compile) => {
     let failed = error;
     if (!(error instanceof SchemaDefinitionError)) {
       const text = 'The snapshot cannot be read';
-      failed = new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, unit.name, '', error);
+      failed = new SchemaDefinitionError(text, {
+        code: 'ALX_ERR_INVALID_SNAPSHOT',
+        schema: unit.name,
+        cause: error,
+      });
     }
     // An entity a reference reached says which one did.
     if (unit.via !== undefined) failed.message += ` (reached from ${unit.via})`;
     throw failed;
   }
   analyse(assembly);
-  for (const entry of ordered(assembly)) compile(entry);
-  for (const nested of assembly.nested) {
+  const units = ordered(assembly);
+  for (let i = 0; i < units.length; i++) compile(units[i]);
+  for (let i = 0; i < assembly.nested.length; i++) {
+    const nested = assembly.nested[i];
     // A collection that fell back to closures is the fallback of its schema.
     const schema = compileNested(nested);
     const owner = nested.owner.slot.schema;
@@ -688,8 +753,29 @@ const assemble = (assembly, compile) => {
   }
 };
 
-const brandOf = (value) =>
-  value !== null && typeof value === 'object' ? value[FOREIGN] : undefined;
+const brandOf = (value) => {
+  if (value === null || typeof value !== 'object') return undefined;
+  return value[FOREIGN];
+};
+
+// An option of the constructor's, where the caller gave options at all.
+const optionOf = (options, key) => {
+  if (options === undefined || options === null) return undefined;
+  return options[key];
+};
+
+// What `schema.backend` says: the backend that compiled the codec, or the
+// generated module that carries it.
+const backendOf = (compiled, backend) => {
+  if (compiled !== undefined) return 'standalone';
+  return backend === codegen ? 'codegen' : 'closures';
+};
+
+// What `schema.layout` says of the shape of its values.
+const layoutOf = (shape) => {
+  if (shape.kind === 'array') return shape.layout;
+  return shape.isSparse === true ? 'sparse' : 'dense';
+};
 
 // The snapshot a metaschema object writes (`toSnapshot()`, `toJSON()`): an
 // object with the brand but not the method, or one that writes no snapshot,
@@ -697,13 +783,16 @@ const brandOf = (value) =>
 const written = (source, method, name) => {
   if (typeof source[method] !== 'function') {
     const text = `A metaschema ${source[FOREIGN]} with ${method}() expected`;
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED', schema: name });
   }
   const snapshot = source[method]();
   if (!isSnapshot(snapshot)) {
     const text = 'A snapshot of format 1 with entities is expected';
     const root = isObject(snapshot) && typeof snapshot.root === 'string' ? snapshot.root : '';
-    throw new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, name === '' ? root : name);
+    throw new SchemaDefinitionError(text, {
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
+      schema: name === '' ? root : name,
+    });
   }
   return snapshot;
 };
@@ -711,11 +800,14 @@ const written = (source, method, name) => {
 // A metaschema Schema is the root entity of its own snapshot.
 const rooted = (snapshot, entity, name) => {
   if (typeof snapshot.root !== 'string') {
-    throw new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', 'The snapshot has no root', name);
+    throw new SchemaDefinitionError('The snapshot has no root', {
+      code: 'ALX_ERR_INVALID_SNAPSHOT',
+      schema: name,
+    });
   }
   if (entity !== undefined && entity !== snapshot.root) {
     const text = `A metaschema Schema builds its own entity "${snapshot.root}", not "${entity}"`;
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   }
   return snapshot.root;
 };
@@ -725,7 +817,7 @@ const rooted = (snapshot, entity, name) => {
 // read, so it needs metaschema injected: `{ metaschema }`.
 const sourceOf = (source, settings, name) => {
   let origin = null;
-  let snapshot;
+  let snapshot = null;
   let entity = settings.entity;
   if (brandOf(source) === 'Schema') {
     origin = source;
@@ -748,20 +840,38 @@ const sourceOf = (source, settings, name) => {
   } else {
     const text =
       'A metaschema Schema or Model, a snapshot, or a definition with { metaschema } expected';
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED', schema: name });
   }
   if (entity === undefined) entity = snapshot.root;
   if (typeof entity !== 'string') {
     const text = 'Name the entity to build: { entity }';
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
   }
   return { snapshot, entity, origin };
 };
 
+// The `register()` of a subpath: installs its methods on Schema (or its
+// prototype), non-enumerable like the class's own members, once per process
+// however often it is called.
+const registrar = (target, members) => {
+  let isDone = false;
+  return () => {
+    if (isDone) return;
+    isDone = true;
+    const descriptors = Object.getOwnPropertyDescriptors(members);
+    const names = Object.keys(descriptors);
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i];
+      descriptors[name].enumerable = false;
+      Object.defineProperty(target, name, descriptors[name]);
+    }
+  };
+};
+
 class Schema {
-  #settings;
+  #settings = null;
   #entity = null;
-  #interned = false;
+  #isInterned = false;
   #items = null;
   #canonical = null;
   #id = null;
@@ -772,7 +882,7 @@ class Schema {
   #list = null;
   #shape = null;
   #selves = null;
-  #recursive = false;
+  #isRecursive = false;
   #builder = false;
 
   constructor(name, source, options) {
@@ -781,20 +891,16 @@ class Schema {
       source = name;
       name = '';
     }
-    const unit = options == null ? undefined : options[UNIT];
+    const unit = optionOf(options, UNIT);
     if (unit !== undefined) {
       const input = { snapshot: unit.snapshot, entity: unit.entity, origin: unit.origin };
-      const place = { input, slot: unit.slot, recursive: unit.recursive };
-      this.#init(unit.name, unit.plan, unit.settings, place);
-      return;
+      const place = { input, slot: unit.slot, isRecursive: unit.isRecursive };
+      return void this.#init(unit.name, unit.plan, unit.settings, place);
     }
     const settings = readOptions(options, name);
-    const planned = options == null ? undefined : options[PLANNED];
-    if (planned !== undefined) {
-      this.#init(name, planned.plan, settings, planned);
-      return;
-    }
-    const internal = options == null ? undefined : options[INTERNAL];
+    const planned = optionOf(options, PLANNED);
+    if (planned !== undefined) return void this.#init(name, planned.plan, settings, planned);
+    const internal = optionOf(options, INTERNAL);
     if (internal !== undefined) {
       // A resolved plan prints as the writer's canonical form: its wire, its
       // id. A recursion back to the root calls this schema's codec through
@@ -802,16 +908,15 @@ class Schema {
       const { slot, ...rest } = internal.plan;
       this.#writer = internal.writer;
       this.#id = internal.id;
-      const place = { internal, slot, recursive: slot !== undefined };
-      this.#init(name, { ...rest, text: internal.text }, settings, place);
-      return;
+      const place = { internal, slot, isRecursive: slot !== undefined };
+      return void this.#init(name, { ...rest, text: internal.text }, settings, place);
     }
     const input = sourceOf(source, settings, name);
     if (name === '') name = input.entity;
     const assembly = assemblyOf(input.snapshot, settings, name);
     const root = unitOf(assembly, input.entity, settings, name, input.origin);
     assemble(assembly, (entry) => {
-      const place = { input, slot: root.slot, recursive: root.recursive };
+      const place = { input, slot: root.slot, isRecursive: root.isRecursive };
       if (entry === root) this.#init(name, root.plan, settings, place);
       else entry.slot.schema = new Schema(entry.name, null, { [UNIT]: entry });
     });
@@ -819,17 +924,17 @@ class Schema {
 
   // Compiles a plan: the codec, the slot it fills, and what the schema shows.
   #init(name, plan, settings, place) {
-    const { input = null, slot, internal, selves, recursive = false } = place;
+    const { input = null, slot, internal, selves, isRecursive = false } = place;
     const { compiled } = settings;
     if (compiled !== undefined) {
       // A generated module goes with the snapshot it was generated from.
       if (settings.codegen === true || internal !== undefined) {
         const text = 'A compiled codec replaces code generation';
-        throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, name);
+        throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS', schema: name });
       }
       if (compiled.canonical !== canonical(plan)) {
         const text = 'The compiled codec is of another schema: generate it again';
-        throw new SchemaDefinitionError('ERR_COMPILED_MISMATCH', text, name);
+        throw new SchemaDefinitionError(text, { code: 'ALX_ERR_COMPILED_MISMATCH', schema: name });
       }
     }
     // A choice made, or a generated module's codec, has nothing to probe.
@@ -839,16 +944,16 @@ class Schema {
         : settings.codegen;
     if (useCodegen && !codegen.available()) {
       throw new SchemaDefinitionError(
-        'ERR_CODEGEN_UNAVAILABLE',
         'Code generation is not available in this runtime: pass { codegen: false }',
-        name,
+        { code: 'ALX_ERR_CODEGEN_UNAVAILABLE', schema: name },
       );
     }
     if (slot !== undefined) slot.schema = this;
     // The codecs a resolved plan calls for its inner recursions, compiled
     // first: a collection layout reads its record's codec as it is built.
     if (internal !== undefined) {
-      for (const entry of internal.compiled) {
+      for (let i = 0; i < internal.compiled.length; i++) {
+        const entry = internal.compiled[i];
         if (entry.slot === slot) continue;
         const target = useCodegen ? codegen : closures;
         entry.slot.codec = limited(build(entry.plan, target, settings).codec, settings);
@@ -856,29 +961,27 @@ class Schema {
     }
     const built = build(plan, useCodegen ? codegen : closures, settings);
     const { backend, fallback } = built;
-    const codec = recursive ? limited(built.codec, settings) : built.codec;
+    const codec = isRecursive ? limited(built.codec, settings) : built.codec;
     if (slot !== undefined) slot.codec = codec;
     // An alias is compiled after what it stands for (see ordered).
-    const shape = plan.kind === 'ref' && plan.slot.schema != null ? plan.slot.schema[SHAPE] : plan;
+    const shape = plan.kind === 'ref' && plan.slot.schema !== null ? plan.slot.schema[SHAPE] : plan;
     Object.defineProperty(this, BRAND, { value: true });
-    if (fallback !== undefined) Object.defineProperty(this, FALLBACK, { value: fallback });
+    if (fallback !== null) Object.defineProperty(this, FALLBACK, { value: fallback });
     Object.defineProperty(this, PLAN, { value: plan });
     Object.defineProperty(this, CODEC, { value: codec });
     this.name = name;
     this.snapshot = input === null ? null : input.snapshot;
     this.source = input === null ? null : input.origin;
     this.keys = Object.freeze(shape.kind === 'struct' ? shape.keys.slice() : []);
-    this.backend =
-      compiled !== undefined ? 'standalone' : backend === codegen ? 'codegen' : 'closures';
+    this.backend = backendOf(compiled, backend);
     if (compiled !== undefined && typeof compiled.id === 'string') this.#id = compiled.id;
-    this.layout =
-      shape.kind === 'array' ? shape.layout : shape.sparse === true ? 'sparse' : 'dense';
+    this.layout = layoutOf(shape);
     this.#settings = settings;
-    this.#interned = internedIn(plan, new Set());
+    this.#isInterned = internedIn(plan, new Set());
     this.#entity = input === null ? null : input.entity;
     this.#shape = shape;
-    this.#selves = selves === undefined ? [this] : [this, ...selves];
-    this.#recursive = recursive;
+    this.#selves = selves === undefined ? [this] : [this].concat(selves);
+    this.#isRecursive = isRecursive;
     this.#builder = codec.stringify !== undefined;
   }
 
@@ -890,25 +993,29 @@ class Schema {
   // with the shared options and its own from `entities`.
   static fromModel(source, options) {
     const settings = readOptions(options, '');
-    for (const key of ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema']) {
-      if (options != null && options[key] !== undefined) {
+    for (let i = 0; i < SINGLE.length; i++) {
+      const key = SINGLE[i];
+      if (optionOf(options, key) !== undefined) {
         const text = `Option "${key}" names one schema: give it in "entities"`;
-        throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text);
+        throw new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
       }
     }
     const snapshot = brandOf(source) === 'Model' ? written(source, 'toJSON', '') : source;
     if (!isSnapshot(snapshot)) {
       const text = 'A metaschema Model or a snapshot expected';
-      throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+      throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
     }
     const assembly = assemblyOf(snapshot, settings, '');
     const names = Object.keys(snapshot.entities);
-    for (const entity of names) unitOf(assembly, entity);
+    for (let i = 0; i < names.length; i++) unitOf(assembly, names[i]);
     assemble(assembly, (entry) => {
       entry.slot.schema = new Schema(entry.name, null, { [UNIT]: entry });
     });
     const out = Object.create(null);
-    for (const entity of names) out[entity] = assembly.units.get(entity).slot.schema;
+    for (let i = 0; i < names.length; i++) {
+      const entity = names[i];
+      out[entity] = assembly.units.get(entity).slot.schema;
+    }
     return out;
   }
 
@@ -920,7 +1027,10 @@ class Schema {
       const id = identify(this.toString(), entities, this.#settings.fingerprint);
       if (typeof id !== 'string' || id === '') {
         const text = 'Option "fingerprint" returns a non-empty string';
-        throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', text, this.name);
+        throw new SchemaDefinitionError(text, {
+          code: 'ALX_ERR_INVALID_OPTIONS',
+          schema: this.name,
+        });
       }
       this.#id = id;
     }
@@ -943,7 +1053,7 @@ class Schema {
     const theirs = other.#reached();
     if (mine.length !== theirs.length) return false;
     for (let i = 0; i < mine.length; i++) {
-      if (mine[i][0] !== theirs[i][0] || String(mine[i][1]) !== String(theirs[i][1])) return false;
+      if (mine[i][0] !== theirs[i][0] || `${mine[i][1]}` !== `${theirs[i][1]}`) return false;
     }
     return true;
   }
@@ -954,7 +1064,7 @@ class Schema {
   }
 
   get [INTERNED]() {
-    return this.#interned;
+    return this.#isInterned;
   }
 
   get [SHAPE]() {
@@ -962,7 +1072,7 @@ class Schema {
   }
 
   get [RECURSIVE]() {
-    return this.#recursive;
+    return this.#isRecursive;
   }
 
   // The same records as rows: `[[...], [...]]`, each called through this
@@ -970,14 +1080,14 @@ class Schema {
   get list() {
     if (this.#list === null) {
       const plan = this[PLAN];
-      let item;
-      let itemRequired = true;
+      let item = null;
+      let isItemRequired = true;
       if (plan.kind === 'scalar') {
-        const { required, ...plain } = plan;
+        const { isRequired, ...plain } = plan;
         item = plain;
-        itemRequired = required;
+        isItemRequired = isRequired;
       } else item = { ...plan, slot: slotOf(this) };
-      const list = { kind: 'array', item, itemRequired, layout: 'rows' };
+      const list = { kind: 'array', item, isItemRequired, layout: 'rows' };
       const options = { ...inherited(this.#settings), [PLANNED]: { plan: list, selves: [this] } };
       this.#list = new Schema(this.name, null, options);
     }
@@ -1012,8 +1122,8 @@ class Schema {
   #shaped(value) {
     const { kind } = this.#shape;
     if (kind !== 'scalar' && (value === null || typeof value !== 'object')) {
-      const code = kind === 'array' || kind === 'tuple' ? 'array' : 'object';
-      throw boundary(new EncodeError(code), this.name, false);
+      const form = kind === 'array' || kind === 'tuple' ? 'array' : 'object';
+      throw encodeError(form, '', '', { schema: this.name });
     }
   }
 
@@ -1021,19 +1131,19 @@ class Schema {
     this.#shaped(value);
     const codec = this[CODEC];
     try {
-      return this.#interned ? layouts.isolated(() => codec.encode(value)) : codec.encode(value);
+      return this.#isInterned ? layouts.isolated(() => codec.encode(value)) : codec.encode(value);
     } catch (error) {
       throw boundary(error, this.name, false);
     }
   }
 
   decode(array, options) {
-    const strict = options != null && options.strict === true;
+    const isStrict = options !== undefined && options !== null && options.strict === true;
     const codec = this[CODEC];
     try {
-      return this.#interned
-        ? layouts.isolated(() => codec.decode(array, strict))
-        : codec.decode(array, strict);
+      return this.#isInterned
+        ? layouts.isolated(() => codec.decode(array, isStrict))
+        : codec.decode(array, isStrict);
     } catch (error) {
       throw boundary(error, this.name, true);
     }
@@ -1061,12 +1171,7 @@ class Schema {
   }
 
   parse(text, options) {
-    let array;
-    try {
-      array = JSON.parse(text);
-    } catch (error) {
-      throw boundary(new DecodeError('json', '', '', error), this.name, true);
-    }
+    const array = parseText(text, '', this.name);
     return this.decode(array, options);
   }
 
@@ -1076,35 +1181,19 @@ class Schema {
   }
 }
 
-// The `register()` of a subpath: installs its methods on Schema (or its
-// prototype), non-enumerable like the class's own members, once per process
-// however often it is called.
-const registrar = (target, members) => {
-  let done = false;
-  return () => {
-    if (done) return;
-    done = true;
-    const descriptors = Object.getOwnPropertyDescriptors(members);
-    for (const name of Object.keys(descriptors)) {
-      descriptors[name].enumerable = false;
-      Object.defineProperty(target, name, descriptors[name]);
-    }
-  };
-};
-
 module.exports = {
-  Schema,
+  INTERNAL,
   ITEMS,
   SETTINGS,
   ENTITY,
   SIGNATURE,
   SAME,
-  INTERNAL,
-  inherited,
   SHAPE,
   RECURSIVE,
-  registrar,
-  each,
-  iterable,
   codecOptions,
+  isIterable,
+  each,
+  inherited,
+  registrar,
+  Schema,
 };

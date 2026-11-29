@@ -13,7 +13,7 @@
 // kept out of the core and apart from `./resolve`, which reads one version as
 // another at runtime, by name. `register()` installs `Schema.compatible`.
 
-const { SchemaDefinitionError, overflowed, join, step } = require('./errors.js');
+const { SchemaDefinitionError, isOverflow, join, step } = require('./errors.js');
 const { PLAN, canonical, isSchema, isJson, isNull, isResolved, referenced } = require('./plan.js');
 const { put } = require('./types.js');
 const { isObject } = require('./snapshot.js');
@@ -24,7 +24,8 @@ const { VERSION } = require('./version.js');
 // becomes optional, or retired, is a warning: the newer version may write a
 // null (or anything) where an older validating reader holds the slot to its
 // type, so readers deploy before writers, as for a value appended to an enum.
-const RULES = Object.assign(Object.create(null), {
+const RULES = {
+  __proto__: null,
   inserted: 'error',
   moved: 'error',
   removed: 'error',
@@ -38,27 +39,92 @@ const RULES = Object.assign(Object.create(null), {
   flat: 'error',
   default: 'warning',
   fingerprint: 'info',
-});
+};
+
+// A key, a value or a name in a message: quoted, a number as it is. A list of
+// them names the first few and counts the rest, so a message stays a line
+// however wide the record or the enum.
+const MOST_VALUES = 5;
+
+// The severities that fail a comparison, without and with `strict`.
+const FAILING = new Set(['error']);
+const FAILING_STRICT = new Set(['error', 'warning']);
+
+// The options that shape the wire and the canonical form, which a baseline
+// carries: the ones that shape the codec (`codegen`, `validate`,
+// `stringify`, `maxDepth`) change neither.
+const WIRE = ['sparse', 'layout', 'intern', 'delta', 'references', 'types'];
+
+// The options as the schema takes them again: the ones of the wire and the
+// fingerprint, which is all a baseline carries (`wireOptions`); anything else
+// is no option of a baseline, however the schema would take it. A fingerprint
+// written as null (a function of the caller's own) is left out, so the
+// default one applies.
+const CARRIED = new Set(WIRE.concat('fingerprint'));
+
+// A form cut to a line, for a message.
+const CUT_CHARS = 120;
 
 // A list of differences is a scalar node over its item: a list all the same.
 const isDeltas = (node) => node.kind === 'scalar' && node.type === 'deltas';
 const isList = (node) => node.kind === 'array' || isDeltas(node);
 
-// A key, a value or a name in a message: quoted, a number as it is. A list of
-// them names the first few and counts the rest, so a message stays a line
-// however wide the record or the enum.
-const MOST = 5;
 const show = (value) => JSON.stringify(value);
-const listed = (values) => {
-  if (values.length > MOST) {
-    return `${values.slice(0, MOST).map(show).join(', ')} and ${values.length - MOST} more`;
+// The first few of `total` values, and the count of the rest.
+const listed = (values, total) => {
+  const more = total - values.length;
+  let text = '';
+  for (let i = 0; i < values.length; i++) {
+    if (i > 0) text += more === 0 && i === values.length - 1 ? ' and ' : ', ';
+    text += show(values[i]);
   }
-  const quoted = values.map(show);
-  if (quoted.length < 2) return quoted.join('');
-  return `${quoted.slice(0, -1).join(', ')} and ${quoted[quoted.length - 1]}`;
+  return more === 0 ? text : `${text} and ${more} more`;
 };
 // `"a" moves up`, `"a" and "b" move further`.
-const moves = (values, where) => `${listed(values)} move${values.length === 1 ? 's' : ''} ${where}`;
+const moves = (shift, where) => {
+  const verb = shift.count === 1 ? 'moves' : 'move';
+  return `${listed(shift.first, shift.count)} ${verb} ${where}`;
+};
+
+// The names from a place on that keep a place in the next version: what an
+// insertion or a removal before them shifts, as the first few of them and
+// their count. Two tables built once per list answer every place without
+// walking the rest of it: how many kept names start at each place, and where
+// the next one stands. Walking the rest for each problem made a list with
+// many removals quadratic (an enum of 40,000 values losing every other one
+// took five seconds).
+const shiftsOf = (names, kept) => {
+  const length = names.length;
+  const counts = new Int32Array(length + 1);
+  const following = new Int32Array(length + 1);
+  following[length] = length;
+  for (let i = length - 1; i >= 0; i--) {
+    const isKept = kept.has(names[i]);
+    counts[i] = counts[i + 1] + (isKept ? 1 : 0);
+    following[i] = isKept ? i : following[i + 1];
+  }
+  return (start) => {
+    const first = [];
+    let i = following[start];
+    while (i < length && first.length < MOST_VALUES) {
+      first.push(names[i]);
+      i = following[i + 1];
+    }
+    return { first, count: counts[start] };
+  };
+};
+
+const shownAll = (values) => {
+  const out = [];
+  for (let i = 0; i < values.length; i++) out.push(show(values[i]));
+  return out;
+};
+
+const keysOf = (fields) => {
+  const out = [];
+  for (let i = 0; i < fields.length; i++) out.push(fields[i].key);
+  return out;
+};
 
 // The type of a node as the rules compare it: its canonical form without the
 // markers of its wire (`*` interned, `~` differences), which the `wire` rule
@@ -78,8 +144,8 @@ const bare = (node) => canonical(node).replace(/[*~]$/, '');
 const aligned = (previous, next, hooks) => {
   const inPrevious = new Map();
   const inNext = new Map();
-  previous.forEach((name, i) => inPrevious.set(name, i));
-  next.forEach((name, i) => inNext.set(name, i));
+  for (let i = 0; i < previous.length; i++) inPrevious.set(previous[i], i);
+  for (let j = 0; j < next.length; j++) inNext.set(next[j], j);
   const skipped = new Set();
   let i = 0;
   let j = 0;
@@ -126,26 +192,39 @@ const aligned = (previous, next, hooks) => {
 
 // One place of a struct, a tuple or a collection: its node, and whether it is
 // required and what it defaults to where the field (or the root) says so.
-const placeOf = (node, required, def) => ({ node, required, def });
+const placeOf = (node, isRequired, defaultValue) => ({ node, isRequired, defaultValue });
 const rootOf = (plan) => {
-  const required = plan.kind === 'scalar' ? plan.required !== false : true;
-  return placeOf(plan, required, null);
+  const isRequired = plan.kind === 'scalar' ? plan.isRequired !== false : true;
+  return placeOf(plan, isRequired, null);
 };
 
 // The plan a reference reaches, or the node itself.
 const targetOf = (node) => (node.kind === 'ref' ? node.slot.schema[PLAN] : node);
 
+const switched = (name, on) => `${name} switched ${on ? 'on' : 'off'}`;
+
+const defaultChange = (previous, next) => {
+  if (previous === null) {
+    return `Default added (${show(next)}): an empty slot in older payloads decodes as it`;
+  }
+  if (next === null) {
+    return `Default removed (${show(previous)}): an empty slot in older payloads decodes as null`;
+  }
+  return (
+    `Default changed from ${show(previous)} to ${show(next)}: an empty slot in older ` +
+    'payloads decodes differently'
+  );
+};
+
+// One walk: its helpers recurse into one another and share the problems and pairs.
+// oxlint-disable-next-line max-lines-per-function
 const comparePlans = (previousPlan, nextPlan) => {
   const problems = [];
   // The canonical form of a node, printed once however many problems name it.
   const forms = new Map();
   const formOf = (node) => {
-    let form = forms.get(node);
-    if (form === undefined) {
-      form = canonical(node);
-      forms.set(node, form);
-    }
-    return form;
+    if (!forms.has(node)) forms.set(node, canonical(node));
+    return forms.get(node);
   };
   const report = (path, rule, message, previous, next) => {
     const problem = { path, rule, severity: RULES[rule], message };
@@ -157,135 +236,144 @@ const comparePlans = (previousPlan, nextPlan) => {
   // A schema reached by reference compares once per pair of plans: a pair met
   // again, on a recursion or from another field, has been compared.
   const pairs = new Map();
-  const pair = (p, n, path) => {
-    let byNext = pairs.get(p);
-    if (byNext === undefined) pairs.set(p, (byNext = new Set()));
-    if (byNext.has(n)) return;
-    byNext.add(n);
-    place(rootOf(p), rootOf(n), path);
+  const pair = (previous, next, path) => {
+    if (!pairs.has(previous)) pairs.set(previous, new Set());
+    const byNext = pairs.get(previous);
+    if (byNext.has(next)) return;
+    byNext.add(next);
+    place(rootOf(previous), rootOf(next), path);
   };
 
-  const place = (p, n, path) => {
-    const from = p.node;
-    const to = n.node;
+  const place = (previous, next, path) => {
+    const from = previous.node;
+    const to = next.node;
     // A retired slot: what older writers sent is read as anything, or as null.
     if (isNull(to) && !isNull(from)) {
       const text = 'Retired as null: a validating decoder rejects the values older writers send';
-      report(path, 'retired', text, from, to);
-      return;
+      return void report(path, 'retired', text, from, to);
     }
     if (isJson(to) && !isJson(from)) {
       const text =
         'Retired as ?any: whatever older writers send is read as is, and older validating ' +
         'readers hold the slot to its type; deploy readers before writers';
-      report(path, 'retired', text, from, to);
-      return;
+      return void report(path, 'retired', text, from, to);
     }
-    if (p.required && !n.required) {
+    if (previous.isRequired && !next.isRequired) {
       const text =
         'Optional now: older validating readers refuse the null this version may write; ' +
         'deploy readers before writers';
       report(path, 'optional', text, from, to);
     }
-    if (!p.required && n.required) {
+    if (!previous.isRequired && next.isRequired) {
       report(path, 'required', 'Required now, where older payloads may send null', from, to);
     }
-    if (p.def !== n.def) {
-      const text =
-        p.def === null
-          ? `Default added (${show(n.def)}): an empty slot in older payloads decodes as it`
-          : n.def === null
-            ? `Default removed (${show(p.def)}): an empty slot in older payloads decodes as null`
-            : `Default changed from ${show(p.def)} to ${show(n.def)}: an empty slot in older ` +
-              'payloads decodes differently';
-      report(path, 'default', text, from, to);
+    if (previous.defaultValue !== next.defaultValue) {
+      report(path, 'default', defaultChange(previous.defaultValue, next.defaultValue), from, to);
     }
     node(from, to, path);
   };
 
-  const node = (p, n, path) => {
-    if (p.kind === 'ref' || n.kind === 'ref') {
-      if (p.kind === n.kind) {
-        if (p.name !== n.name) {
-          report(path, 'renamed', `Entity ${show(p.name)} is now ${show(n.name)}`, p, n);
+  const node = (previous, next, path) => {
+    if (previous.kind === 'ref' || next.kind === 'ref') {
+      if (previous.kind === next.kind) {
+        if (previous.name !== next.name) {
+          report(
+            path,
+            'renamed',
+            `Entity ${show(previous.name)} is now ${show(next.name)}`,
+            previous,
+            next,
+          );
         }
-        pair(p.slot.schema[PLAN], n.slot.schema[PLAN], path);
-        return;
+        return void pair(previous.slot.schema[PLAN], next.slot.schema[PLAN], path);
       }
       // A record written in place in one version and reached by a reference
       // in the other has the same wire: the referenced schema's own form, in
       // place. The two are compared as what they are; anything else is a
       // change of type.
-      const from = targetOf(p);
-      const to = targetOf(n);
+      const from = targetOf(previous);
+      const to = targetOf(next);
       if (from.kind !== to.kind) {
-        report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
-        return;
+        return void report(
+          path,
+          'type',
+          `Type changed: ${bare(previous)} → ${bare(next)}`,
+          previous,
+          next,
+        );
       }
       const text =
-        n.kind === 'ref'
-          ? `A reference to ${show(n.name)} now, written in place before`
-          : `Written in place now, a reference to ${show(p.name)} before`;
-      report(path, 'renamed', text, p, n);
-      node(from, to, path);
-      return;
+        next.kind === 'ref'
+          ? `A reference to ${show(next.name)} now, written in place before`
+          : `Written in place now, a reference to ${show(previous.name)} before`;
+      report(path, 'renamed', text, previous, next);
+      return void node(from, to, path);
     }
-    if (isList(p) && isList(n)) {
-      list(p, n, path);
-      return;
+    if (isList(previous) && isList(next)) return void list(previous, next, path);
+    const isOtherScalar =
+      previous.kind === 'scalar' &&
+      (previous.type !== next.type || previous.decimals !== next.decimals);
+    if (previous.kind !== next.kind || isOtherScalar) {
+      return void report(
+        path,
+        'type',
+        `Type changed: ${bare(previous)} → ${bare(next)}`,
+        previous,
+        next,
+      );
     }
-    if (
-      p.kind !== n.kind ||
-      (p.kind === 'scalar' && (p.type !== n.type || p.decimals !== n.decimals))
-    ) {
-      report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
-      return;
-    }
-    if (p.kind === 'scalar') scalar(p, n, path);
-    else if (p.kind === 'struct') struct(p, n, path);
-    else if (p.kind === 'union') union(p, n, path);
-    else if (p.kind === 'tuple') tuple(p, n, path);
+    if (previous.kind === 'scalar') scalar(previous, next, path);
+    else if (previous.kind === 'struct') struct(previous, next, path);
+    else if (previous.kind === 'union') union(previous, next, path);
+    else if (previous.kind === 'tuple') tuple(previous, next, path);
     else {
       // A map or a dictionary: the value, under a key of the same type.
-      if (p.kind === 'map' && p.key.type !== n.key.type) {
-        report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
-        return;
+      if (previous.kind === 'map' && previous.key.type !== next.key.type) {
+        return void report(
+          path,
+          'type',
+          `Type changed: ${bare(previous)} → ${bare(next)}`,
+          previous,
+          next,
+        );
       }
       place(
-        placeOf(p.value, p.valueRequired, null),
-        placeOf(n.value, n.valueRequired, null),
+        placeOf(previous.value, previous.isValueRequired, null),
+        placeOf(next.value, next.isValueRequired, null),
         `${path}{}`,
       );
     }
   };
 
-  const wire = (path, what, p, n) => report(path, 'wire', `The wire changed: ${what}`, p, n);
-  const switched = (name, on) => `${name} switched ${on ? 'on' : 'off'}`;
+  const wire = (path, what, previous, next) =>
+    report(path, 'wire', `The wire changed: ${what}`, previous, next);
 
-  const scalar = (p, n, path) => {
-    if (p.type === 'enum') values(p.values, n.values, 'Enum value', path, p, n);
-    if (p.type === 'flags') values(p.names, n.names, 'Flag', path, p, n);
-    const interned = (p.intern === true) !== (n.intern === true);
-    const delta = (p.delta === true) !== (n.delta === true);
-    if (interned) wire(path, switched('intern', n.intern === true), p, n);
-    if (delta) wire(path, switched('delta', n.delta === true), p, n);
+  const scalar = (previous, next, path) => {
+    if (previous.type === 'enum') {
+      values(previous.values, next.values, 'Enum value', path, previous, next);
+    }
+    if (previous.type === 'flags') values(previous.names, next.names, 'Flag', path, previous, next);
+    const isInternSwitched = (previous.isInterned === true) !== (next.isInterned === true);
+    const isDeltaSwitched = (previous.delta === true) !== (next.delta === true);
+    if (isInternSwitched) wire(path, switched('intern', next.isInterned === true), previous, next);
+    if (isDeltaSwitched) wire(path, switched('delta', next.delta === true), previous, next);
   };
 
   // The values of an enum, the names of flags: an index travels. The two
   // nodes print with the first problem of the place only: every problem of a
   // wide enum would otherwise carry the whole enum.
-  const values = (previous, next, word, path, p, n) => {
-    const kept = new Set(next);
+  const values = (previous, next, word, path, before, after) => {
+    const shifted = shiftsOf(previous, new Set(next));
     const rest = (i) => {
-      const after = previous.slice(i + 1).filter((value) => kept.has(value));
-      return after.length === 0 ? '' : `: ${moves(after, 'up')}`;
+      const shift = shifted(i + 1);
+      return shift.count === 0 ? '' : `: ${moves(shift, 'up')}`;
     };
-    let described = false;
+    let isDescribed = false;
     const once = (text, rule) => {
-      report(path, rule, text, described ? undefined : p, described ? undefined : n);
-      described = true;
+      report(path, rule, text, isDescribed ? undefined : before, isDescribed ? undefined : after);
+      isDescribed = true;
     };
-    aligned(previous.map(show), next.map(show), {
+    aligned(shownAll(previous), shownAll(next), {
       same: () => {},
       renamed: (i, j) => once(`${word} ${show(previous[i])} is now ${show(next[j])}`, 'renamed'),
       removed: (i) => once(`${word} ${show(previous[i])} removed${rest(i)}`, 'removed'),
@@ -302,57 +390,59 @@ const comparePlans = (previousPlan, nextPlan) => {
     });
   };
 
-  const struct = (p, n, path) => {
-    if (p.sparse !== n.sparse) wire(path, switched('sparse', n.sparse), p, n);
+  const struct = (before, after, path) => {
+    if (before.isSparse !== after.isSparse) {
+      wire(path, switched('sparse', after.isSparse), before, after);
+    }
     const at = (field) => join(path, step(field.key));
-    const previous = p.fields.map((field) => field.key);
-    const next = n.fields.map((field) => field.key);
+    const previous = keysOf(before.fields);
+    const next = keysOf(after.fields);
     const kept = new Set(next);
-    // The fields from `i` on that keep a place in the next version: what an
-    // insertion or a removal before them shifts.
-    const shifted = (i) => previous.slice(i).filter((key) => kept.has(key));
+    const shifted = shiftsOf(previous, kept);
     // Rule 8: a stored kind's id, appended by metaschema after the fields of
-    // the definition, moves when a field is appended to the definition.
-    const hint = (keys) => {
-      const last = p.fields[p.fields.length - 1];
-      const id = /Id$/.test(last.key) && !last.required && last.node.type === 'string';
-      return id && keys.includes(last.key)
+    // the definition, moves when a field is appended to the definition. An
+    // insertion comes before an older field, so the last one moves with the
+    // others whenever the next version keeps it.
+    const hint = () => {
+      const last = before.fields[before.fields.length - 1];
+      const isTrailingId =
+        last.key.endsWith('Id') && !last.isRequired && last.node.type === 'string';
+      return isTrailingId && kept.has(last.key)
         ? ` (rule 8: declare ${show(last.key)} in the definition and append after it)`
         : '';
     };
     aligned(previous, next, {
-      same: (i, j) => place(p.fields[i], n.fields[j], at(n.fields[j])),
+      same: (i, j) => place(before.fields[i], after.fields[j], at(after.fields[j])),
       renamed: (i, j) => {
         const text = `Field ${show(previous[i])} is now ${show(next[j])}`;
-        report(at(n.fields[j]), 'renamed', text, p.fields[i].node, n.fields[j].node);
-        place(p.fields[i], n.fields[j], at(n.fields[j]));
+        report(at(after.fields[j]), 'renamed', text, before.fields[i].node, after.fields[j].node);
+        place(before.fields[i], after.fields[j], at(after.fields[j]));
       },
       removed: (i) => {
-        const keys = shifted(i + 1);
+        const shift = shifted(i + 1);
         const text =
           `Field ${show(previous[i])} removed from position ${i}` +
-          (keys.length === 0 ? '' : `: ${moves(keys, 'up')}`) +
+          (shift.count === 0 ? '' : `: ${moves(shift, 'up')}`) +
           '; keep the slot of a retired field, as ?any';
-        report(at(p.fields[i]), 'removed', text, p.fields[i].node);
+        report(at(before.fields[i]), 'removed', text, before.fields[i].node);
       },
       inserted: (i, j) => {
-        const keys = shifted(i);
         const text =
-          `Field ${show(next[j])} inserted at position ${j}: ${moves(keys, 'further')}` +
-          hint(keys);
-        report(at(n.fields[j]), 'inserted', text, undefined, n.fields[j].node);
+          `Field ${show(next[j])} inserted at position ${j}: ${moves(shifted(i), 'further')}` +
+          hint();
+        report(at(after.fields[j]), 'inserted', text, undefined, after.fields[j].node);
       },
       // A field that moved is compared where it stands now: what changed
       // inside it is reported too.
       moved: (i, to) => {
         const text = `Field ${show(previous[i])} moved from position ${i} to ${to}`;
-        report(at(p.fields[i]), 'moved', text, p.fields[i].node, n.fields[to].node);
-        place(p.fields[i], n.fields[to], at(n.fields[to]));
+        report(at(before.fields[i]), 'moved', text, before.fields[i].node, after.fields[to].node);
+        place(before.fields[i], after.fields[to], at(after.fields[to]));
       },
       appended: (j) => {
-        if (!n.fields[j].required) return;
+        if (!after.fields[j].isRequired) return;
         const text = `Field ${show(next[j])} appended as required without a default: older payloads do not have it`;
-        report(at(n.fields[j]), 'required', text, undefined, n.fields[j].node);
+        report(at(after.fields[j]), 'required', text, undefined, after.fields[j].node);
       },
     });
   };
@@ -360,58 +450,69 @@ const comparePlans = (previousPlan, nextPlan) => {
   // The tags of a union are the indexes of the values of all its branches,
   // in order: the values compare as an enum's, then each branch of the older
   // version with every branch of the newer one that holds a value of it.
-  const union = (p, n, path) => {
-    if (p.key !== n.key) {
-      const text = `The union discriminates on ${show(n.key)} instead of ${show(p.key)}`;
-      report(path, 'type', text, p, n);
-      return;
+  const union = (previous, next, path) => {
+    if (previous.key !== next.key) {
+      const text = `The union discriminates on ${show(next.key)} instead of ${show(previous.key)}`;
+      return void report(path, 'type', text, previous, next);
     }
-    values(p.values, n.values, 'Union value', path, p, n);
+    values(previous.values, next.values, 'Union value', path, previous, next);
     const owners = new Map();
-    n.branches.forEach((branch, b) => {
-      for (let i = 0; i < branch.count; i++) owners.set(show(n.values[branch.first + i]), b);
-    });
-    for (const branch of p.branches) {
+    for (let b = 0; b < next.branches.length; b++) {
+      const branch = next.branches[b];
+      for (let i = 0; i < branch.count; i++) owners.set(show(next.values[branch.first + i]), b);
+    }
+    for (let k = 0; k < previous.branches.length; k++) {
+      const branch = previous.branches[k];
       const targets = new Set();
       for (let i = 0; i < branch.count; i++) {
-        const b = owners.get(show(p.values[branch.first + i]));
+        const b = owners.get(show(previous.values[branch.first + i]));
         if (b !== undefined) targets.add(b);
       }
-      for (const b of targets) struct(branch.node, n.branches[b].node, `${path}[${b}]`);
+      for (const b of targets) struct(branch.node, next.branches[b].node, `${path}[${b}]`);
     }
   };
 
-  const tuple = (p, n, path) => {
-    const size = Math.min(p.items.length, n.items.length);
-    for (let i = 0; i < size; i++) place(p.items[i], n.items[i], `${path}[${i}]`);
-    for (let i = size; i < p.items.length; i++) {
-      report(`${path}[${i}]`, 'removed', `Element ${i} removed`, p.items[i].node);
+  const tuple = (previous, next, path) => {
+    const size = Math.min(previous.items.length, next.items.length);
+    for (let i = 0; i < size; i++) place(previous.items[i], next.items[i], `${path}[${i}]`);
+    for (let i = size; i < previous.items.length; i++) {
+      report(`${path}[${i}]`, 'removed', `Element ${i} removed`, previous.items[i].node);
     }
-    for (let i = size; i < n.items.length; i++) {
-      if (!n.items[i].required) continue;
+    for (let i = size; i < next.items.length; i++) {
+      if (!next.items[i].isRequired) continue;
       const text = 'Element appended as required without a default: older payloads do not have it';
-      report(`${path}[${i}]`, 'required', text, undefined, n.items[i].node);
+      report(`${path}[${i}]`, 'required', text, undefined, next.items[i].node);
     }
   };
 
   // An array, a Set, a list of differences: the item, under the same layout.
-  const list = (p, n, path) => {
-    if (isDeltas(p) !== isDeltas(n)) wire(path, switched('delta', isDeltas(n)), p, n);
-    else if (p.container !== n.container) {
-      report(path, 'type', `Type changed: ${bare(p)} → ${bare(n)}`, p, n);
-      return;
+  const list = (previous, next, path) => {
+    if (isDeltas(previous) !== isDeltas(next)) {
+      wire(path, switched('delta', isDeltas(next)), previous, next);
+    } else if (previous.container !== next.container) {
+      return void report(
+        path,
+        'type',
+        `Type changed: ${bare(previous)} → ${bare(next)}`,
+        previous,
+        next,
+      );
     } else {
-      if (p.layout !== n.layout) wire(path, `layout ${p.layout} → ${n.layout}`, p, n);
-      else if (p.layout === 'flat' && p.item.fields.length !== n.item.fields.length) {
+      if (previous.layout !== next.layout) {
+        wire(path, `layout ${previous.layout} → ${next.layout}`, previous, next);
+      } else if (
+        previous.layout === 'flat' &&
+        previous.item.fields.length !== next.item.fields.length
+      ) {
         const text =
-          `A flat record has ${n.item.fields.length} fields instead of ` +
-          `${p.item.fields.length}: the stride of the collection changed`;
-        report(path, 'flat', text, p, n);
+          `A flat record has ${next.item.fields.length} fields instead of ` +
+          `${previous.item.fields.length}: the stride of the collection changed`;
+        report(path, 'flat', text, previous, next);
       }
     }
     place(
-      placeOf(p.item, p.itemRequired, null),
-      placeOf(n.item, n.itemRequired, null),
+      placeOf(previous.item, previous.isItemRequired, null),
+      placeOf(next.item, next.isItemRequired, null),
       `${path}[]`,
     );
   };
@@ -420,12 +521,14 @@ const comparePlans = (previousPlan, nextPlan) => {
   return problems;
 };
 
+const invalid = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_INVALID_OPTIONS' });
+
 const readOptions = (options) => {
-  const invalid = (text) => new SchemaDefinitionError('ERR_INVALID_OPTIONS', text);
-  if (options == null) return { strict: false };
+  if (options === undefined || options === null) return { strict: false };
   if (typeof options !== 'object') throw invalid('Invalid options: expected an object');
-  for (const key of Object.keys(options)) {
-    if (key !== 'strict') throw invalid(`Invalid option "${key}"`);
+  const keys = Object.keys(options);
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i] !== 'strict') throw invalid(`Invalid option "${keys[i]}"`);
   }
   if (options.strict !== undefined && typeof options.strict !== 'boolean') {
     throw invalid('Invalid option "strict"');
@@ -435,13 +538,22 @@ const readOptions = (options) => {
 
 const expectVersion = (schema) => {
   if (!isSchema(schema)) {
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+    throw new SchemaDefinitionError('Schema instance expected', {
+      code: 'ALX_ERR_SCHEMA_EXPECTED',
+    });
   }
   // A resolved schema reads one version as another: it is no version itself.
   if (isResolved(schema)) {
     const text = 'A resolved schema is no version to compare: give its writer or its reader';
-    throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+    throw new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
   }
+};
+
+const passes = (problems, failing) => {
+  for (let i = 0; i < problems.length; i++) {
+    if (failing.has(problems[i].severity)) return false;
+  }
+  return true;
 };
 
 // The fingerprint of a schema, as a message names it.
@@ -467,9 +579,13 @@ const compatible = (previous, next, options) => {
     } catch (error) {
       // Two versions are walked together, a chain of references included: one
       // too long for the stack cannot be compared, which is no RangeError.
-      if (!overflowed(error)) throw error;
+      if (!isOverflow(error)) throw error;
       const message = 'The schemas are nested too deeply to compare';
-      throw new SchemaDefinitionError('ERR_INCOMPATIBLE', message, next.name, '', error);
+      throw new SchemaDefinitionError(message, {
+        code: 'ALX_ERR_INCOMPATIBLE',
+        schema: next.name,
+        cause: error,
+      });
     }
   }
   if (previous[SETTINGS].fingerprint !== next[SETTINGS].fingerprint) {
@@ -478,26 +594,22 @@ const compatible = (previous, next, options) => {
       'the ids of the two versions are not comparable';
     problems.unshift({ path: '', rule: 'fingerprint', severity: RULES.fingerprint, message: text });
   }
-  const worst = strict ? /^(error|warning)$/ : /^error$/;
-  const ok = !problems.some((problem) => worst.test(problem.severity));
+  const ok = passes(problems, strict ? FAILING_STRICT : FAILING);
   return { ok, problems };
 };
-
-// The options that shape the wire and the canonical form, which a baseline
-// carries: the ones that shape the codec (`codegen`, `validate`,
-// `stringify`, `maxDepth`) change neither.
-const WIRE = ['sparse', 'layout', 'intern', 'delta', 'references', 'types'];
 
 // The fingerprint as a baseline carries it: a built-in one by its name (the
 // default `fnv1a32` too, so a baseline says how its ids were computed), and a
 // function of your own, which cannot travel in JSON, as null, so the id is
 // recorded and not checked.
-const named = (settings) =>
-  typeof settings.fingerprint === 'string' ? settings.fingerprint : null;
+const named = (settings) => {
+  const { fingerprint } = settings;
+  return typeof fingerprint === 'string' ? fingerprint : null;
+};
 
 const wireOptions = (settings) => {
   const out = {};
-  for (const key of WIRE) out[key] = settings[key];
+  for (let i = 0; i < WIRE.length; i++) out[WIRE[i]] = settings[WIRE[i]];
   out.fingerprint = named(settings);
   return out;
 };
@@ -507,14 +619,16 @@ const optionsOf = (schema) => {
   // The entities the schema reaches keep the options they were built with,
   // which its id depends on.
   const entities = {};
-  for (const [name, entity] of referenced(schema[PLAN], [schema])) {
-    put(entities, name, wireOptions(entity[SETTINGS]));
+  const reached = referenced(schema[PLAN], [schema]);
+  for (let i = 0; i < reached.length; i++) {
+    const entry = reached[i];
+    put(entities, entry[0], wireOptions(entry[1][SETTINGS]));
   }
   out.entities = entities;
   return out;
 };
 
-const expected = (text) => new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', text);
+const expected = (text) => new SchemaDefinitionError(text, { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 
 // The schemas given, by name, as JSON: each one's snapshot (written once,
 // however many schemas share it), the entity it is of, the options that
@@ -527,20 +641,21 @@ const baseline = (schemas) => {
   const snapshots = [];
   const indexes = new Map();
   const out = { format: 1, generator: `@alexify/protoarray@${VERSION}`, snapshots, schemas: {} };
-  for (const name of Object.keys(schemas).sort()) {
+  const names = Object.keys(schemas);
+  names.sort();
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
     const schema = schemas[name];
     if (!isSchema(schema)) throw expected(`${show(name)} is not a Schema`);
     if (schema.snapshot === null) {
       throw expected(`${show(name)} was not read from a snapshot: give a schema of its own`);
     }
-    let index = indexes.get(schema.snapshot);
-    if (index === undefined) {
-      index = snapshots.length;
-      indexes.set(schema.snapshot, index);
+    if (!indexes.has(schema.snapshot)) {
+      indexes.set(schema.snapshot, snapshots.length);
       snapshots.push(schema.snapshot);
     }
     put(out.schemas, name, {
-      snapshot: index,
+      snapshot: indexes.get(schema.snapshot),
       entity: schema[ENTITY],
       options: optionsOf(schema),
       canonical: schema.toString(),
@@ -551,28 +666,27 @@ const baseline = (schemas) => {
   return out;
 };
 
-const broken = (text, name) => new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', text, name);
+const broken = (text, name) => {
+  const fields = { code: 'ALX_ERR_INVALID_SNAPSHOT', schema: name };
+  return new SchemaDefinitionError(text, fields);
+};
 
-const isEntry = (entry) =>
-  isObject(entry) &&
-  Number.isInteger(entry.snapshot) &&
-  typeof entry.entity === 'string' &&
-  isObject(entry.options) &&
-  (entry.options.fingerprint == null || typeof entry.options.fingerprint === 'string') &&
-  typeof entry.canonical === 'string' &&
-  typeof entry.signature === 'string' &&
-  typeof entry.id === 'string';
+// The fingerprint an entry names: a built-in one, or null for a function of the caller's own.
+const isFingerprint = (value) => value === undefined || value === null || typeof value === 'string';
 
-// The options as the schema takes them again: the ones of the wire and the
-// fingerprint, which is all a baseline carries (`wireOptions`); anything else
-// is no option of a baseline, however the schema would take it. A fingerprint
-// written as null (a function of the caller's own) is left out, so the
-// default one applies.
-const CARRIED = new Set([...WIRE, 'fingerprint']);
+const isEntry = (entry) => {
+  if (!isObject(entry) || !isObject(entry.options)) return false;
+  const isPlaced = Number.isInteger(entry.snapshot) && typeof entry.entity === 'string';
+  const isWritten = typeof entry.canonical === 'string' && typeof entry.signature === 'string';
+  const isNamed = typeof entry.id === 'string' && isFingerprint(entry.options.fingerprint);
+  return isPlaced && isWritten && isNamed;
+};
 
 const carried = (options, name, inner) => {
   const out = Object.create(null);
-  for (const key of Object.keys(options)) {
+  const keys = Object.keys(options);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
     // The entities of the root entry are read apart (below).
     if (key === 'entities' && !inner) continue;
     if (!CARRIED.has(key)) {
@@ -585,25 +699,22 @@ const carried = (options, name, inner) => {
   return out;
 };
 
-// A form cut to a line, for a message.
-const CUT = 120;
-const shown = (text) => (text.length > CUT ? `${text.slice(0, CUT)}…` : text);
+// The version of protoarray that wrote a baseline, where it says one.
+const isGenerator = (value) => value === undefined || typeof value === 'string';
+
+const shown = (text) => (text.length > CUT_CHARS ? `${text.slice(0, CUT_CHARS)}…` : text);
 
 // The schemas of a baseline, built again from its snapshots and checked
 // against the canonical form, the signature and (unless a fingerprint of the
 // caller's own computed it) the id each one was written with.
 const restore = (source) => {
-  if (
-    !isObject(source) ||
-    source.format !== 1 ||
-    !Array.isArray(source.snapshots) ||
-    !isObject(source.schemas) ||
-    (source.generator !== undefined && typeof source.generator !== 'string')
-  ) {
-    throw broken('A baseline of format 1 with snapshots and schemas expected');
-  }
+  const isShaped = isObject(source) && source.format === 1 && Array.isArray(source.snapshots);
+  const isBaseline = isShaped && isObject(source.schemas) && isGenerator(source.generator);
+  if (!isBaseline) throw broken('A baseline of format 1 with snapshots and schemas expected');
   const out = Object.create(null);
-  for (const name of Object.keys(source.schemas)) {
+  const names = Object.keys(source.schemas);
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i];
     const entry = source.schemas[name];
     if (!isEntry(entry)) {
       throw broken(`The entry ${show(name)} of the baseline is incomplete`, name);
@@ -621,7 +732,9 @@ const restore = (source) => {
         throw broken(`The entry ${show(name)} carries entities that are not a record`, name);
       }
       const entities = Object.create(null);
-      for (const key of Object.keys(entry.options.entities)) {
+      const keys = Object.keys(entry.options.entities);
+      for (let k = 0; k < keys.length; k++) {
+        const key = keys[k];
         if (key === '__proto__') {
           throw broken(`The entry ${show(name)} carries an entity named "__proto__"`, name);
         }
@@ -642,13 +755,14 @@ const restore = (source) => {
     // What differs is named with both values: a baseline that another version
     // of protoarray wrote, or one edited by hand, should be told from a
     // schema that changed, before anyone writes the baseline again.
-    const differs = (what, written, now) =>
-      broken(
-        `The entry ${show(name)} rebuilds to another ${what} than it was written with ` +
-          `(written: ${shown(written)}, now: ${shown(now)}): another version of protoarray wrote ` +
-          'the baseline, or it was edited; compare the versions before writing it again',
-        name,
-      );
+    const differs = (what, written, now) => {
+      const values = `(written: ${shown(written)}, now: ${shown(now)})`;
+      const text =
+        `The entry ${show(name)} rebuilds to another ${what} than it was written with ${values}: ` +
+        'another version of protoarray wrote the baseline, or it was edited; compare the ' +
+        'versions before writing it again';
+      return broken(text, name);
+    };
     if (schema.toString() !== entry.canonical) {
       throw differs('canonical form', entry.canonical, schema.toString());
     }

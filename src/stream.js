@@ -10,18 +10,34 @@
 // Kept out of the core entry; `register()` installs the functions as methods
 // of Schema for the programs that want them.
 
-const { Schema, ITEMS, each, iterable, registrar } = require('./schema.js');
-const { SchemaDefinitionError, EncodeError, DecodeError, boundary, nest } = require('./errors.js');
+const { Schema, ITEMS, each, isIterable, registrar } = require('./schema.js');
+const { SchemaDefinitionError, encodeError, decodeError, boundary, nest } = require('./errors.js');
 const { isSchema } = require('./plan.js');
+
+// The longest line or item a parser holds, in characters: a payload that never
+// ends one is an error, not a string that grows until memory runs out. The
+// largest limit is the shortest string an engine refuses to build.
+const MAX_LENGTH_CHARS = 16 * 1024 * 1024;
+const LONGEST_CHARS = 2 ** 29 - 24;
+
+// No item yet: a flat row still filling up.
+const NONE = Symbol('none');
+
+// What the scanner of a JSON array is at.
+const BEFORE = 0;
+const INSIDE = 1;
+const AFTER = 2;
 
 const expect = (schema) => {
   if (isSchema(schema)) return schema;
-  throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+  throw new SchemaDefinitionError('Schema instance expected', { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 };
 
 // The text of an invalid payload is a DecodeError `json`, with the cause.
-const syntax = (message, path, name) =>
-  boundary(new DecodeError('json', path, '', new SyntaxError(message)), name, true);
+const syntax = (message, path, name) => {
+  const cause = new SyntaxError(message);
+  return decodeError('json', path, '', { schema: name, cause });
+};
 
 // The chunks of a source as an async iterable. A ReadableStream is read
 // through its reader: not every platform makes it async-iterable. A consumer
@@ -29,18 +45,18 @@ const syntax = (message, path, name) =>
 // iterator does.
 const readStream = async function* (stream) {
   const reader = stream.getReader();
-  let finished = false;
+  let isFinished = false;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) {
-        finished = true;
+        isFinished = true;
         return;
       }
       yield value;
     }
   } finally {
-    if (!finished) await reader.cancel().catch(() => undefined);
+    if (!isFinished) await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
 };
@@ -48,29 +64,25 @@ const readStream = async function* (stream) {
 const chunksOf = (source, name) => {
   // The whole text, as a string or as bytes (a Uint8Array iterates numbers).
   if (typeof source === 'string' || ArrayBuffer.isView(source)) return [source];
-  if (source != null && typeof source[Symbol.asyncIterator] === 'function') return source;
-  if (source != null && typeof source.getReader === 'function') return readStream(source);
-  if (source != null && typeof source[Symbol.iterator] === 'function') return source;
-  throw boundary(new DecodeError('structure', '', 'iterable'), name, true);
+  const isPresent = source !== undefined && source !== null;
+  if (isPresent && typeof source[Symbol.asyncIterator] === 'function') return source;
+  if (isPresent && typeof source.getReader === 'function') return readStream(source);
+  if (isPresent && typeof source[Symbol.iterator] === 'function') return source;
+  throw decodeError('structure', '', 'iterable', { schema: name });
 };
 
-// The longest line or item a parser holds, in characters: a payload that never
-// ends one is an error, not a string that grows until memory runs out. The
-// largest limit is the shortest string an engine refuses to build.
-const MAX_LENGTH = 16 * 1024 * 1024;
-const LONGEST = 2 ** 29 - 24;
-
 const limitOf = (options, name) => {
-  const given = options == null ? undefined : options.maxLength;
-  if (given === undefined) return MAX_LENGTH;
-  if (
-    typeof given !== 'number' ||
-    !(given > 0) ||
-    (!Number.isInteger(given) && given !== Infinity)
-  ) {
-    throw new SchemaDefinitionError('ERR_INVALID_OPTIONS', 'Invalid option "maxLength"', name);
+  const given = options === undefined || options === null ? undefined : options.maxLength;
+  if (given === undefined) return MAX_LENGTH_CHARS;
+  const isWhole = Number.isInteger(given) || given === Infinity;
+  const isLimit = typeof given === 'number' && given > 0 && isWhole;
+  if (!isLimit) {
+    throw new SchemaDefinitionError('Invalid option "maxLength"', {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      schema: name,
+    });
   }
-  return Math.min(given, LONGEST);
+  return Math.min(given, LONGEST_CHARS);
 };
 
 // Text out of chunks of text or UTF-8 bytes, a multi-byte character split
@@ -79,12 +91,12 @@ const limitOf = (options, name) => {
 // string here.
 const texts = () => {
   const decoder = new TextDecoder('utf-8', { fatal: true });
-  let first = true;
+  let isFirst = true;
   return {
     push: (chunk) => {
       const text = typeof chunk === 'string' ? chunk : decoder.decode(chunk, { stream: true });
-      if (!first || text.length === 0) return text;
-      first = false;
+      if (!isFirst || text.length === 0) return text;
+      isFirst = false;
       return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
     },
     end: () => decoder.decode(),
@@ -92,8 +104,7 @@ const texts = () => {
 };
 
 // What a line or an item longer than the limit is: an error at its index.
-const tooLong = (index, name) =>
-  boundary(new DecodeError('structure', `[${index}]`, 'size'), name, true);
+const tooLong = (index, name) => decodeError('structure', `[${index}]`, 'size', { schema: name });
 
 // Complete lines out of text chunks; `\r\n` ends a line too, and a blank line
 // is no value. A line is measured before it is joined, so it never grows
@@ -164,12 +175,13 @@ const valuesOf = async function* (schema, chunks, options, max) {
   };
   for await (const chunk of chunks) {
     const found = split.push(decoded(text, chunk, schema.name));
-    for (const line of found) yield parse(line);
+    for (let i = 0; i < found.length; i++) yield parse(found[i]);
     if (found.error !== undefined) throw found.error;
   }
   // What the decoder still holds is a character cut off: an error.
   decoded(text, null, schema.name);
-  for (const line of split.end()) yield parse(line);
+  const last = split.end();
+  for (let i = 0; i < last.length; i++) yield parse(last[i]);
 };
 
 // A chunk as text, or what the decoder still holds at the end (null).
@@ -177,7 +189,7 @@ const decoded = (text, chunk, name) => {
   try {
     return chunk === null ? text.end() : text.push(chunk);
   } catch (error) {
-    throw boundary(new DecodeError('json', '', '', error), name, true);
+    throw decodeError('json', '', '', { schema: name, cause: error });
   }
 };
 
@@ -204,10 +216,10 @@ const parseStream = (schema, options) => {
   const split = lines(limitOf(options, schema.name), schema.name);
   let index = 0;
   const enqueue = (found, controller) => {
-    for (const line of found) {
+    for (let i = 0; i < found.length; i++) {
       const at = index++;
       try {
-        controller.enqueue(schema.parse(line, options));
+        controller.enqueue(schema.parse(found[i], options));
       } catch (error) {
         throw boundary(nest(error, `[${at}]`), schema.name, true);
       }
@@ -249,20 +261,12 @@ const piecesAsync = async function* (items, values) {
 
 const stringifyItems = (schema, values) => {
   const items = expect(schema)[ITEMS];
-  if (!iterable(values)) throw boundary(new EncodeError('iterable'), schema.name, false);
-  const async = typeof values[Symbol.asyncIterator] === 'function';
-  return async ? piecesAsync(items, values) : piecesSync(items, values);
+  if (!isIterable(values)) throw encodeError('iterable', '', '', { schema: schema.name });
+  const isAsync = typeof values[Symbol.asyncIterator] === 'function';
+  return isAsync ? piecesAsync(items, values) : piecesSync(items, values);
 };
 
-// No item yet: a flat row still filling up.
-const NONE = Symbol('none');
-
-// What the scanner of a JSON array is at.
-const BEFORE = 0;
-const INSIDE = 1;
-const AFTER = 2;
-
-const SPACE = (code) => code === 32 || code === 10 || code === 13 || code === 9;
+const isSpace = (code) => code === 32 || code === 10 || code === 13 || code === 9;
 
 // The top-level elements of one JSON array, out of text chunks. The scanner
 // only finds where each element ends (a comma or the closing bracket outside
@@ -271,15 +275,17 @@ const SPACE = (code) => code === 32 || code === 10 || code === 13 || code === 9;
 // names the item an element belongs to, a record of `size` slots in a flat
 // collection; one longer than `max` is measured before it is joined, and the
 // elements before it are still found (`error` says where it is).
+// The scanner's state is shared by `closing` and `push`, a closure per stream.
+// oxlint-disable-next-line max-lines-per-function
 const scanner = (name, size, max) => {
-  const item = (n) => (size === 0 ? n : Math.floor(n / size));
+  const item = (count) => (size === 0 ? count : Math.floor(count / size));
   let state = BEFORE;
   let depth = 0;
-  let string = false;
+  let isInString = false;
   // The chunk before ended inside a string on a backslash: the first
   // character of this one is escaped.
-  let escape = false;
-  let started = false;
+  let isEscaped = false;
+  let hasStarted = false;
   let commas = 0;
   let buffer = '';
   // The quote that closes the string `from` is in, or -1 when the chunk ends
@@ -295,7 +301,7 @@ const scanner = (name, size, max) => {
     }
     let back = text.length - 1;
     while (back >= from && text.charCodeAt(back) === 92) back--;
-    escape = (text.length - 1 - back) % 2 === 1;
+    isEscaped = (text.length - 1 - back) % 2 === 1;
     return -1;
   };
   return {
@@ -304,16 +310,16 @@ const scanner = (name, size, max) => {
       if (text.length === 0) return;
       let start = 0;
       let i = 0;
-      if (escape) {
-        escape = false;
+      if (isEscaped) {
+        isEscaped = false;
         i = 1;
       }
       for (const length = text.length; i < length; i++) {
-        if (string) {
+        if (isInString) {
           // Through the string to its closing quote, past the chunk maybe.
           const quote = closing(text, i);
           if (quote === -1) break;
-          string = false;
+          isInString = false;
           i = quote;
           continue;
         }
@@ -322,34 +328,34 @@ const scanner = (name, size, max) => {
           if (state === BEFORE && code === 91) {
             state = INSIDE;
             start = i + 1;
-          } else if (!SPACE(code)) {
+          } else if (!isSpace(code)) {
             throw syntax(`Unexpected character "${text[i]}" outside the array`, '', name);
           }
         } else if (code === 34) {
-          string = true;
-          started = true;
+          isInString = true;
+          hasStarted = true;
         } else if (code === 91 || code === 123) {
           depth += 1;
-          started = true;
+          hasStarted = true;
         } else if ((code === 93 || code === 125) && depth > 0) {
           depth -= 1;
         } else if ((code === 44 || code === 93) && depth === 0) {
           // An element ends: empty only where `[]` closes an empty array.
-          if (!started && (code === 44 || commas > 0)) {
+          if (!hasStarted && (code === 44 || commas > 0)) {
             throw syntax('An empty element', `[${item(out.count + out.length)}]`, name);
           }
           if (buffer.length + i - start > max) {
             out.error = tooLong(item(out.count + out.length), name);
             return;
           }
-          if (started) out.push(buffer + text.slice(start, i));
+          if (hasStarted) out.push(buffer + text.slice(start, i));
           buffer = '';
-          started = false;
+          hasStarted = false;
           start = i + 1;
           if (code === 44) commas += 1;
           else state = AFTER;
-        } else if (!started && !SPACE(code)) {
-          started = true;
+        } else if (!hasStarted && !isSpace(code)) {
+          hasStarted = true;
         }
       }
       if (state !== INSIDE) return;
@@ -372,7 +378,7 @@ const parseItems = (schema, source, options) => {
 };
 
 const itemsOf = async function* (schema, items, chunks, options, max) {
-  const strict = options != null && options.strict === true;
+  const isStrict = options !== undefined && options !== null && options.strict === true;
   const text = texts();
   const scan = scanner(schema.name, items.size, max);
   let index = 0;
@@ -381,12 +387,12 @@ const itemsOf = async function* (schema, items, chunks, options, max) {
   elements.count = 0;
   // The item an element completes, or NONE while a flat row fills up.
   const take = (element) => {
-    let wire;
+    let wire = undefined;
     try {
       wire = JSON.parse(element);
     } catch (error) {
       const at = items.size === 0 ? index : Math.floor(elements.count / items.size);
-      throw boundary(new DecodeError('json', `[${at}]`, '', error), schema.name, true);
+      throw decodeError('json', `[${at}]`, '', { schema: schema.name, cause: error });
     }
     elements.count += 1;
     if (items.size !== 0) {
@@ -395,7 +401,7 @@ const itemsOf = async function* (schema, items, chunks, options, max) {
       wire = row;
       row = [];
     }
-    return items.decode(wire, index++, strict);
+    return items.decode(wire, index++, isStrict);
   };
   for await (const chunk of chunks) {
     scan.push(decoded(text, chunk, schema.name), elements);
@@ -410,7 +416,7 @@ const itemsOf = async function* (schema, items, chunks, options, max) {
   decoded(text, null, schema.name);
   scan.end();
   if (row.length !== 0) {
-    throw boundary(new DecodeError('structure', '', 'length'), schema.name, true);
+    throw decodeError('structure', '', 'length', { schema: schema.name });
   }
 };
 

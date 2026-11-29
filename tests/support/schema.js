@@ -1,6 +1,7 @@
 // Schemas for the suites, built the way protoarray 2.0 builds them from a
 // definition: metaschema reads it, injected through the `metaschema` option.
 const ms = require('@alexify/metaschema');
+
 const { Schema } = require('../../index.js');
 
 // A nameless schema of a definition, as Schema.from builds one.

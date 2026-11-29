@@ -123,6 +123,7 @@ export default withMermaid(
               { text: 'Getting Started', link: '/guide/getting-started' },
               { text: 'metaschema and protoarray', link: '/guide/metaschema' },
               { text: 'Architecture', link: '/guide/architecture' },
+              { text: 'Migrating from 2.x', link: '/guide/migrating-from-2' },
               { text: 'Migrating from 1.x', link: '/guide/migrating-from-1' },
             ],
           },

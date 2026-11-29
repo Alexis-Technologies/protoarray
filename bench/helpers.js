@@ -4,6 +4,12 @@ const WARMUP_ITERATIONS = 2_000;
 const ROUNDS = 5;
 const ROUND_MS = 300;
 
+// What the measured function last returned: kept where the engine cannot
+// prove it unused, so the work is never dead code; `drain` gives its type to
+// print.
+let sink = null;
+const drain = () => typeof sink;
+
 // The median of several short rounds: one long sample moves with GC pauses
 // and CPU frequency, the median of five does not. `spread` is the distance
 // between the slowest and the fastest round, as a percentage of the median.
@@ -14,13 +20,13 @@ const bench = (name, fn, options = {}) => {
     roundMs = ROUND_MS,
     quiet = false,
   } = options;
-  for (let i = 0; i < warmup; i++) fn();
+  for (let i = 0; i < warmup; i++) sink = fn();
   const samples = [];
   for (let round = 0; round < rounds; round++) {
     let iterations = 0;
     const start = performance.now();
     while (performance.now() - start < roundMs) {
-      fn();
+      sink = fn();
       iterations++;
     }
     samples.push((iterations / (performance.now() - start)) * 1000);
@@ -79,4 +85,4 @@ const RECORDS = Array.from({ length: 1000 }, (_, i) => ({
   tags: [pick(ROLES), pick(CITIES)],
 }));
 
-module.exports = { bench, FLAT_OBJECT, NESTED_OBJECT, SPARSE_OBJECT, TYPED_OBJECT, RECORDS };
+module.exports = { bench, drain, FLAT_OBJECT, NESTED_OBJECT, SPARSE_OBJECT, TYPED_OBJECT, RECORDS };

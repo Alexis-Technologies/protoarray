@@ -82,7 +82,7 @@ without metaschema: a client that receives the snapshots of its server's schemas
 protoarray and nothing else (see [metaschema and protoarray](/guide/metaschema)). A snapshot of one
 schema names its entity in `root`; a model's snapshot holds several, and `{ entity: 'User' }`
 picks one. The snapshot is read as untrusted input: a broken one is a `SchemaDefinitionError`
-`ERR_INVALID_SNAPSHOT` with the path, never a crash (see [Security](#a-snapshot-is-input)).
+`ALX_ERR_INVALID_SNAPSHOT` with the path, never a crash (see [Security](#a-snapshot-is-input)).
 
 ### A Model
 
@@ -120,7 +120,7 @@ Schema.fromModel(modelOrSnapshot, options?); // every entity, by name
 ```
 
 A source is a collection, a tuple or a single scalar as well as a struct: `{ array: { … } }`,
-`['number', '?string']`, `'string'`. Anything else is `ERR_SCHEMA_EXPECTED`, a plain object
+`['number', '?string']`, `'string'`. Anything else is `ALX_ERR_SCHEMA_EXPECTED`, a plain object
 included when no `metaschema` is given.
 
 ## The definition
@@ -157,9 +157,9 @@ metadata (kinds, indexes, relations) do not reach the wire: checking values is m
 Fields take positions in the order of the definition, which is the order of the snapshot. Four
 rules keep that order safe:
 
-- Integer-like keys (`'1'`, `'007'`) are refused (`ERR_INTEGER_KEY`): JavaScript orders them
+- Integer-like keys (`'1'`, `'007'`) are refused (`ALX_ERR_INTEGER_KEY`): JavaScript orders them
   first, whatever the source says.
-- `__proto__` is refused (`ERR_RESERVED_KEY`).
+- `__proto__` is refused (`ALX_ERR_RESERVED_KEY`).
 - A stored kind (`Entity`, `Registry`, …) adds the optional id field metaschema gives it,
   `<entity>Id` (`id` for an anonymous schema), after the fields of the definition: `{ Entity: {},
   a: 'number' }` is `{a:number,id:?string}`.
@@ -193,7 +193,7 @@ by a reference keeps the options given for it in `entities`.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `codegen` | runtime | `true` requires generated code (throws `ERR_CODEGEN_UNAVAILABLE` where blocked), `false` forces closures. See [Runtimes](/guide/runtimes) |
+| `codegen` | runtime | `true` requires generated code (throws `ALX_ERR_CODEGEN_UNAVAILABLE` where blocked), `false` forces closures. See [Runtimes](/guide/runtimes) |
 | `validate` | `true` | `true` checks the wire on decode; `false` trusts it (the array structure is still checked). The values given to encode are not checked: that is metaschema's `check`. See [Errors](/guide/errors#what-is-validated) |
 | `sparse` | `false` | `true` for the root struct, or the paths of structs: `[mask, ...present values]`. See [Optional Fields](/guide/optional-fields#sparse-records) |
 | `layout` | `'rows'` | `'flat'` or `'columns'` for a root collection of records, or `{ path: layout }` for collections inside a record. See [Collections](/guide/collections#layouts) |
@@ -201,7 +201,7 @@ by a reference keeps the options given for it in `entities`.
 | `intern` | `false` | `true` for every string, or the paths of strings: `[table, body]`. See [Types](/guide/types#interned-strings) |
 | `stringify` | `'auto'` | How `stringify` writes the text: `'auto'`, `'builder'` or `'native'`. See [Runtimes](/guide/runtimes#how-stringify-writes-the-text) |
 | `fingerprint` | `'fnv1a32'` | What `id` is of the schema's signature (below): `'fnv1a32'` (eight hex digits), `'fnv1a64'` (sixteen, for a registry of many schemas) or `(signature) => string`. See [Schema Evolution](/guide/evolution#a-wider-fingerprint) |
-| `maxDepth` | `Infinity` | The levels of a recursion one payload may nest: deeper is `DecodeError` `structure` or `EncodeError` `depth`, at the same depth on either backend. By default nothing is counted and the call stack is the limit, which differs between backends; `512` is a depth both reach everywhere. See [Errors](/guide/errors#depth) |
+| `maxDepth` | `Infinity` | The levels of a recursion one payload may nest: deeper is `ALX_ERR_DECODE_STRUCTURE` or `ALX_ERR_ENCODE_DEPTH`, at the same depth on either backend. By default nothing is counted and the call stack is the limit, which differs between backends; `512` is a depth both reach everywhere. See [Errors](/guide/errors#depth) |
 | `references` | `'kind'` | How every reference travels: `'kind'`, `'embed'` or `'id'`. See [References](#references) |
 | `types` | `{}` | The wire type of each custom type with a check of its own: `{ decimal: 'string' }` |
 | `entity` | the snapshot's `root` | The entity of a snapshot to build (a metaschema Schema builds its own) |
@@ -243,7 +243,7 @@ Customer.toString();
 ```
 
 A path that names no place of the schema, or a place of another kind (`sparse` on a string,
-`delta` on a string), is `ERR_INVALID_OPTIONS`, as is an unknown option or a value of the wrong
+`delta` on a string), is `ALX_ERR_INVALID_OPTIONS`, as is an unknown option or a value of the wrong
 type: `Option "delta" names no place of the schema at "ids"`. A path stays inside its schema: an
 entity reached by a reference takes its options from `entities`. A key that holds a dot,
 brackets or braces, begins with a quote or is empty is a quoted JSON string in brackets, in an

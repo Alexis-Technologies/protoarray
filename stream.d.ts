@@ -20,7 +20,7 @@ export type Source =
 export interface StreamOptions extends DecodeOptions {
   /**
    * The longest line (NDJSON) or item (a large array) a parser holds, in characters: a longer
-   * one is a `DecodeError` `structure` at its index. 16 MiB by default; `Infinity` is the
+   * one is an `ALX_ERR_DECODE_STRUCTURE` at its index. 16 MiB by default; `Infinity` is the
    * longest string the engine builds.
    */
   readonly maxLength?: number;

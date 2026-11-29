@@ -42,7 +42,7 @@ single biggest factor in how fast the objects are to use. The trade-off is that
 `decode(encode({ c: 3 }))` gives `{ a: null, b: null, c: 3 }`, not `{ c: 3 }`. metaschema's
 `check` accepts `null` for an optional field, so a decoded object validates.
 
-A required field that arrives as `null` or is missing throws `DecodeError` with code `required`
+A required field that arrives as `null` or is missing throws `DecodeError` with code `ALX_ERR_DECODE_REQUIRED`
 (unless `validate: false`). `encode` does not check that a required field is there: it writes
 `null` in its place, and metaschema's `check` is what catches it on the sender.
 
@@ -97,7 +97,7 @@ S.encode(value); // [9, 1, 2, 16, 3]  — 9 marks f0 and f3, 16 marks f35 (bit 4
 
 Up to 31 fields that is exactly the one-mask form, so a record can grow past 31 fields without
 breaking older decoders: they read the first segment and ignore the rest (`{ strict: true }`
-rejects it as `extra`). Past the first segment, an element where a segment starts must be a
+rejects it as `ALX_ERR_DECODE_EXTRA`). Past the first segment, an element where a segment starts must be a
 mask.
 
 ## Decoding strictly

@@ -31,8 +31,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       # Smoke: keeps the bundle-size script working, fails if a Node builtin
-      # ever reaches the browser bundle, and fails over the min+gzip budget.
-      - run: pnpm size --max-gzip 23
+      # ever reaches the browser bundle, and fails an entry of the exports map
+      # over its min+gzip budget (scripts/size-budgets.json) or without one.
+      - run: pnpm size
+      # What the tarball ships: no notes for agents, tests or docs, and every
+      # file package.json names.
+      - run: pnpm run check:pack
 
   types:
     runs-on: ubuntu-latest
@@ -46,13 +50,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:types
+      # A consumer of the package by its name under nodenext: tsd and check:dts
+      # read the d.ts files by path and never the exports map.
+      - run: pnpm run test:consumer
       # Compiles index.d.ts on its own — the hand-written type surface has no
       # other compiler pass over it.
       - run: pnpm run check:dts
 
-  # The engines floor is Node 18. `node --test tests/unit/*.test.js` relies on
-  # the shell to expand the glob before Node 21, which cmd.exe does not do, so
-  # Windows runs only on the Node versions that expand test globs themselves.
+  # engines.node is ">=18.0.0", but pnpm 10 runs from 18.12.0: that is the
+  # lowest exact version the toolchain installs on, then each newer line (18 is
+  # the newest 18.x). `node --test tests/unit/*.test.js` relies on the shell to
+  # expand the glob before Node 21, which cmd.exe does not do, so Windows runs
+  # only on the Node versions that expand test globs themselves.
   test:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -60,8 +69,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node-version: [18, 20, 22, 24]
+        node-version: ['18.12.0', 18, 20, 22, 24]
         exclude:
+          - os: windows-latest
+            node-version: '18.12.0'
           - os: windows-latest
             node-version: 18
           - os: windows-latest
@@ -123,7 +134,8 @@ jobs:
     needs: [lint, types, test, coverage, docs]
     if: always()
     steps:
-      - name: Fail when any needed job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      # A skipped job is not a passed one.
+      - name: Fail when any needed job failed, was cancelled or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
       - run: echo "All CI jobs passed"

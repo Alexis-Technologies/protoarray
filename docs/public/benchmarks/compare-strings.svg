@@ -42,186 +42,186 @@
 <line class="grid" x1="676" y1="88" x2="676" y2="808"/>
 <text class="tick" x="676" y="824" text-anchor="middle">1.5M</text>
 <line class="axis" x1="217" y1="88" x2="217" y2="808"/>
-<line class="ref" x1="437.04695241816836" y1="88" x2="437.04695241816836" y2="808"/>
+<line class="ref" x1="506.3781725715617" y1="88" x2="506.3781725715617" y2="808"/>
 <g><title>protoarray · binary wire
-1,018,770 ops/s
-982 ns per payload
-×1.42 the speed of JSON
-@alexify/protoarray@2.1.0 (395129b), writes bytes</title>
+1,426,153 ops/s
+701 ns per payload
+×1.51 the speed of JSON
+@alexify/protoarray@3.0.0 (abe9986), writes bytes</title>
 <text class="label secondary" x="20" y="105">protoarray</text>
 <text class="sublabel" x="20" y="120">binary wire</text>
-<path class="bar secondary" d="M217,101H524.7437191866061A4,4 0 0 1 528.7437191866061,105V111A4,4 0 0 1 524.7437191866061,115H217Z"/>
-<text class="value" x="534.7437191866061" y="114">1.02M</text>
+<path class="bar secondary" d="M217,101H649.4028085952839A4,4 0 0 1 653.4028085952839,105V111A4,4 0 0 1 649.4028085952839,115H217Z"/>
+<text class="value" x="659.4028085952839" y="114">1.43M</text>
 </g>
 <g><title>protoarray · codegen
-882,846 ops/s
-1.13 µs per payload
-×1.23 the speed of JSON
-@alexify/protoarray@2.1.0 (7811039), writes JSON text</title>
+1,151,257 ops/s
+869 ns per payload
+×1.22 the speed of JSON
+@alexify/protoarray@3.0.0 (abe9986), writes JSON text</title>
 <text class="label primary" x="20" y="145">protoarray</text>
 <text class="sublabel" x="20" y="160">codegen</text>
-<path class="bar primary" d="M217,141H483.1509472907704A4,4 0 0 1 487.1509472907704,145V151A4,4 0 0 1 483.1509472907704,155H217Z"/>
-<text class="value" x="493.1509472907704" y="154">883k</text>
+<path class="bar primary" d="M217,141H565.2844911418088A4,4 0 0 1 569.2844911418088,145V151A4,4 0 0 1 565.2844911418088,155H217Z"/>
+<text class="value" x="575.2844911418088" y="154">1.15M</text>
 </g>
 <g><title>protoarray · standalone module, no eval
-867,309 ops/s
-1.15 µs per payload
+1,142,485 ops/s
+875 ns per payload
 ×1.21 the speed of JSON
-@alexify/protoarray@2.1.0 (7811039), writes JSON text</title>
+@alexify/protoarray@3.0.0 (abe9986), writes JSON text</title>
 <text class="label secondary" x="20" y="185">protoarray</text>
 <text class="sublabel" x="20" y="200">standalone module, no eval</text>
-<path class="bar secondary" d="M217,181H478.39650232753695A4,4 0 0 1 482.39650232753695,185V191A4,4 0 0 1 478.39650232753695,195H217Z"/>
-<text class="value" x="488.39650232753695" y="194">867k</text>
-</g>
-<g><title>protoarray · closures, no eval
-818,241 ops/s
-1.22 µs per payload
-×1.14 the speed of JSON
-@alexify/protoarray@2.1.0 (7811039), writes JSON text</title>
-<text class="label secondary" x="20" y="225">protoarray</text>
-<text class="sublabel" x="20" y="240">closures, no eval</text>
-<path class="bar secondary" d="M217,221H463.3816879208395A4,4 0 0 1 467.3816879208395,225V231A4,4 0 0 1 463.3816879208395,235H217Z"/>
-<text class="value" x="473.3816879208395" y="234">818k</text>
+<path class="bar secondary" d="M217,181H562.6004431449737A4,4 0 0 1 566.6004431449737,185V191A4,4 0 0 1 562.6004431449737,195H217Z"/>
+<text class="value" x="572.6004431449737" y="194">1.14M</text>
 </g>
 <g><title>protoarray · codegen + metaschema check
-816,608 ops/s
-1.22 µs per payload
+1,103,107 ops/s
+907 ns per payload
+×1.17 the speed of JSON
+@alexify/protoarray@3.0.0 (abe9986), writes JSON text</title>
+<text class="label secondary" x="20" y="225">protoarray</text>
+<text class="sublabel" x="20" y="240">codegen + metaschema check</text>
+<path class="bar secondary" d="M217,221H550.5508283800027A4,4 0 0 1 554.5508283800027,225V231A4,4 0 0 1 550.5508283800027,235H217Z"/>
+<text class="value" x="560.5508283800027" y="234">1.1M</text>
+</g>
+<g><title>protoarray · closures, no eval
+1,082,069 ops/s
+924 ns per payload
 ×1.14 the speed of JSON
-@alexify/protoarray@2.1.0 (7811039), writes JSON text</title>
+@alexify/protoarray@3.0.0 (abe9986), writes JSON text</title>
 <text class="label secondary" x="20" y="265">protoarray</text>
-<text class="sublabel" x="20" y="280">codegen + metaschema check</text>
-<path class="bar secondary" d="M217,261H462.88202436488234A4,4 0 0 1 466.88202436488234,265V271A4,4 0 0 1 462.88202436488234,275H217Z"/>
-<text class="value" x="472.88202436488234" y="274">817k</text>
+<text class="sublabel" x="20" y="280">closures, no eval</text>
+<path class="bar secondary" d="M217,261H544.1130086031466A4,4 0 0 1 548.1130086031466,265V271A4,4 0 0 1 544.1130086031466,275H217Z"/>
+<text class="value" x="554.1130086031466" y="274">1.08M</text>
 </g>
 <g><title>JSON · stringify · parse
-719,108 ops/s
-1.39 µs per payload
+945,680 ops/s
+1.06 µs per payload
 JSON (built in), Node 24.14.1, writes JSON text</title>
 <text class="label" x="20" y="305">JSON</text>
 <text class="sublabel" x="20" y="320">stringify · parse</text>
-<path class="bar" d="M217,301H433.04695241816836A4,4 0 0 1 437.04695241816836,305V311A4,4 0 0 1 433.04695241816836,315H217Z"/>
-<text class="value" x="443.04695241816836" y="314">719k</text>
+<path class="bar" d="M217,301H502.3781725715617A4,4 0 0 1 506.3781725715617,305V311A4,4 0 0 1 502.3781725715617,315H217Z"/>
+<text class="value" x="512.3781725715617" y="314">946k</text>
 </g>
 <g><title>fast-json-stringify · compiled stringify, JSON.parse
-663,880 ops/s
-1.51 µs per payload
-×0.92 the speed of JSON
+912,720 ops/s
+1.1 µs per payload
+×0.97 the speed of JSON
 fast-json-stringify@7.1.0, writes JSON text</title>
 <text class="label" x="20" y="345">fast-json-stringify</text>
 <text class="sublabel" x="20" y="360">compiled stringify, JSON.parse</text>
-<path class="bar" d="M217,341H416.1474315392565A4,4 0 0 1 420.1474315392565,345V351A4,4 0 0 1 416.1474315392565,355H217Z"/>
-<text class="value" x="426.1474315392565" y="354">664k</text>
+<path class="bar" d="M217,341H492.29244261864585A4,4 0 0 1 496.29244261864585,345V351A4,4 0 0 1 492.29244261864585,355H217Z"/>
+<text class="value" x="502.29244261864585" y="354">913k</text>
 </g>
 <g><title>v8.serialize · structured clone, Node only
-457,941 ops/s
-2.18 µs per payload
-×0.64 the speed of JSON
+650,040 ops/s
+1.54 µs per payload
+×0.69 the speed of JSON
 node:v8, Node 24.14.1, writes bytes</title>
 <text class="label" x="20" y="385">v8.serialize</text>
 <text class="sublabel" x="20" y="400">structured clone, Node only</text>
-<path class="bar" d="M217,381H353.1299842038934A4,4 0 0 1 357.1299842038934,385V391A4,4 0 0 1 353.1299842038934,395H217Z"/>
-<text class="value" x="363.1299842038934" y="394">458k</text>
+<path class="bar" d="M217,381H411.9123916730191A4,4 0 0 1 415.9123916730191,385V391A4,4 0 0 1 411.9123916730191,395H217Z"/>
+<text class="value" x="421.9123916730191" y="394">650k</text>
 </g>
 <g><title>devalue · stringify · parse
-343,869 ops/s
-2.91 µs per payload
-×0.48 the speed of JSON
+472,905 ops/s
+2.11 µs per payload
+×0.50 the speed of JSON
 devalue@6.0.3, writes JSON text</title>
 <text class="label" x="20" y="425">devalue</text>
 <text class="sublabel" x="20" y="440">stringify · parse</text>
-<path class="bar" d="M217,421H318.22379047700895A4,4 0 0 1 322.22379047700895,425V431A4,4 0 0 1 318.22379047700895,435H217Z"/>
-<text class="value" x="328.22379047700895" y="434">344k</text>
+<path class="bar" d="M217,421H357.70893106061624A4,4 0 0 1 361.70893106061624,425V431A4,4 0 0 1 357.70893106061624,435H217Z"/>
+<text class="value" x="367.70893106061624" y="434">473k</text>
 </g>
 <g><title>avsc · Type.forSchema
-299,955 ops/s
-3.33 µs per payload
-×0.42 the speed of JSON
+418,988 ops/s
+2.39 µs per payload
+×0.44 the speed of JSON
 avsc@5.7.9, writes bytes</title>
 <text class="label" x="20" y="465">avsc</text>
 <text class="sublabel" x="20" y="480">Type.forSchema</text>
-<path class="bar" d="M217,461H304.7862970897751A4,4 0 0 1 308.7862970897751,465V471A4,4 0 0 1 304.7862970897751,475H217Z"/>
-<text class="value" x="314.7862970897751" y="474">300k</text>
+<path class="bar" d="M217,461H341.21039190414956A4,4 0 0 1 345.21039190414956,465V471A4,4 0 0 1 341.21039190414956,475H217Z"/>
+<text class="value" x="351.21039190414956" y="474">419k</text>
 </g>
 <g><title>protobufjs · reflection, Root.fromJSON
-269,671 ops/s
-3.71 µs per payload
-×0.38 the speed of JSON
+374,254 ops/s
+2.67 µs per payload
+×0.40 the speed of JSON
 protobufjs@8.8.1, writes bytes</title>
 <text class="label" x="20" y="505">protobufjs</text>
 <text class="sublabel" x="20" y="520">reflection, Root.fromJSON</text>
-<path class="bar" d="M217,501H295.5193065390046A4,4 0 0 1 299.5193065390046,505V511A4,4 0 0 1 295.5193065390046,515H217Z"/>
-<text class="value" x="305.5193065390046" y="514">270k</text>
+<path class="bar" d="M217,501H327.52166440548643A4,4 0 0 1 331.52166440548643,505V511A4,4 0 0 1 327.52166440548643,515H217Z"/>
+<text class="value" x="337.52166440548643" y="514">374k</text>
 </g>
 <g><title>superjson · stringify · parse
-245,702 ops/s
-4.07 µs per payload
-×0.34 the speed of JSON
+341,514 ops/s
+2.93 µs per payload
+×0.36 the speed of JSON
 superjson@2.2.6, writes JSON text</title>
 <text class="label" x="20" y="545">superjson</text>
 <text class="sublabel" x="20" y="560">stringify · parse</text>
-<path class="bar" d="M217,541H288.18486293142826A4,4 0 0 1 292.18486293142826,545V551A4,4 0 0 1 288.18486293142826,555H217Z"/>
-<text class="value" x="298.18486293142826" y="554">246k</text>
+<path class="bar" d="M217,541H317.50332471080566A4,4 0 0 1 321.50332471080566,545V551A4,4 0 0 1 317.50332471080566,555H217Z"/>
+<text class="value" x="327.50332471080566" y="554">342k</text>
 </g>
 <g><title>@msgpack/msgpack · Encoder · Decoder
-244,156 ops/s
-4.1 µs per payload
-×0.34 the speed of JSON
+339,101 ops/s
+2.95 µs per payload
+×0.36 the speed of JSON
 @msgpack/msgpack@3.1.3, writes bytes</title>
 <text class="label" x="20" y="585">@msgpack/msgpack</text>
 <text class="sublabel" x="20" y="600">Encoder · Decoder</text>
-<path class="bar" d="M217,581H287.71186410481624A4,4 0 0 1 291.71186410481624,585V591A4,4 0 0 1 287.71186410481624,595H217Z"/>
-<text class="value" x="297.71186410481624" y="594">244k</text>
+<path class="bar" d="M217,581H316.76503693697714A4,4 0 0 1 320.76503693697714,585V591A4,4 0 0 1 316.76503693697714,595H217Z"/>
+<text class="value" x="326.76503693697714" y="594">339k</text>
 </g>
 <g><title>BSON · serialize · deserialize
-236,304 ops/s
-4.23 µs per payload
-×0.33 the speed of JSON
+325,732 ops/s
+3.07 µs per payload
+×0.34 the speed of JSON
 bson@7.3.3, writes bytes</title>
 <text class="label" x="20" y="625">BSON</text>
 <text class="sublabel" x="20" y="640">serialize · deserialize</text>
-<path class="bar" d="M217,621H285.3091197674174A4,4 0 0 1 289.3091197674174,625V631A4,4 0 0 1 285.3091197674174,635H217Z"/>
-<text class="value" x="295.3091197674174" y="634">236k</text>
+<path class="bar" d="M217,621H312.67399226246107A4,4 0 0 1 316.67399226246107,625V631A4,4 0 0 1 312.67399226246107,635H217Z"/>
+<text class="value" x="322.67399226246107" y="634">326k</text>
 </g>
 <g><title>protobuf-es · create · toBinary · fromBinary
-208,774 ops/s
-4.79 µs per payload
-×0.29 the speed of JSON
+297,511 ops/s
+3.36 µs per payload
+×0.31 the speed of JSON
 @bufbuild/protobuf@2.16.0, writes bytes</title>
 <text class="label" x="20" y="665">protobuf-es</text>
 <text class="sublabel" x="20" y="680">create · toBinary · fromBinary</text>
-<path class="bar" d="M217,661H276.8848320921854A4,4 0 0 1 280.8848320921854,665V671A4,4 0 0 1 276.8848320921854,675H217Z"/>
-<text class="value" x="286.8848320921854" y="674">209k</text>
+<path class="bar" d="M217,661H304.03842191436763A4,4 0 0 1 308.03842191436763,665V671A4,4 0 0 1 304.03842191436763,675H217Z"/>
+<text class="value" x="314.03842191436763" y="674">298k</text>
 </g>
 <g><title>msgpackr · records, shared structures
-188,340 ops/s
-5.31 µs per payload
-×0.26 the speed of JSON
+258,551 ops/s
+3.87 µs per payload
+×0.27 the speed of JSON
 msgpackr@2.1.0, writes bytes</title>
 <text class="label" x="20" y="705">msgpackr</text>
 <text class="sublabel" x="20" y="720">records, shared structures</text>
-<path class="bar" d="M217,701H270.63204967842125A4,4 0 0 1 274.63204967842125,705V711A4,4 0 0 1 270.63204967842125,715H217Z"/>
-<text class="value" x="280.63204967842125" y="714">188k</text>
+<path class="bar" d="M217,701H292.11665369562695A4,4 0 0 1 296.11665369562695,705V711A4,4 0 0 1 292.11665369562695,715H217Z"/>
+<text class="value" x="302.11665369562695" y="714">259k</text>
 </g>
 <g><title>cbor-x · records
-180,272 ops/s
-5.55 µs per payload
-×0.25 the speed of JSON
+248,362 ops/s
+4.03 µs per payload
+×0.26 the speed of JSON
 cbor-x@1.6.6, writes bytes</title>
 <text class="label" x="20" y="745">cbor-x</text>
 <text class="sublabel" x="20" y="760">records</text>
-<path class="bar" d="M217,741H268.16315728312685A4,4 0 0 1 272.16315728312685,745V751A4,4 0 0 1 268.16315728312685,755H217Z"/>
-<text class="value" x="278.16315728312685" y="754">180k</text>
+<path class="bar" d="M217,741H288.9986599638862A4,4 0 0 1 292.9986599638862,745V751A4,4 0 0 1 288.9986599638862,755H217Z"/>
+<text class="value" x="298.9986599638862" y="754">248k</text>
 </g>
 <g><title>msgpackr · pack · unpack
-169,817 ops/s
-5.89 µs per payload
-×0.24 the speed of JSON
+235,518 ops/s
+4.25 µs per payload
+×0.25 the speed of JSON
 msgpackr@2.1.0, writes bytes</title>
 <text class="label" x="20" y="785">msgpackr</text>
 <text class="sublabel" x="20" y="800">pack · unpack</text>
-<path class="bar" d="M217,781H264.9639796161633A4,4 0 0 1 268.9639796161633,785V791A4,4 0 0 1 264.9639796161633,795H217Z"/>
-<text class="value" x="274.9639796161633" y="794">170k</text>
+<path class="bar" d="M217,781H285.06853571778015A4,4 0 0 1 289.06853571778015,785V791A4,4 0 0 1 285.06853571778015,795H217Z"/>
+<text class="value" x="295.06853571778015" y="794">236k</text>
 </g>
 <text class="caption" x="20" y="849">Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each library and scenario in a fresh process ·</text>
-<text class="caption" x="20" y="865">2026-10-21</text>
+<text class="caption" x="20" y="865">2026-11-28</text>
 </svg>

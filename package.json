@@ -1,6 +1,6 @@
 {
   "name": "@alexify/protoarray",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Fast, zero-dependency schema-based compact serialization for Node.js and browsers: objects travel as positional JSON arrays, a shared @alexify/metaschema schema maps every position back to its key. A lightweight alternative to Protocol Buffers",
   "license": "MIT",
   "author": "Alex Dolid <dolid.sasha@gmail.com>",
@@ -16,6 +16,7 @@
     "node": ">=18.0.0"
   },
   "packageManager": "pnpm@10.34.5",
+  "type": "commonjs",
   "main": "index.js",
   "browser": {
     "./index.js": "./browser.js",
@@ -82,7 +83,8 @@
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "!**/CLAUDE.md"
   ],
   "publishConfig": {
     "access": "public"
@@ -91,11 +93,13 @@
     "test": "node --test tests/unit/*.test.js",
     "test:coverage": "c8 --all --include 'src/**' --include 'bin/**' --100 --per-file --reporter text --reporter lcov node --test tests/unit/*.test.js",
     "test:types": "tsd",
+    "test:consumer": "tsc -p tests/consumer",
     "check:dts": "tsc --noEmit --strict --target es2022 --skipLibCheck false index.d.ts registry.d.ts resolve.d.ts stream.d.ts standalone.d.ts evolve.d.ts binary.d.ts",
-    "lint": "oxlint src tests scripts bench bin",
+    "lint": "oxlint --report-unused-disable-directives-severity=error src tests scripts bench bin",
     "format": "oxfmt src tests scripts bench bin",
     "format:check": "oxfmt --check src tests scripts bench bin",
     "size": "node scripts/size.js",
+    "check:pack": "node scripts/check-pack.js",
     "size:compare": "node scripts/size-compare.js",
     "bench": "node bench/bench.js",
     "bench:compare": "node bench/compare.js",
@@ -106,8 +110,8 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "docs:comparison": "node scripts/comparison.js",
-    "prepublishOnly": "pnpm run lint && pnpm run format:check && pnpm run test:coverage && pnpm run test:types && pnpm run check:dts",
-    "release": "pnpm publish"
+    "prepare": "alexiskills claude",
+    "prepublishOnly": "pnpm run lint && pnpm run format:check && pnpm run test:coverage && pnpm run test:types && pnpm run test:consumer && pnpm run check:dts && pnpm run check:pack"
   },
   "tsd": {
     "directory": "tests/types"
@@ -135,7 +139,8 @@
     "zero-dependency"
   ],
   "devDependencies": {
-    "@alexify/metaschema": "^3.4.0",
+    "@alexify/metaschema": "^4.0.0",
+    "@alexify/metaskills": "^1.2.0",
     "@braintree/sanitize-url": "^7.1.2",
     "@bufbuild/protobuf": "^2.16.0",
     "@msgpack/msgpack": "^3.1.3",

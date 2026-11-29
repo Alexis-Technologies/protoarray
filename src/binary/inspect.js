@@ -8,15 +8,15 @@
 
 const { SchemaDefinitionError, step, join } = require('../errors.js');
 const { PLAN, children } = require('../plan.js');
-const { WORD } = require('../types.js');
+const { WORD_BITS } = require('../types.js');
 
 // An enum index or a union tag over this many values takes a varint.
-const BYTE = 256;
-const byteTag = (node) => node.values.length <= BYTE;
-const wordsOf = (node) => Math.ceil(node.names.length / WORD);
+const BYTE_VALUES = 256;
+const byteTag = (node) => node.values.length <= BYTE_VALUES;
+const wordsOf = (node) => Math.ceil(node.names.length / WORD_BITS);
 
 // A boolean field of a struct travels in the struct's header.
-const inHeader = (node) => node.kind === 'scalar' && node.type === 'boolean';
+const isInHeader = (node) => node.kind === 'scalar' && node.type === 'boolean';
 
 // The node whose form a value has on the wire: the writer's for a resolved
 // node that carries one (Schema.resolve), its own otherwise.
@@ -24,14 +24,10 @@ const wireOf = (node) => (node.writer === undefined ? node : node.writer);
 
 // A boolean of the writer that the reader drops (Schema.resolve): a bit of
 // the header that reads as null.
-const droppedBit = (node) => node.writer !== undefined && inHeader(node.writer);
+const isDroppedBit = (node) => node.writer !== undefined && isInHeader(node.writer);
 
 // A node without the slot it was placed with: the plan of a codec of its own.
-const detached = (node) => {
-  const copy = { ...node };
-  delete copy.slot;
-  return copy;
-};
+const detached = (node) => ({ ...node, slot: undefined });
 
 // What the binary wire has no form for, named by its path as the errors
 // spell it, and the nodes a resolved plan compiles for its inner recursions
@@ -44,14 +40,18 @@ const inspect = (plan, name) => {
   const refuse = (what, path) => {
     const where = path === '' ? '' : ` at "${path}"`;
     const text = `The binary wire has no form for ${what}${where}`;
-    throw new SchemaDefinitionError('ERR_NO_BINARY_FORM', text, name, path);
+    throw new SchemaDefinitionError(text, {
+      code: 'ALX_ERR_NO_BINARY_FORM',
+      schema: name,
+      field: path,
+    });
   };
   const walk = (node, path) => {
     // A union branch the reader has no values of (Schema.resolve) has no node.
     if (node === null) return;
     if (node.writer !== undefined) walk(node.writer, path);
     if (node.kind === 'scalar') {
-      if (node.intern === true) refuse('an interned string', path);
+      if (node.isInterned === true) refuse('an interned string', path);
       if (node.delta === true || node.type === 'deltas') refuse('a list of differences', path);
       return;
     }
@@ -62,11 +62,16 @@ const inspect = (plan, name) => {
       inner.set(node.slot, detached(node));
     }
     if (node.kind === 'struct') {
-      for (const field of node.fields) walk(field.node, join(path, step(field.key)));
+      const { fields } = node;
+      for (let i = 0; i < fields.length; i++) {
+        walk(fields[i].node, join(path, step(fields[i].key)));
+      }
     } else if (node.kind === 'union') {
-      node.branches.forEach((branch, i) => walk(branch.node, `${path}[${i}]`));
+      const { branches } = node;
+      for (let i = 0; i < branches.length; i++) walk(branches[i].node, `${path}[${i}]`);
     } else if (node.kind === 'tuple') {
-      node.items.forEach((item, i) => walk(item.node, `${path}[${i}]`));
+      const { items } = node;
+      for (let i = 0; i < items.length; i++) walk(items[i].node, `${path}[${i}]`);
     } else if (node.kind === 'array') walk(node.item, `${path}[]`);
     else walk(node.value, `${path}{}`);
   };
@@ -93,9 +98,11 @@ const readsNumbers = (schema) => {
     }
     if (node.kind === 'scalar') return node.type === 'number' && node.decimals === undefined;
     if (node.kind === 'map' && node.key.type === 'number') return true;
-    return children(node).some(walk);
+    const nodes = children(node);
+    for (let i = 0; i < nodes.length; i++) if (walk(nodes[i])) return true;
+    return false;
   };
   return walk(schema[PLAN]);
 };
 
-module.exports = { inspect, readsNumbers, byteTag, wordsOf, inHeader, wireOf, droppedBit };
+module.exports = { byteTag, wordsOf, isInHeader, wireOf, isDroppedBit, inspect, readsNumbers };

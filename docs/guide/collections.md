@@ -32,7 +32,7 @@ S.decode([[['A-1', 2], ['B-7']]]);
 ```
 
 A `null` element decodes only where the item is optional (`{ array: '?json' }`, or a reference
-with `?`); otherwise it fails with code `type`. A list of references, `{ many: 'Order' }` or
+with `?`); otherwise it fails with `ALX_ERR_DECODE_TYPE`. A list of references, `{ many: 'Order' }` or
 `{ array: 'Order' }`, is an array of records or of ids, as the reference travels (see
 [References](/guide/schema#references)).
 
@@ -48,8 +48,8 @@ User.list.decode([[1], [2, 'x']]);                   // [{ id: 1, name: null }, 
 ```
 
 Error paths in a collection start with the index: `[1].name`. A list that is not an array fails to
-encode with `EncodeError` code `array`, an element that is not an object with code `object` at
-`[i]`.
+encode with `ALX_ERR_ENCODE_ARRAY`, an element that is not an object with `ALX_ERR_ENCODE_OBJECT`
+at `[i]`.
 
 ## Layouts
 
@@ -88,12 +88,13 @@ The path names a collection whose item is a record written in place: `{ array: {
 `orders[].lines` for one nested deeper, `''` for the root (the same as `layout: 'flat'`). A list of
 references takes the layout of its entity's own, so `{ array: 'Order' }` is always rows. A
 `layout` that names anything but a collection of records, or a sparse record, is
-`ERR_INVALID_OPTIONS`.
+`ALX_ERR_INVALID_OPTIONS`.
 
 ### flat
 
 Rows have a fixed width, so nothing is trimmed. A `null` record has no row of its own: it travels
-as a run of `null`s. A length that is not a multiple of the width fails with code `structure`.
+as a run of `null`s. A length that is not a multiple of the width fails with
+`ALX_ERR_DECODE_STRUCTURE`.
 Adding a field changes the width, so `flat` suits closed systems that deploy both sides together.
 
 ### columns

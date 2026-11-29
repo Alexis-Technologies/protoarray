@@ -17,19 +17,19 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { gzipSync } = require('node:zlib');
+
+const metaschema = require('@alexify/metaschema');
 const esbuild = require('esbuild');
 
 const { SCENARIOS } = require('../bench/compare/scenarios.js');
 const { ADAPTERS } = require('../bench/compare/adapters.js');
+const { Schema } = require('../index.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'bench', 'results', 'size.json');
 const SCENARIO = SCENARIOS.find((item) => item.name === 'single');
 const USER = SCENARIO.schema;
 const ROLES = USER.definition.role.enum;
-
-const metaschema = require('@alexify/metaschema');
-const { Schema } = require('../index.js');
 const SNAPSHOT = Schema.from(USER.definition, { metaschema }).snapshot;
 
 // The descriptor protoc-gen-es would embed in generated code.

@@ -7,7 +7,7 @@ const { isSchema } = require('./plan.js');
 
 const expect = (schema) => {
   if (isSchema(schema)) return schema;
-  throw new SchemaDefinitionError('ERR_SCHEMA_EXPECTED', 'Schema instance expected');
+  throw new SchemaDefinitionError('Schema instance expected', { code: 'ALX_ERR_SCHEMA_EXPECTED' });
 };
 
 const encode = (schema, value) => expect(schema).encode(value);

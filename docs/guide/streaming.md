@@ -22,8 +22,8 @@ for await (const user of User.decodeEach(cursor)) handle(user);
 ```
 
 An error names the index of its value: `Field "[3].id" is required`. Something that is not
-iterable (a string counts as a mistake) is an `EncodeError` `iterable` or a `DecodeError`
-`structure`. `encodeEach` and `decodeEach` are also functions: `encodeEach(schema, values)`.
+iterable (a string counts as a mistake) is an `ALX_ERR_ENCODE_ITERABLE` or an
+`ALX_ERR_DECODE_STRUCTURE`. `encodeEach` and `decodeEach` are also functions: `encodeEach(schema, values)`.
 
 ## The stream subpath
 
@@ -40,13 +40,13 @@ for await (const user of parseLines(User, response.body)) handle(user);
 ```
 
 Chunks may cut a line, a string, an escape or a multi-byte character anywhere, and an empty chunk
-changes nothing. Invalid UTF-8 is a `DecodeError` `json`, not a replacement character; a byte
+changes nothing. Invalid UTF-8 is an `ALX_ERR_DECODE_JSON`, not a replacement character; a byte
 order mark is dropped, from text and bytes alike. A consumer that stops early (a `break`, an error)
 cancels a `ReadableStream` read through its reader, as the stream's own iterator would.
 
 A parser holds one line or one item at a time, and no more than `maxLength` characters of it: 16
 MiB by default, `{ maxLength: Infinity }` the longest string the engine builds. A longer one is a
-`DecodeError` `structure` at its index (`Field "[3]" is longer than maxLength allows`), after the
+`ALX_ERR_DECODE_STRUCTURE` at its index (`Field "[3]" is longer than maxLength allows`), after the
 lines or items before it; the text of a peer that never ends a line cannot grow without bound.
 
 ```js
@@ -68,7 +68,7 @@ for await (const user of parseLines(User, response.body, { maxLength: 64 * 1024 
 const values = response.body.pipeThrough(parseStream(User));
 ```
 
-A line that is not JSON is a `DecodeError` `json`, one that does not match the schema the error
+A line that is not JSON is an `ALX_ERR_DECODE_JSON`, one that does not match the schema the error
 its decode throws; either names the index of the value (`[1].id`). A `TransformStream` errors with
 it.
 
@@ -87,13 +87,13 @@ for await (const user of parseItems(User.list, response.body)) handle(user);
 
 The text is the text of `stringify`, each record's written by its generated writer where it has
 one, and the items are what `parse` would return, with the
-collection's rules: a `null` item where items are required is a `type` error, a `flat` collection
+collection's rules: a `null` item where items are required is an `ALX_ERR_DECODE_TYPE`, a `flat` collection
 gathers each record's slots. A scanner finds where each item ends, outside strings and nested
-values, and hands it to `JSON.parse`; a malformed array is a `DecodeError` `json` naming the item.
+values, and hands it to `JSON.parse`; a malformed array is an `ALX_ERR_DECODE_JSON` naming the item.
 On the thousand records of the benchmark it reads about half as fast as parsing the whole text at
 once, which is the price of holding one item instead of the payload. A `columns` collection and an
 interned one have no items that stand on their own (each needs the whole payload), and are refused
-with `ERR_INVALID_OPTIONS`.
+with `ALX_ERR_INVALID_OPTIONS`.
 
 ### Methods on Schema
 

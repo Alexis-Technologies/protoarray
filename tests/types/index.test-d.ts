@@ -13,7 +13,10 @@ import {
   type Codec,
   type Decoded,
   type DecodeErrorCode,
+  type DecodeErrorOptions,
+  type DefinitionErrorOptions,
   type EncodeErrorCode,
+  type EncodeErrorOptions,
   type InputOf,
   type OutputOf,
   type SchemaErrorCode,
@@ -130,20 +133,45 @@ expectType<string>(stringify(User, decoded));
 expectType<typeof decoded>(parse(User, '[]'));
 expectError(encode(User, { id: 'x' }));
 
-// Errors.
+// Errors: Error's constructor, `(message, options)`, the code and the fields in `options`.
 declare const definitionError: SchemaDefinitionError;
 expectType<SchemaErrorCode>(definitionError.code);
 expectType<string>(definitionError.field);
-expectAssignable<SchemaErrorCode>('ERR_INVALID_SNAPSHOT');
-expectAssignable<SchemaErrorCode>('ERR_COMPILED_MISMATCH');
-expectAssignable<SchemaErrorCode>('ERR_ID_COLLISION');
+expectAssignable<SchemaErrorCode>('ALX_ERR_INVALID_SNAPSHOT');
+expectAssignable<SchemaErrorCode>('ALX_ERR_COMPILED_MISMATCH');
+expectAssignable<SchemaErrorCode>('ALX_ERR_ID_COLLISION');
+expectAssignable<SchemaErrorCode>('ALX_ERR_NO_BINARY_FORM');
+expectNotAssignable<SchemaErrorCode>('ERR_INVALID_SNAPSHOT');
+expectType<SchemaDefinitionError>(new SchemaDefinitionError('Broken'));
+expectType<SchemaDefinitionError>(
+  new SchemaDefinitionError('Broken', {
+    code: 'ALX_ERR_INVALID_SNAPSHOT',
+    schema: 'User',
+    field: 'address.city',
+    cause: new Error('inner'),
+  }),
+);
+expectAssignable<DefinitionErrorOptions>({ code: 'ALX_ERR_INVALID_OPTIONS' });
+expectError(new SchemaDefinitionError('ERR_INVALID_SNAPSHOT', 'Broken'));
+expectError(new SchemaDefinitionError('Broken', { code: 'ALX_ERR_ENCODE_TYPE' }));
 declare const encodeError: EncodeError;
 expectType<EncodeErrorCode>(encodeError.code);
+// `ALX_ERR_ENCODE_REQUIRED` is the binary wire's, for a null root; the text wire has none.
+expectAssignable<EncodeErrorCode>('ALX_ERR_ENCODE_REQUIRED');
+expectNotAssignable<EncodeErrorCode>('ALX_ERR_ENCODE_ENUM');
 expectNotAssignable<EncodeErrorCode>('required');
-expectNotAssignable<EncodeErrorCode>('enum');
+expectType<EncodeError>(new EncodeError('Bad', { code: 'ALX_ERR_ENCODE_OBJECT', path: 'a' }));
+expectAssignable<EncodeErrorOptions>({ schema: 'User', cause: 1 });
+expectError(new EncodeError('object', 'a'));
 declare const decodeError: DecodeError;
 expectType<DecodeErrorCode>(decodeError.code);
 expectType<unknown>(decodeError.cause);
+expectType<string | undefined>(decodeError.id);
+expectType<number | undefined>(decodeError.offset);
+expectAssignable<DecodeErrorOptions>({ offset: 3 });
+expectType<DecodeError>(new DecodeError('Unknown', { code: 'ALX_ERR_DECODE_SCHEMA', id: 'v1' }));
+expectAssignable<DecodeErrorOptions>({ path: '[0]', schema: 'User' });
+expectError(new DecodeError('Bad', { code: 'ALX_ERR_ENCODE_TYPE' }));
 expectAssignable<Backend>('standalone');
 
 // An entity's own options name no other entity, snapshot or metaschema.

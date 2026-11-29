@@ -4,6 +4,7 @@
 
 // The table is a closed function of the base64 twin, run once: nothing in it
 // reaches outside, so standalone.js can embed its source.
+// oxlint-disable-next-line max-lines-per-function
 const kernel = (base64) => {
   const { toBase64, fromBase64 } = base64;
 
@@ -24,34 +25,40 @@ const kernel = (base64) => {
 
   // A Date or a timestamp becomes epoch milliseconds; an invalid date has no
   // JSON form and travels as null.
-  const ms = (value) => {
+  const toEpochMs = (value) => {
     const at = typeof value === 'number' ? value : time(value);
     return Number.isNaN(at) ? null : at;
   };
 
   // A tag is only a claim: the brand is checked where instanceof fails, for a
   // value of another realm.
-  const branded = (method, v) => {
+  const branded = (method, value) => {
     try {
-      method.call(v);
+      method.call(value);
       return true;
     } catch {
       return false;
     }
   };
-  const isDate = (v) =>
-    v instanceof Date || (TAG.call(v) === '[object Date]' && branded(Date.prototype.getTime, v));
+  const isDate = (value) => {
+    if (value instanceof Date) return true;
+    return TAG.call(value) === '[object Date]' && branded(Date.prototype.getTime, value);
+  };
 
   // The epoch milliseconds of a valid date or a finite timestamp, or undefined.
-  const timestamp = (v) => {
-    const at = typeof v === 'number' ? v : isDate(v) ? time(v) : NaN;
+  const timestamp = (value) => {
+    let at = NaN;
+    if (typeof value === 'number') at = value;
+    else if (isDate(value)) at = time(value);
     return Number.isFinite(at) ? at : undefined;
   };
 
   // A view from another realm fails instanceof; its tag tells it apart from the
   // other views, and isView from an object that merely claims the tag.
-  const isBytes = (v) =>
-    v instanceof Uint8Array || (ArrayBuffer.isView(v) && TAG.call(v) === '[object Uint8Array]');
+  const isBytes = (value) => {
+    if (value instanceof Uint8Array) return true;
+    return ArrayBuffer.isView(value) && TAG.call(value) === '[object Uint8Array]';
+  };
 
   const scalar = (type, rest) => ({ kind: 'scalar', type, expected: type, code: 'type', ...rest });
 
@@ -67,19 +74,23 @@ const kernel = (base64) => {
   // through it.
   const identity = (type) => {
     // oxlint-disable-next-line valid-typeof
-    const check = type === 'json' ? null : (v) => typeof v === type;
+    const check = type === 'json' ? null : (value) => typeof value === type;
     // A json slot holds null as a value, so it is never required.
-    return scalar(type, { check, pack: null, unpack: null, nullable: type === 'json' });
+    return scalar(type, { check, pack: null, unpack: null, isNullable: type === 'json' });
   };
 
   // Whether a value is a Set or a Map, from this realm or another one.
-  const isSet = (v) =>
-    v instanceof Set || (TAG.call(v) === '[object Set]' && branded(Set.prototype.has, v));
-  const isMap = (v) =>
-    v instanceof Map || (TAG.call(v) === '[object Map]' && branded(Map.prototype.has, v));
+  const isSet = (value) => {
+    if (value instanceof Set) return true;
+    return TAG.call(value) === '[object Set]' && branded(Set.prototype.has, value);
+  };
+  const isMap = (value) => {
+    if (value instanceof Map) return true;
+    return TAG.call(value) === '[object Map]' && branded(Map.prototype.has, value);
+  };
 
   // The elements of a Set as an array, or undefined for anything else.
-  const listOf = (v) => (isSet(v) ? Array.from(v) : undefined);
+  const listOf = (value) => (isSet(value) ? Array.from(value) : undefined);
 
   // A key assigned to a fresh object: `__proto__` would set its prototype, so it
   // becomes an own property like any other key, as JSON.parse makes it.
@@ -101,8 +112,14 @@ const kernel = (base64) => {
   // JSON.parse); an object parsed from JSON is handed over in dictionary mode
   // from 128 keys on, and one filled by keyed assignment from about 18, and a
   // copy of a dictionary-mode object costs a transition per key every time
-  // (17 µs for 128 keys against 0.2 µs).
-  const literal = (keys, value) => Object.fromEntries(keys.map((key) => [key, value]));
+  // (17 µs for 128 keys against 0.2 µs). `pnpm bench:sweep` measures the
+  // cost per field of the copy, and `wide object (128 fields)` of `pnpm bench`
+  // the step past 128 keys.
+  const literal = (keys, value) => {
+    const entries = [];
+    for (let i = 0; i < keys.length; i++) entries.push([keys[i], value]);
+    return Object.fromEntries(entries);
+  };
 
   // The path of a dictionary's value under `path`, on an error: its key comes
   // from the payload, so it is written as itself only when it is a plain name,
@@ -112,7 +129,8 @@ const kernel = (base64) => {
   const member = (path, key) => {
     const cut = key.length > 64 ? `${key.slice(0, 64)}…` : key;
     const segment = NAME.test(key) ? key : `[${JSON.stringify(cut)}]`;
-    return path === '' ? segment : segment[0] === '[' ? path + segment : `${path}.${segment}`;
+    if (path === '') return segment;
+    return segment[0] === '[' ? path + segment : `${path}.${segment}`;
   };
 
   // Every node knows the expression that makes it again, `T` being this table:
@@ -122,7 +140,8 @@ const kernel = (base64) => {
     return node;
   };
 
-  const SCALARS = Object.assign(Object.create(null), {
+  const SCALARS = {
+    __proto__: null,
     string: () => identity('string'),
     number: () => identity('number'),
     boolean: () => identity('boolean'),
@@ -135,32 +154,32 @@ const kernel = (base64) => {
     // null decodes.
     null: () =>
       scalar('null', {
-        nullable: true,
+        isNullable: true,
         check: null,
         pack: () => null,
-        unpack: (v) => v,
+        unpack: (value) => value,
         checkedUnpack: () => undefined,
       }),
     date: () =>
       scalar('date', {
         checkedPack: timestamp,
-        pack: ms,
-        unpack: (v) => (typeof v === 'number' ? new Date(v) : v),
+        pack: toEpochMs,
+        unpack: (value) => (typeof value === 'number' ? new Date(value) : value),
         // A valid date only: whole milliseconds within ±8.64e15, the range of Date.
-        checkedUnpack: (v) =>
-          Number.isInteger(v) && Math.abs(v) <= 8.64e15 ? new Date(v) : undefined,
+        checkedUnpack: (value) =>
+          Number.isInteger(value) && Math.abs(value) <= 8.64e15 ? new Date(value) : undefined,
       }),
     bytes: () =>
       scalar('bytes', {
         // Canonical base64 with padding (RFC 4648 §4): what toBase64 writes.
         // Decoding is the check, so a validated slot decodes once.
-        pack: (v) => (isBytes(v) ? toBase64(v) : v),
-        unpack: (v) => {
-          const bytes = typeof v === 'string' ? fromBase64(v) : null;
-          return bytes === null ? v : bytes;
+        pack: (value) => (isBytes(value) ? toBase64(value) : value),
+        unpack: (value) => {
+          const bytes = typeof value === 'string' ? fromBase64(value) : null;
+          return bytes === null ? value : bytes;
         },
-        checkedUnpack: (v) => {
-          const bytes = typeof v === 'string' ? fromBase64(v) : null;
+        checkedUnpack: (value) => {
+          const bytes = typeof value === 'string' ? fromBase64(value) : null;
           return bytes === null ? undefined : bytes;
         },
       }),
@@ -168,18 +187,22 @@ const kernel = (base64) => {
       scalar('bigint', {
         // A safe integer reads as the same BigInt; a value of another type
         // travels as it is.
-        pack: (v) => (typeof v === 'bigint' || Number.isSafeInteger(v) ? String(v) : v),
-        unpack: (v) => {
+        pack: (value) =>
+          typeof value === 'bigint' || Number.isSafeInteger(value) ? `${value}` : value,
+        unpack: (value) => {
           try {
-            return BigInt(v);
+            return BigInt(value);
           } catch {
-            return v;
+            return value;
           }
         },
-        checkedUnpack: (v) => (typeof v === 'string' && DIGITS.test(v) ? BigInt(v) : undefined),
+        checkedUnpack: (value) =>
+          typeof value === 'string' && DIGITS.test(value) ? BigInt(value) : undefined,
       }),
-  });
-  for (const name of Object.keys(SCALARS)) {
+  };
+  const scalarNames = Object.keys(SCALARS);
+  for (let i = 0; i < scalarNames.length; i++) {
+    const name = scalarNames[i];
     const make = SCALARS[name];
     SCALARS[name] = () => made(make(), `T.SCALARS[${JSON.stringify(name)}]()`);
   }
@@ -190,25 +213,28 @@ const kernel = (base64) => {
     for (let i = 0; i < size; i++) dict[values[i]] = i;
     const node = scalar('enum', {
       values,
-      check: (v) => typeof v === 'number' && (v | 0) === v && v >= 0 && v < size,
+      check: (value) =>
+        typeof value === 'number' && (value | 0) === value && value >= 0 && value < size,
       // Only a string or a number can be a value: anything else is not looked
       // up, since turning an object into a key may throw on its own. The lookup
       // coerces its key ('20' finds 20); a union's tag wants the value itself.
-      checkedPack: (v) => {
-        const t = typeof v;
-        if (t !== 'string' && t !== 'number') return undefined;
-        const index = dict[v];
-        return index !== undefined && values[index] === v ? index : undefined;
+      checkedPack: (value) => {
+        const type = typeof value;
+        if (type !== 'string' && type !== 'number') return undefined;
+        const index = dict[value];
+        return index !== undefined && values[index] === value ? index : undefined;
       },
-      pack: (v) => {
-        const t = typeof v;
-        if (t !== 'string' && t !== 'number') return null;
-        const index = dict[v];
+      pack: (value) => {
+        const type = typeof value;
+        if (type !== 'string' && type !== 'number') return null;
+        const index = dict[value];
         return index === undefined ? null : index;
       },
-      unpack: (v) => (typeof v === 'number' ? (values[v] ?? v) : v),
-      checkedUnpack: (v) =>
-        typeof v === 'number' && (v | 0) === v && v >= 0 && v < size ? values[v] : undefined,
+      unpack: (value) => (typeof value === 'number' ? (values[value] ?? value) : value),
+      checkedUnpack: (value) =>
+        typeof value === 'number' && (value | 0) === value && value >= 0 && value < size
+          ? values[value]
+          : undefined,
     });
     // What an error says it expected: the first values of a long enum.
     node.expected = size <= 16 ? values.join(', ') : `${values.slice(0, 16).join(', ')}, …`;
@@ -219,34 +245,45 @@ const kernel = (base64) => {
   // A number with `n` decimals travels as an integer, scaled by 10ⁿ: 19.99 is
   // 1999 with two. Math.round rounds half up (1.005 * 100 is 100.49999…), and
   // dividing the integer by 10ⁿ gives back the double nearest to the decimal.
-  const decimal = (n) => {
-    const scale = 10 ** n;
+  const decimal = (places) => {
+    const scale = 10 ** places;
     // + 0 turns -0 into 0, which is what JSON would write anyway. A number
     // that scales past the safe integers (NaN and the infinities too) has no
     // wire its decoder reads, so encode refuses it whatever `validate` says
-    // (`always`); a value of another type travels as it is, as encode trusts.
+    // (`isEncodeChecked`); a value of another type travels as it is, as encode trusts.
     // A list of differences takes only the safe integers of it.
-    const checkedPack = (v) => {
-      if (typeof v !== 'number') return v;
-      const scaled = Math.round(v * scale) + 0;
+    const checkedPack = (value) => {
+      if (typeof value !== 'number') return value;
+      const scaled = Math.round(value * scale) + 0;
       return Number.isSafeInteger(scaled) ? scaled : undefined;
     };
     const node = scalar('number', {
-      decimals: n,
-      always: true,
+      decimals: places,
+      isEncodeChecked: true,
       checkedPack,
       pack: checkedPack,
-      unpack: (v) => (typeof v === 'number' ? v / scale : v),
-      checkedUnpack: (v) => (Number.isSafeInteger(v) ? v / scale : undefined),
+      unpack: (value) => (typeof value === 'number' ? value / scale : value),
+      checkedUnpack: (value) => (Number.isSafeInteger(value) ? value / scale : undefined),
     });
-    node.expected = `number(${n})`;
-    return made(node, `T.decimal(${n})`);
+    node.expected = `number(${places})`;
+    return made(node, `T.decimal(${places})`);
   };
 
   // A word of a bitmask: 31 bits, since bit 31 would make it negative.
-  const WORD = 31;
+  const WORD_BITS = 31;
 
-  const isWord = (v) => typeof v === 'number' && (v | 0) === v && v >= 0;
+  const isWord = (value) => typeof value === 'number' && (value | 0) === value && value >= 0;
+
+  // A hole in the words is passed over, as `every` passed over it, and the
+  // word reads as 0 (a sparse array decoded in process).
+  const isWords = (value) => {
+    if (!Array.isArray(value) || value.length === 0) return false;
+    for (let i = 0; i < value.length; i++) {
+      if (!(i in value)) continue;
+      if (!isWord(value[i])) return false;
+    }
+    return true;
+  };
 
   // Up to 31 names travel as one integer. More take an array of 31-bit words,
   // written as one integer while only the first word has bits set, so a
@@ -255,16 +292,18 @@ const kernel = (base64) => {
     const size = names.length;
     const template = literal(names, false);
     // The template holds every name at false: only the set bits are stored.
-    const unpack = (v) => {
-      const single = typeof v === 'number';
-      if (!single && !Array.isArray(v)) return v;
+    const unpack = (value) => {
+      const isSingle = typeof value === 'number';
+      if (!isSingle && !Array.isArray(value)) return value;
+      // A copy of the template, measured by `wide flags (70 names)` of
+      // `pnpm bench` (see literal).
       const object = { ...template };
-      const words = single ? 1 : Math.min(v.length, Math.ceil(size / WORD));
-      for (let w = 0; w < words; w++) {
-        const word = single ? v : v[w];
+      const words = isSingle ? 1 : Math.min(value.length, Math.ceil(size / WORD_BITS));
+      for (let wordIndex = 0; wordIndex < words; wordIndex++) {
+        const word = isSingle ? value : value[wordIndex];
         if (typeof word !== 'number' || word === 0) continue;
-        const base = w * WORD;
-        const stop = Math.min(base + WORD, size);
+        const base = wordIndex * WORD_BITS;
+        const stop = Math.min(base + WORD_BITS, size);
         for (let i = base; i < stop; i++) {
           if ((word & (1 << (i - base))) !== 0) object[names[i]] = true;
         }
@@ -273,22 +312,21 @@ const kernel = (base64) => {
     };
     const node = scalar('flags', {
       names,
-      pack: (v) => {
+      pack: (value) => {
         let mask = 0;
-        for (let i = 0; i < size && i < WORD; i++) if (v[names[i]]) mask |= 1 << i;
-        if (size <= WORD) return mask;
+        for (let i = 0; i < size && i < WORD_BITS; i++) if (value[names[i]]) mask |= 1 << i;
+        if (size <= WORD_BITS) return mask;
         const words = [mask];
-        for (let i = WORD; i < size; i++) {
-          if (!v[names[i]]) continue;
-          const at = (i / WORD) | 0;
+        for (let i = WORD_BITS; i < size; i++) {
+          if (!value[names[i]]) continue;
+          const at = (i / WORD_BITS) | 0;
           while (words.length <= at) words.push(0);
-          words[at] |= 1 << (i % WORD);
+          words[at] |= 1 << (i % WORD_BITS);
         }
         return words.length === 1 ? mask : words;
       },
       unpack,
-      checkedUnpack: (v) =>
-        isWord(v) || (Array.isArray(v) && v.length > 0 && v.every(isWord)) ? unpack(v) : undefined,
+      checkedUnpack: (value) => (isWord(value) || isWords(value) ? unpack(value) : undefined),
     });
     return made(node, `T.flags(${JSON.stringify(names)})`);
   };
@@ -301,25 +339,27 @@ const kernel = (base64) => {
 
   // A string that travels as its index in the message's table.
   const interned = () => {
-    const pack = (v) => {
-      let index = INTERN.map.get(v);
+    const pack = (value) => {
+      let index = INTERN.map.get(value);
       if (index === undefined) {
         index = INTERN.table.length;
-        INTERN.table.push(v);
-        INTERN.map.set(v, index);
+        INTERN.table.push(value);
+        INTERN.map.set(value, index);
       }
       return index;
     };
     const node = scalar('string', {
-      intern: true,
+      isInterned: true,
       pack,
-      unpack: (v) => {
-        const value = typeof v === 'number' ? INTERN.table[v] : undefined;
-        return value === undefined ? v : value;
+      unpack: (wire) => {
+        const value = typeof wire === 'number' ? INTERN.table[wire] : undefined;
+        return value === undefined ? wire : value;
       },
-      checkedUnpack: (v) => {
+      checkedUnpack: (value) => {
         const { table } = INTERN;
-        return Number.isInteger(v) && v >= 0 && v < table.length ? table[v] : undefined;
+        return Number.isInteger(value) && value >= 0 && value < table.length
+          ? table[value]
+          : undefined;
       },
     });
     return made(node, 'T.interned()');
@@ -329,25 +369,28 @@ const kernel = (base64) => {
   // between neighbours: `[100, 101, 103]` is `[100, 1, 2]`. Nulls keep their
   // places and leave the running value as it is. Only integers have exact
   // differences, so the values are checked on encode whatever `validate` says
-  // (`always`).
-  const deltas = (item, required) => {
-    const toWire = (v) => {
-      const wire = item.checkedPack === undefined ? v : item.checkedPack(v);
+  // (`isEncodeChecked`).
+  const deltas = (item, isRequired) => {
+    const toWire = (value) => {
+      const wire = item.checkedPack === undefined ? value : item.checkedPack(value);
       return Number.isSafeInteger(wire) ? wire : undefined;
     };
-    const fromWire = item.unpack === null ? (v) => v : item.unpack;
-    const checkedItem = item.checkedUnpack === undefined ? (v) => v : item.checkedUnpack;
-    const checkedPack = (v) => {
-      if (!Array.isArray(v)) return undefined;
-      const out = new Array(v.length);
+    const fromWire = item.unpack === null ? (value) => value : item.unpack;
+    const checkedItem = item.checkedUnpack === undefined ? (value) => value : item.checkedUnpack;
+    const checkedPack = (input) => {
+      if (!Array.isArray(input)) return undefined;
+      // Filled by index (bench/arrays.js, "delta: a list of 1000 integers ::
+      // encode": 395k ops/sec against 327k with push).
+      const out = new Array(input.length);
       let base = 0;
-      for (let i = 0; i < v.length; i++) {
+      for (let i = 0; i < input.length; i++) {
+        const value = input[i];
         out[i] = null;
-        if (v[i] == null) {
-          if (required) return undefined;
+        if (value === undefined || value === null) {
+          if (isRequired) return undefined;
           continue;
         }
-        const wire = toWire(v[i]);
+        const wire = toWire(value);
         const difference = wire === undefined ? NaN : wire - base;
         if (!Number.isSafeInteger(difference)) return undefined;
         out[i] = difference;
@@ -357,35 +400,39 @@ const kernel = (base64) => {
     };
     const node = scalar('deltas', {
       item,
-      itemRequired: required,
-      always: true,
+      isItemRequired: isRequired,
+      isEncodeChecked: true,
       pack: checkedPack,
       checkedPack,
-      unpack: (v) => {
-        if (!Array.isArray(v)) return v;
-        const out = new Array(v.length);
+      unpack: (value) => {
+        if (!Array.isArray(value)) return value;
+        // Filled by index (bench/arrays.js, "delta: a list of 1000 integers,
+        // unvalidated :: decode": 729k ops/sec against 368k with push).
+        const out = new Array(value.length);
         let base = 0;
-        for (let i = 0; i < v.length; i++) {
-          const d = v[i];
-          if (typeof d !== 'number') out[i] = d;
-          else out[i] = fromWire((base += d));
+        for (let i = 0; i < value.length; i++) {
+          const difference = value[i];
+          if (typeof difference !== 'number') out[i] = difference;
+          else out[i] = fromWire((base += difference));
         }
         return out;
       },
-      checkedUnpack: (v) => {
-        if (!Array.isArray(v)) return undefined;
-        const out = new Array(v.length);
+      checkedUnpack: (wire) => {
+        if (!Array.isArray(wire)) return undefined;
+        // Filled by index (bench/arrays.js, "delta: a list of 1000 integers ::
+        // decode": 602k ops/sec against 446k with push).
+        const out = new Array(wire.length);
         let base = 0;
-        for (let i = 0; i < v.length; i++) {
-          const d = v[i];
+        for (let i = 0; i < wire.length; i++) {
+          const difference = wire[i];
           out[i] = null;
-          if (d == null) {
-            if (required) return undefined;
+          if (difference === undefined || difference === null) {
+            if (isRequired) return undefined;
             continue;
           }
           // Checked before it is added: a BigInt or an object would throw.
-          if (!Number.isSafeInteger(d)) return undefined;
-          base += d;
+          if (!Number.isSafeInteger(difference)) return undefined;
+          base += difference;
           if (!Number.isSafeInteger(base)) return undefined;
           // The item's own check: a date within its range.
           const value = checkedItem(base);
@@ -395,22 +442,22 @@ const kernel = (base64) => {
         return out;
       },
     });
-    node.expected = `[${required ? '' : '?'}${item.expected}]`;
-    return made(node, `T.deltas(${item.recipe},${required})`);
+    node.expected = `[${isRequired ? '' : '?'}${item.expected}]`;
+    return made(node, `T.deltas(${item.recipe},${isRequired})`);
   };
 
   // A short string with nothing to escape is its text in quotes; the others
   // take JSON.stringify. Surrogates take the long way too, so a lone one is
   // escaped as JSON.stringify escapes it. For the builder in codegen.js.
-  const quoted = (s) => {
-    if (s.length > 64) return JSON.stringify(s);
-    for (let i = 0; i < s.length; i++) {
-      const code = s.charCodeAt(i);
+  const quoted = (text) => {
+    if (text.length > 64) return JSON.stringify(text);
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
       if (code < 32 || code === 34 || code === 92 || (code >= 0xd800 && code <= 0xdfff)) {
-        return JSON.stringify(s);
+        return JSON.stringify(text);
       }
     }
-    return `"${s}"`;
+    return `"${text}"`;
   };
 
   // The JSON text of a value at `key` of an array, as JSON.stringify of the
@@ -449,9 +496,9 @@ const kernel = (base64) => {
     // A writer's integer read as a BigInt.
     bigint: () => {
       const node = scalar('bigint', {
-        pack: (v) => (typeof v === 'bigint' ? Number(v) : v),
-        unpack: (v) => (Number.isInteger(v) ? BigInt(v) : v),
-        checkedUnpack: (v) => (Number.isInteger(v) ? BigInt(v) : undefined),
+        pack: (value) => (typeof value === 'bigint' ? Number(value) : value),
+        unpack: (value) => (Number.isInteger(value) ? BigInt(value) : value),
+        checkedUnpack: (value) => (Number.isInteger(value) ? BigInt(value) : undefined),
       });
       node.expected = 'integer';
       return node;
@@ -460,15 +507,16 @@ const kernel = (base64) => {
     enumeration: (writer, reader, fallback) => {
       const { values, check } = writer;
       const set = new Set(reader.values);
-      const known = reader.type === 'string' ? () => true : (v) => set.has(v);
-      const mapped = values.map((value) => (known(value) ? value : fallback));
+      const known = reader.type === 'string' ? () => true : (value) => set.has(value);
+      const mapped = [];
+      for (let i = 0; i < values.length; i++) mapped.push(known(values[i]) ? values[i] : fallback);
       const node = scalar(reader.type, {
         pack: writer.pack,
-        unpack: (v) => {
-          if (!check(v)) return v;
-          return mapped[v] === undefined ? values[v] : mapped[v];
+        unpack: (value) => {
+          if (!check(value)) return value;
+          return mapped[value] === undefined ? values[value] : mapped[value];
         },
-        checkedUnpack: (v) => (check(v) ? mapped[v] : undefined),
+        checkedUnpack: (value) => (check(value) ? mapped[value] : undefined),
       });
       node.code = 'enum';
       node.expected = reader.type === 'string' ? writer.expected : reader.expected;
@@ -478,11 +526,11 @@ const kernel = (base64) => {
     choice: (reader, fallback) => {
       const set = new Set(reader.values);
       const node = scalar('enum', {
-        pack: (v) => v,
-        unpack: (v) => v,
-        checkedUnpack: (v) => {
-          if (typeof v !== 'string') return undefined;
-          return set.has(v) ? v : fallback;
+        pack: (value) => value,
+        unpack: (value) => value,
+        checkedUnpack: (value) => {
+          if (typeof value !== 'string') return undefined;
+          return set.has(value) ? value : fallback;
         },
       });
       node.code = 'enum';
@@ -495,19 +543,20 @@ const kernel = (base64) => {
       const { names } = reader;
       const template = literal(names, false);
       const own = new Set(writer.names);
-      const shared = names.filter((name) => own.has(name));
+      const shared = [];
+      for (let i = 0; i < names.length; i++) if (own.has(names[i])) shared.push(names[i]);
       const project = (object) => {
         const out = { ...template };
         for (let i = 0; i < shared.length; i++) out[shared[i]] = object[shared[i]];
         return out;
       };
-      const isMask = (v) => typeof v === 'number' || Array.isArray(v);
+      const isMask = (value) => typeof value === 'number' || Array.isArray(value);
       return scalar('flags', {
         names,
         pack: writer.pack,
-        unpack: (v) => (isMask(v) ? project(writer.unpack(v)) : v),
-        checkedUnpack: (v) => {
-          const object = writer.checkedUnpack(v);
+        unpack: (value) => (isMask(value) ? project(writer.unpack(value)) : value),
+        checkedUnpack: (value) => {
+          const object = writer.checkedUnpack(value);
           return object === undefined ? undefined : project(object);
         },
       });
@@ -516,7 +565,7 @@ const kernel = (base64) => {
     // and the reader's null slot holds nothing else, as a null type's does.
     ignore: () =>
       scalar('null', {
-        nullable: true,
+        isNullable: true,
         check: null,
         pack: () => null,
         unpack: () => null,
@@ -526,7 +575,7 @@ const kernel = (base64) => {
 
   return {
     SCALARS,
-    WORD,
+    WORD_BITS,
     enumeration,
     flags,
     decimal,
@@ -549,7 +598,7 @@ const types = kernel(require('./runtime/node.js'));
 
 module.exports = {
   SCALARS: types.SCALARS,
-  WORD: types.WORD,
+  WORD_BITS: types.WORD_BITS,
   enumeration: types.enumeration,
   flags: types.flags,
   decimal: types.decimal,

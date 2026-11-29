@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-21T17:50:25.290Z",
+  "generatedAt": "2026-11-28T20:49:07.548Z",
   "machine": {
     "cpu": "Apple M3 Max",
     "cores": 16,
     "memoryGb": 64,
-    "os": "darwin 25.6.0 (arm64)",
+    "os": "darwin 27.2.0 (arm64)",
     "node": "v24.14.1",
     "v8": "13.6.233.17-node.44"
   },
@@ -52,6 +52,1000 @@
   ],
   "releases": [
     {
+      "id": "2.1.0-codegen",
+      "version": "2.1.0",
+      "backend": "codegen",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 2634160,
+            "min": 2556309,
+            "max": 2647838,
+            "spread": 3
+          },
+          "decode": {
+            "median": 1988129,
+            "min": 1954341,
+            "max": 2105123,
+            "spread": 8
+          },
+          "build": {
+            "median": 16696,
+            "min": 14907,
+            "max": 17265,
+            "spread": 14
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 2436,
+            "min": 2232,
+            "max": 2528,
+            "spread": 12
+          },
+          "decode": {
+            "median": 1899,
+            "min": 1872,
+            "max": 1937,
+            "spread": 3
+          },
+          "build": {
+            "median": 17891,
+            "min": 17195,
+            "max": 18646,
+            "spread": 8
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 9411914,
+            "min": 9214509,
+            "max": 9776839,
+            "spread": 6
+          },
+          "decode": {
+            "median": 10000432,
+            "min": 9749125,
+            "max": 10103736,
+            "spread": 4
+          },
+          "build": {
+            "median": 18516,
+            "min": 16903,
+            "max": 19216,
+            "spread": 12
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 6269585,
+            "min": 6195971,
+            "max": 6336814,
+            "spread": 2
+          },
+          "decode": {
+            "median": 6230439,
+            "min": 6182934,
+            "max": 6497162,
+            "spread": 5
+          },
+          "build": {
+            "median": 40110,
+            "min": 35987,
+            "max": 41357,
+            "spread": 13
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2374239,
+            "min": 2362950,
+            "max": 2466577,
+            "spread": 4
+          },
+          "decode": {
+            "median": 2262314,
+            "min": 2233569,
+            "max": 2294446,
+            "spread": 3
+          },
+          "build": {
+            "median": 61940,
+            "min": 54911,
+            "max": 62759,
+            "spread": 13
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 91828,
+            "min": 87404,
+            "max": 92387,
+            "spread": 5
+          },
+          "decode": {
+            "median": 69343,
+            "min": 68847,
+            "max": 69419,
+            "spread": 1
+          },
+          "build": {
+            "median": 15526,
+            "min": 13762,
+            "max": 15886,
+            "spread": 14
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 560892,
+            "min": 542039,
+            "max": 562515,
+            "spread": 4
+          },
+          "decode": {
+            "median": 1021146,
+            "min": 1009910,
+            "max": 1026283,
+            "spread": 2
+          },
+          "build": {
+            "median": 13177,
+            "min": 12626,
+            "max": 13926,
+            "spread": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "2.1.0-closures",
+      "version": "2.1.0",
+      "backend": "closures",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 2116292,
+            "min": 2051142,
+            "max": 2153077,
+            "spread": 5
+          },
+          "decode": {
+            "median": 1425944,
+            "min": 1417868,
+            "max": 1431055,
+            "spread": 1
+          },
+          "build": {
+            "median": 31798,
+            "min": 29366,
+            "max": 32444,
+            "spread": 10
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 1964,
+            "min": 1908,
+            "max": 1976,
+            "spread": 3
+          },
+          "decode": {
+            "median": 1315,
+            "min": 1308,
+            "max": 1319,
+            "spread": 1
+          },
+          "build": {
+            "median": 30881,
+            "min": 28823,
+            "max": 31478,
+            "spread": 9
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 4379642,
+            "min": 4327698,
+            "max": 4586836,
+            "spread": 6
+          },
+          "decode": {
+            "median": 5751698,
+            "min": 5532234,
+            "max": 5755423,
+            "spread": 4
+          },
+          "build": {
+            "median": 32824,
+            "min": 29412,
+            "max": 33091,
+            "spread": 11
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 4879439,
+            "min": 4871777,
+            "max": 4882615,
+            "spread": 0
+          },
+          "decode": {
+            "median": 4284774,
+            "min": 4132049,
+            "max": 4292106,
+            "spread": 4
+          },
+          "build": {
+            "median": 64012,
+            "min": 58884,
+            "max": 65727,
+            "spread": 11
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2392475,
+            "min": 2307226,
+            "max": 2402500,
+            "spread": 4
+          },
+          "decode": {
+            "median": 2102740,
+            "min": 1998728,
+            "max": 2141540,
+            "spread": 7
+          },
+          "build": {
+            "median": 103077,
+            "min": 94121,
+            "max": 103930,
+            "spread": 10
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 64927,
+            "min": 62591,
+            "max": 64983,
+            "spread": 4
+          },
+          "decode": {
+            "median": 35722,
+            "min": 32027,
+            "max": 35741,
+            "spread": 10
+          },
+          "build": {
+            "median": 23784,
+            "min": 20813,
+            "max": 23973,
+            "spread": 13
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 503988,
+            "min": 485655,
+            "max": 507843,
+            "spread": 4
+          },
+          "decode": {
+            "median": 784569,
+            "min": 746836,
+            "max": 787711,
+            "spread": 5
+          },
+          "build": {
+            "median": 22596,
+            "min": 20614,
+            "max": 23096,
+            "spread": 11
+          }
+        }
+      }
+    },
+    {
+      "id": "2.1.0-binary",
+      "version": "2.1.0",
+      "backend": "binary",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 2916976,
+            "min": 2788350,
+            "max": 2943070,
+            "spread": 5
+          },
+          "decode": {
+            "median": 3095626,
+            "min": 3093397,
+            "max": 3119328,
+            "spread": 1
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 4116,
+            "min": 4063,
+            "max": 4126,
+            "spread": 2
+          },
+          "decode": {
+            "median": 3130,
+            "min": 2914,
+            "max": 3163,
+            "spread": 8
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 16142128,
+            "min": 15879890,
+            "max": 16189015,
+            "spread": 2
+          },
+          "decode": {
+            "median": 17055808,
+            "min": 16684108,
+            "max": 17220706,
+            "spread": 3
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 8817451,
+            "min": 8571551,
+            "max": 8854295,
+            "spread": 3
+          },
+          "decode": {
+            "median": 11827955,
+            "min": 11716869,
+            "max": 11891868,
+            "spread": 1
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2584136,
+            "min": 2471544,
+            "max": 2625459,
+            "spread": 6
+          },
+          "decode": {
+            "median": 3062445,
+            "min": 2956589,
+            "max": 3078639,
+            "spread": 4
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 147989,
+            "min": 147627,
+            "max": 149738,
+            "spread": 1
+          },
+          "decode": {
+            "median": 92761,
+            "min": 89838,
+            "max": 94217,
+            "spread": 5
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 3413125,
+            "min": 2707144,
+            "max": 3438328,
+            "spread": 21
+          },
+          "decode": {
+            "median": 6676809,
+            "min": 6317413,
+            "max": 6685464,
+            "spread": 6
+          }
+        }
+      }
+    },
+    {
+      "id": "2.0.0-codegen",
+      "version": "2.0.0",
+      "backend": "codegen",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 2790017,
+            "min": 2722143,
+            "max": 2861034,
+            "spread": 5
+          },
+          "decode": {
+            "median": 2215873,
+            "min": 2170537,
+            "max": 2235957,
+            "spread": 3
+          },
+          "build": {
+            "median": 19998,
+            "min": 17317,
+            "max": 20154,
+            "spread": 14
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 2711,
+            "min": 2612,
+            "max": 2721,
+            "spread": 4
+          },
+          "decode": {
+            "median": 2006,
+            "min": 1993,
+            "max": 2012,
+            "spread": 1
+          },
+          "build": {
+            "median": 18891,
+            "min": 17382,
+            "max": 19208,
+            "spread": 10
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 9709752,
+            "min": 9489017,
+            "max": 9882697,
+            "spread": 4
+          },
+          "decode": {
+            "median": 10107795,
+            "min": 9830543,
+            "max": 10166788,
+            "spread": 3
+          },
+          "build": {
+            "median": 17299,
+            "min": 15216,
+            "max": 18167,
+            "spread": 17
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 5888124,
+            "min": 5874846,
+            "max": 5944012,
+            "spread": 1
+          },
+          "decode": {
+            "median": 5915698,
+            "min": 5844916,
+            "max": 6029633,
+            "spread": 3
+          },
+          "build": {
+            "median": 35223,
+            "min": 33041,
+            "max": 38225,
+            "spread": 15
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2314463,
+            "min": 2274334,
+            "max": 2345114,
+            "spread": 3
+          },
+          "decode": {
+            "median": 2151528,
+            "min": 2113633,
+            "max": 2168073,
+            "spread": 3
+          },
+          "build": {
+            "median": 58200,
+            "min": 51152,
+            "max": 59214,
+            "spread": 14
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 82999,
+            "min": 81792,
+            "max": 85240,
+            "spread": 4
+          },
+          "decode": {
+            "median": 57106,
+            "min": 54392,
+            "max": 60987,
+            "spread": 12
+          },
+          "build": {
+            "median": 14155,
+            "min": 11338,
+            "max": 14978,
+            "spread": 26
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 531842,
+            "min": 518111,
+            "max": 535040,
+            "spread": 3
+          },
+          "decode": {
+            "median": 1002783,
+            "min": 922886,
+            "max": 1008255,
+            "spread": 9
+          },
+          "build": {
+            "median": 13165,
+            "min": 12276,
+            "max": 13339,
+            "spread": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "2.0.0-closures",
+      "version": "2.0.0",
+      "backend": "closures",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 1964509,
+            "min": 1926026,
+            "max": 1996720,
+            "spread": 4
+          },
+          "decode": {
+            "median": 1420165,
+            "min": 1403921,
+            "max": 1449391,
+            "spread": 3
+          },
+          "build": {
+            "median": 31822,
+            "min": 29097,
+            "max": 32300,
+            "spread": 10
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 1884,
+            "min": 1863,
+            "max": 1896,
+            "spread": 2
+          },
+          "decode": {
+            "median": 1293,
+            "min": 1261,
+            "max": 1311,
+            "spread": 4
+          },
+          "build": {
+            "median": 31347,
+            "min": 28983,
+            "max": 31442,
+            "spread": 8
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 4201399,
+            "min": 3960122,
+            "max": 4291729,
+            "spread": 8
+          },
+          "decode": {
+            "median": 3230513,
+            "min": 3198045,
+            "max": 3287223,
+            "spread": 3
+          },
+          "build": {
+            "median": 34478,
+            "min": 29791,
+            "max": 34885,
+            "spread": 15
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 4803072,
+            "min": 4736985,
+            "max": 4886058,
+            "spread": 3
+          },
+          "decode": {
+            "median": 4275020,
+            "min": 4250299,
+            "max": 4281207,
+            "spread": 1
+          },
+          "build": {
+            "median": 68233,
+            "min": 60181,
+            "max": 68903,
+            "spread": 13
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2364990,
+            "min": 2307011,
+            "max": 2391336,
+            "spread": 4
+          },
+          "decode": {
+            "median": 2166970,
+            "min": 2157818,
+            "max": 2178279,
+            "spread": 1
+          },
+          "build": {
+            "median": 106215,
+            "min": 98257,
+            "max": 108192,
+            "spread": 9
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 63176,
+            "min": 58591,
+            "max": 66163,
+            "spread": 12
+          },
+          "decode": {
+            "median": 34839,
+            "min": 34520,
+            "max": 35170,
+            "spread": 2
+          },
+          "build": {
+            "median": 22094,
+            "min": 19831,
+            "max": 23133,
+            "spread": 15
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 463201,
+            "min": 455501,
+            "max": 470629,
+            "spread": 3
+          },
+          "decode": {
+            "median": 731967,
+            "min": 717514,
+            "max": 743945,
+            "spread": 4
+          },
+          "build": {
+            "median": 21689,
+            "min": 19992,
+            "max": 23117,
+            "spread": 14
+          }
+        }
+      }
+    },
+    {
+      "id": "1.1.0-codegen",
+      "version": "1.1.0",
+      "backend": "codegen",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 2776237,
+            "min": 2720665,
+            "max": 2807538,
+            "spread": 3
+          },
+          "decode": {
+            "median": 2096221,
+            "min": 1998112,
+            "max": 2209056,
+            "spread": 10
+          },
+          "build": {
+            "median": 40476,
+            "min": 32147,
+            "max": 41577,
+            "spread": 23
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 2710,
+            "min": 2614,
+            "max": 2728,
+            "spread": 4
+          },
+          "decode": {
+            "median": 2000,
+            "min": 1937,
+            "max": 2030,
+            "spread": 5
+          },
+          "build": {
+            "median": 39466,
+            "min": 36689,
+            "max": 39997,
+            "spread": 8
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 9937031,
+            "min": 9718269,
+            "max": 10153291,
+            "spread": 4
+          },
+          "decode": {
+            "median": 9904421,
+            "min": 9667865,
+            "max": 9954081,
+            "spread": 3
+          },
+          "build": {
+            "median": 39544,
+            "min": 36864,
+            "max": 40010,
+            "spread": 8
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 6746909,
+            "min": 6387385,
+            "max": 6779745,
+            "spread": 6
+          },
+          "decode": {
+            "median": 6628802,
+            "min": 6193906,
+            "max": 6684610,
+            "spread": 7
+          },
+          "build": {
+            "median": 83803,
+            "min": 82192,
+            "max": 87832,
+            "spread": 7
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2383378,
+            "min": 2308538,
+            "max": 2418822,
+            "spread": 5
+          },
+          "decode": {
+            "median": 2170174,
+            "min": 2130686,
+            "max": 2272860,
+            "spread": 7
+          },
+          "build": {
+            "median": 129917,
+            "min": 118415,
+            "max": 133995,
+            "spread": 12
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 87488,
+            "min": 85060,
+            "max": 89461,
+            "spread": 5
+          },
+          "decode": {
+            "median": 63806,
+            "min": 58126,
+            "max": 64565,
+            "spread": 10
+          },
+          "build": {
+            "median": 33678,
+            "min": 29499,
+            "max": 34929,
+            "spread": 16
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 537758,
+            "min": 512584,
+            "max": 553158,
+            "spread": 8
+          },
+          "decode": {
+            "median": 925425,
+            "min": 917241,
+            "max": 941067,
+            "spread": 3
+          },
+          "build": {
+            "median": 27932,
+            "min": 25597,
+            "max": 28443,
+            "spread": 10
+          }
+        }
+      }
+    },
+    {
+      "id": "1.1.0-closures",
+      "version": "1.1.0",
+      "backend": "closures",
+      "current": false,
+      "results": {
+        "single": {
+          "encode": {
+            "median": 1958717,
+            "min": 1882433,
+            "max": 1962938,
+            "spread": 4
+          },
+          "decode": {
+            "median": 1374921,
+            "min": 1354244,
+            "max": 1407076,
+            "spread": 4
+          },
+          "build": {
+            "median": 124402,
+            "min": 121737,
+            "max": 127582,
+            "spread": 5
+          }
+        },
+        "records": {
+          "encode": {
+            "median": 1768,
+            "min": 1760,
+            "max": 1845,
+            "spread": 5
+          },
+          "decode": {
+            "median": 1294,
+            "min": 1275,
+            "max": 1331,
+            "spread": 4
+          },
+          "build": {
+            "median": 123481,
+            "min": 118239,
+            "max": 129229,
+            "spread": 9
+          }
+        },
+        "sparse": {
+          "encode": {
+            "median": 3947588,
+            "min": 3808508,
+            "max": 3953873,
+            "spread": 4
+          },
+          "decode": {
+            "median": 3174672,
+            "min": 3117426,
+            "max": 3189799,
+            "spread": 2
+          },
+          "build": {
+            "median": 118592,
+            "min": 108716,
+            "max": 126889,
+            "spread": 15
+          }
+        },
+        "typed": {
+          "encode": {
+            "median": 4599739,
+            "min": 4489910,
+            "max": 4764036,
+            "spread": 6
+          },
+          "decode": {
+            "median": 4045070,
+            "min": 3995570,
+            "max": 4196201,
+            "spread": 5
+          },
+          "build": {
+            "median": 232883,
+            "min": 223207,
+            "max": 247702,
+            "spread": 11
+          }
+        },
+        "strings": {
+          "encode": {
+            "median": 2253371,
+            "min": 2236582,
+            "max": 2285330,
+            "spread": 2
+          },
+          "decode": {
+            "median": 2030902,
+            "min": 1997050,
+            "max": 2079857,
+            "spread": 4
+          },
+          "build": {
+            "median": 343569,
+            "min": 307227,
+            "max": 349393,
+            "spread": 12
+          }
+        },
+        "packets": {
+          "encode": {
+            "median": 63690,
+            "min": 61492,
+            "max": 64330,
+            "spread": 4
+          },
+          "decode": {
+            "median": 35937,
+            "min": 34883,
+            "max": 36396,
+            "spread": 4
+          },
+          "build": {
+            "median": 86477,
+            "min": 75400,
+            "max": 88325,
+            "spread": 15
+          }
+        },
+        "numeric": {
+          "encode": {
+            "median": 470247,
+            "min": 461805,
+            "max": 487888,
+            "spread": 6
+          },
+          "decode": {
+            "median": 766559,
+            "min": 733272,
+            "max": 772107,
+            "spread": 5
+          },
+          "build": {
+            "median": 87047,
+            "min": 80161,
+            "max": 88709,
+            "spread": 10
+          }
+        }
+      }
+    },
+    {
       "id": "1.0.0-codegen",
       "version": "1.0.0",
       "backend": "codegen",
@@ -59,121 +1053,121 @@
       "results": {
         "single": {
           "encode": {
-            "median": 2033109,
-            "min": 2019254,
-            "max": 2035377,
-            "spread": 1
+            "median": 2763290,
+            "min": 2642944,
+            "max": 2827701,
+            "spread": 7
           },
           "decode": {
-            "median": 1653613,
-            "min": 1624698,
-            "max": 1668009,
-            "spread": 3
+            "median": 2161737,
+            "min": 2154403,
+            "max": 2231389,
+            "spread": 4
           },
           "build": {
-            "median": 36244,
-            "min": 34601,
-            "max": 36324,
-            "spread": 5
+            "median": 49262,
+            "min": 47308,
+            "max": 49467,
+            "spread": 4
           }
         },
         "records": {
           "encode": {
-            "median": 1958,
-            "min": 1936,
-            "max": 1963,
-            "spread": 1
+            "median": 2564,
+            "min": 2168,
+            "max": 2690,
+            "spread": 20
           },
           "decode": {
-            "median": 1501,
-            "min": 1486,
-            "max": 1512,
-            "spread": 2
+            "median": 1934,
+            "min": 1914,
+            "max": 2005,
+            "spread": 5
           },
           "build": {
-            "median": 33005,
-            "min": 32266,
-            "max": 33219,
+            "median": 45332,
+            "min": 44265,
+            "max": 45707,
             "spread": 3
           }
         },
         "sparse": {
           "encode": {
-            "median": 7196874,
-            "min": 7177028,
-            "max": 7253293,
-            "spread": 1
+            "median": 9641328,
+            "min": 9248810,
+            "max": 9741560,
+            "spread": 5
           },
           "decode": {
-            "median": 7344173,
-            "min": 7283758,
-            "max": 7372650,
-            "spread": 1
+            "median": 10148642,
+            "min": 10001773,
+            "max": 10173659,
+            "spread": 2
           },
           "build": {
-            "median": 32763,
-            "min": 32107,
-            "max": 33174,
-            "spread": 3
+            "median": 43592,
+            "min": 41485,
+            "max": 45356,
+            "spread": 9
           }
         },
         "typed": {
           "encode": {
-            "median": 3849938,
-            "min": 3695133,
-            "max": 3876274,
+            "median": 5207581,
+            "min": 5118833,
+            "max": 5394402,
             "spread": 5
           },
           "decode": {
-            "median": 4768542,
-            "min": 4731713,
-            "max": 4854958,
-            "spread": 3
+            "median": 6508182,
+            "min": 6358397,
+            "max": 6676422,
+            "spread": 5
           },
           "build": {
-            "median": 77551,
-            "min": 73799,
-            "max": 77862,
-            "spread": 5
+            "median": 107507,
+            "min": 103061,
+            "max": 107619,
+            "spread": 4
           }
         },
         "strings": {
           "encode": {
-            "median": 1787651,
-            "min": 1758795,
-            "max": 1798608,
-            "spread": 2
+            "median": 2239226,
+            "min": 2204294,
+            "max": 2288713,
+            "spread": 4
           },
           "decode": {
-            "median": 1662128,
-            "min": 1642620,
-            "max": 1679882,
-            "spread": 2
+            "median": 2232199,
+            "min": 2094018,
+            "max": 2301289,
+            "spread": 9
           },
           "build": {
-            "median": 120067,
-            "min": 115407,
-            "max": 120756,
-            "spread": 4
+            "median": 156668,
+            "min": 155306,
+            "max": 158605,
+            "spread": 2
           }
         },
         "numeric": {
           "encode": {
-            "median": 403409,
-            "min": 389727,
-            "max": 406771,
+            "median": 547137,
+            "min": 530953,
+            "max": 553957,
             "spread": 4
           },
           "decode": {
-            "median": 733654,
-            "min": 720972,
-            "max": 741639,
-            "spread": 3
+            "median": 977688,
+            "min": 955387,
+            "max": 1009179,
+            "spread": 6
           },
           "build": {
-            "median": 24976,
-            "min": 23881,
-            "max": 25183,
+            "median": 34343,
+            "min": 32920,
+            "max": 34773,
             "spread": 5
           }
         }
@@ -187,1115 +1181,523 @@
       "results": {
         "single": {
           "encode": {
-            "median": 1545698,
-            "min": 1523201,
-            "max": 1551835,
-            "spread": 2
-          },
-          "decode": {
-            "median": 970526,
-            "min": 956389,
-            "max": 973906,
-            "spread": 2
-          },
-          "build": {
-            "median": 171866,
-            "min": 164235,
-            "max": 174295,
-            "spread": 6
-          }
-        },
-        "records": {
-          "encode": {
-            "median": 1421,
-            "min": 1414,
-            "max": 1422,
+            "median": 2105972,
+            "min": 2091414,
+            "max": 2121701,
             "spread": 1
           },
           "decode": {
-            "median": 937,
-            "min": 934,
-            "max": 938,
-            "spread": 0
-          },
-          "build": {
-            "median": 169962,
-            "min": 165398,
-            "max": 170758,
-            "spread": 3
-          }
-        },
-        "sparse": {
-          "encode": {
-            "median": 3180710,
-            "min": 3084580,
-            "max": 3224042,
+            "median": 1355292,
+            "min": 1321776,
+            "max": 1377262,
             "spread": 4
           },
-          "decode": {
-            "median": 2593133,
-            "min": 2576845,
-            "max": 2611956,
-            "spread": 1
-          },
           "build": {
-            "median": 144993,
-            "min": 141691,
-            "max": 146060,
-            "spread": 3
-          }
-        },
-        "typed": {
-          "encode": {
-            "median": 2951111,
-            "min": 2935544,
-            "max": 2974337,
-            "spread": 1
-          },
-          "decode": {
-            "median": 2848225,
-            "min": 2810245,
-            "max": 2866626,
-            "spread": 2
-          },
-          "build": {
-            "median": 301815,
-            "min": 292902,
-            "max": 308316,
+            "median": 237935,
+            "min": 229959,
+            "max": 242933,
             "spread": 5
           }
         },
-        "strings": {
+        "records": {
           "encode": {
-            "median": 1665042,
-            "min": 1643294,
-            "max": 1683129,
-            "spread": 2
+            "median": 1966,
+            "min": 1946,
+            "max": 1971,
+            "spread": 1
           },
           "decode": {
-            "median": 1544975,
-            "min": 1518821,
-            "max": 1559815,
+            "median": 1287,
+            "min": 1248,
+            "max": 1293,
             "spread": 3
           },
           "build": {
-            "median": 540712,
-            "min": 526743,
-            "max": 548467,
-            "spread": 4
-          }
-        },
-        "numeric": {
-          "encode": {
-            "median": 360296,
-            "min": 356705,
-            "max": 362107,
-            "spread": 1
-          },
-          "decode": {
-            "median": 572868,
-            "min": 571007,
-            "max": 575684,
-            "spread": 1
-          },
-          "build": {
-            "median": 113332,
-            "min": 109677,
-            "max": 113935,
-            "spread": 4
-          }
-        }
-      }
-    },
-    {
-      "id": "1.1.0-codegen",
-      "version": "1.1.0",
-      "backend": "codegen",
-      "current": false,
-      "results": {
-        "single": {
-          "encode": {
-            "median": 2032129,
-            "min": 2020139,
-            "max": 2045204,
-            "spread": 1
-          },
-          "decode": {
-            "median": 1640838,
-            "min": 1636055,
-            "max": 1646841,
-            "spread": 1
-          },
-          "build": {
-            "median": 31597,
-            "min": 29136,
-            "max": 31970,
-            "spread": 9
-          }
-        },
-        "records": {
-          "encode": {
-            "median": 1973,
-            "min": 1964,
-            "max": 1988,
-            "spread": 1
-          },
-          "decode": {
-            "median": 1500,
-            "min": 1478,
-            "max": 1509,
-            "spread": 2
-          },
-          "build": {
-            "median": 29306,
-            "min": 28524,
-            "max": 29515,
-            "spread": 3
-          }
-        },
-        "sparse": {
-          "encode": {
-            "median": 7209601,
-            "min": 7175225,
-            "max": 7248815,
-            "spread": 1
-          },
-          "decode": {
-            "median": 7182615,
-            "min": 7112771,
-            "max": 7192326,
-            "spread": 1
-          },
-          "build": {
-            "median": 28950,
-            "min": 26897,
-            "max": 29144,
-            "spread": 8
-          }
-        },
-        "typed": {
-          "encode": {
-            "median": 4877557,
-            "min": 4625495,
-            "max": 4925856,
-            "spread": 6
-          },
-          "decode": {
-            "median": 4786430,
-            "min": 4757856,
-            "max": 4842532,
-            "spread": 2
-          },
-          "build": {
-            "median": 64402,
-            "min": 58724,
-            "max": 65647,
-            "spread": 11
-          }
-        },
-        "strings": {
-          "encode": {
-            "median": 1754848,
-            "min": 1752385,
-            "max": 1769953,
-            "spread": 1
-          },
-          "decode": {
-            "median": 1666877,
-            "min": 1647579,
-            "max": 1679353,
-            "spread": 2
-          },
-          "build": {
-            "median": 101629,
-            "min": 91800,
-            "max": 102538,
-            "spread": 11
-          }
-        },
-        "packets": {
-          "encode": {
-            "median": 66846,
-            "min": 66018,
-            "max": 67038,
-            "spread": 2
-          },
-          "decode": {
-            "median": 47355,
-            "min": 47204,
-            "max": 47892,
-            "spread": 1
-          },
-          "build": {
-            "median": 25569,
-            "min": 23616,
-            "max": 26443,
-            "spread": 11
-          }
-        },
-        "numeric": {
-          "encode": {
-            "median": 409161,
-            "min": 405036,
-            "max": 411010,
-            "spread": 1
-          },
-          "decode": {
-            "median": 731194,
-            "min": 719424,
-            "max": 731434,
-            "spread": 2
-          },
-          "build": {
-            "median": 22129,
-            "min": 20651,
-            "max": 22196,
-            "spread": 7
-          }
-        }
-      }
-    },
-    {
-      "id": "1.1.0-closures",
-      "version": "1.1.0",
-      "backend": "closures",
-      "current": false,
-      "results": {
-        "single": {
-          "encode": {
-            "median": 1466186,
-            "min": 1461953,
-            "max": 1471908,
-            "spread": 1
-          },
-          "decode": {
-            "median": 1041925,
-            "min": 1031459,
-            "max": 1053008,
-            "spread": 2
-          },
-          "build": {
-            "median": 98391,
-            "min": 89129,
-            "max": 99683,
-            "spread": 11
-          }
-        },
-        "records": {
-          "encode": {
-            "median": 1382,
-            "min": 1371,
-            "max": 1397,
-            "spread": 2
-          },
-          "decode": {
-            "median": 976,
-            "min": 971,
-            "max": 981,
-            "spread": 1
-          },
-          "build": {
-            "median": 94716,
-            "min": 88479,
-            "max": 96742,
-            "spread": 9
-          }
-        },
-        "sparse": {
-          "encode": {
-            "median": 2926704,
-            "min": 2914862,
-            "max": 2966002,
-            "spread": 2
-          },
-          "decode": {
-            "median": 2458627,
-            "min": 2448854,
-            "max": 2469766,
-            "spread": 1
-          },
-          "build": {
-            "median": 94329,
-            "min": 84252,
-            "max": 96103,
+            "median": 230011,
+            "min": 204530,
+            "max": 234485,
             "spread": 13
           }
         },
-        "typed": {
+        "sparse": {
           "encode": {
-            "median": 3535775,
-            "min": 3514300,
-            "max": 3561666,
-            "spread": 1
+            "median": 4188953,
+            "min": 3989194,
+            "max": 4420890,
+            "spread": 10
           },
           "decode": {
-            "median": 3108448,
-            "min": 3059135,
-            "max": 3154605,
-            "spread": 3
-          },
-          "build": {
-            "median": 180027,
-            "min": 157789,
-            "max": 182362,
-            "spread": 14
-          }
-        },
-        "strings": {
-          "encode": {
-            "median": 1679432,
-            "min": 1642869,
-            "max": 1703786,
+            "median": 3575969,
+            "min": 3471608,
+            "max": 3604127,
             "spread": 4
           },
-          "decode": {
-            "median": 1550148,
-            "min": 1524209,
-            "max": 1558728,
-            "spread": 2
-          },
           "build": {
-            "median": 285679,
-            "min": 247879,
-            "max": 289094,
-            "spread": 14
-          }
-        },
-        "packets": {
-          "encode": {
-            "median": 47769,
-            "min": 47393,
-            "max": 47921,
-            "spread": 1
-          },
-          "decode": {
-            "median": 25973,
-            "min": 25772,
-            "max": 26231,
-            "spread": 2
-          },
-          "build": {
-            "median": 60781,
-            "min": 55572,
-            "max": 61632,
-            "spread": 10
-          }
-        },
-        "numeric": {
-          "encode": {
-            "median": 364356,
-            "min": 357248,
-            "max": 365144,
-            "spread": 2
-          },
-          "decode": {
-            "median": 567960,
-            "min": 564174,
-            "max": 571754,
-            "spread": 1
-          },
-          "build": {
-            "median": 69514,
-            "min": 62066,
-            "max": 71696,
-            "spread": 14
-          }
-        }
-      }
-    },
-    {
-      "id": "2.0.0-codegen",
-      "version": "2.0.0",
-      "backend": "codegen",
-      "current": false,
-      "results": {
-        "single": {
-          "encode": {
-            "median": 2040076,
-            "min": 2011686,
-            "max": 2066740,
-            "spread": 3
-          },
-          "decode": {
-            "median": 1686220,
-            "min": 1675426,
-            "max": 1704033,
-            "spread": 2
-          },
-          "build": {
-            "median": 14625,
-            "min": 13104,
-            "max": 14825,
-            "spread": 12
-          }
-        },
-        "records": {
-          "encode": {
-            "median": 1974,
-            "min": 1953,
-            "max": 1997,
-            "spread": 2
-          },
-          "decode": {
-            "median": 1477,
-            "min": 1456,
-            "max": 1488,
-            "spread": 2
-          },
-          "build": {
-            "median": 13918,
-            "min": 13136,
-            "max": 14316,
-            "spread": 8
-          }
-        },
-        "sparse": {
-          "encode": {
-            "median": 7020258,
-            "min": 6721167,
-            "max": 7099481,
-            "spread": 5
-          },
-          "decode": {
-            "median": 7457189,
-            "min": 7268502,
-            "max": 7510570,
-            "spread": 3
-          },
-          "build": {
-            "median": 13985,
-            "min": 12712,
-            "max": 14382,
-            "spread": 12
+            "median": 206785,
+            "min": 200702,
+            "max": 208365,
+            "spread": 4
           }
         },
         "typed": {
           "encode": {
-            "median": 4665467,
-            "min": 4648445,
-            "max": 4756271,
-            "spread": 2
-          },
-          "decode": {
-            "median": 4783900,
-            "min": 4735198,
-            "max": 4801455,
-            "spread": 1
-          },
-          "build": {
-            "median": 30297,
-            "min": 26187,
-            "max": 30911,
-            "spread": 16
-          }
-        },
-        "strings": {
-          "encode": {
-            "median": 1803298,
-            "min": 1794164,
-            "max": 1831336,
-            "spread": 2
-          },
-          "decode": {
-            "median": 1695825,
-            "min": 1688941,
-            "max": 1709118,
-            "spread": 1
-          },
-          "build": {
-            "median": 46732,
-            "min": 40671,
-            "max": 47027,
-            "spread": 14
-          }
-        },
-        "packets": {
-          "encode": {
-            "median": 67609,
-            "min": 67137,
-            "max": 68418,
-            "spread": 2
-          },
-          "decode": {
-            "median": 50608,
-            "min": 50122,
-            "max": 50694,
-            "spread": 1
-          },
-          "build": {
-            "median": 11514,
-            "min": 10176,
-            "max": 11652,
-            "spread": 13
-          }
-        },
-        "numeric": {
-          "encode": {
-            "median": 427322,
-            "min": 411335,
-            "max": 430721,
+            "median": 4161196,
+            "min": 3997421,
+            "max": 4187842,
             "spread": 5
           },
           "decode": {
-            "median": 730758,
-            "min": 727838,
-            "max": 732449,
-            "spread": 1
+            "median": 3937827,
+            "min": 2935512,
+            "max": 3946229,
+            "spread": 26
           },
           "build": {
-            "median": 9831,
-            "min": 9153,
-            "max": 10025,
-            "spread": 9
-          }
-        }
-      }
-    },
-    {
-      "id": "2.0.0-closures",
-      "version": "2.0.0",
-      "backend": "closures",
-      "current": false,
-      "results": {
-        "single": {
-          "encode": {
-            "median": 1473936,
-            "min": 1468218,
-            "max": 1478703,
-            "spread": 1
-          },
-          "decode": {
-            "median": 1061772,
-            "min": 1057356,
-            "max": 1072173,
-            "spread": 1
-          },
-          "build": {
-            "median": 23997,
-            "min": 21480,
-            "max": 24196,
-            "spread": 11
-          }
-        },
-        "records": {
-          "encode": {
-            "median": 1388,
-            "min": 1366,
-            "max": 1391,
-            "spread": 2
-          },
-          "decode": {
-            "median": 978,
-            "min": 975,
-            "max": 982,
-            "spread": 1
-          },
-          "build": {
-            "median": 23063,
-            "min": 21140,
-            "max": 23466,
-            "spread": 10
-          }
-        },
-        "sparse": {
-          "encode": {
-            "median": 2948578,
-            "min": 2929232,
-            "max": 2995726,
-            "spread": 2
-          },
-          "decode": {
-            "median": 2359316,
-            "min": 2355066,
-            "max": 2371646,
-            "spread": 1
-          },
-          "build": {
-            "median": 24329,
-            "min": 21954,
-            "max": 24717,
-            "spread": 11
-          }
-        },
-        "typed": {
-          "encode": {
-            "median": 3452950,
-            "min": 3432986,
-            "max": 3475192,
-            "spread": 1
-          },
-          "decode": {
-            "median": 3093935,
-            "min": 3027379,
-            "max": 3116145,
-            "spread": 3
-          },
-          "build": {
-            "median": 48923,
-            "min": 43609,
-            "max": 49230,
-            "spread": 11
+            "median": 426737,
+            "min": 413304,
+            "max": 431133,
+            "spread": 4
           }
         },
         "strings": {
           "encode": {
-            "median": 1690412,
-            "min": 1670605,
-            "max": 1704983,
-            "spread": 2
+            "median": 2323593,
+            "min": 2219623,
+            "max": 2351278,
+            "spread": 6
           },
           "decode": {
-            "median": 1563383,
-            "min": 1557998,
-            "max": 1564440,
-            "spread": 0
+            "median": 2078039,
+            "min": 2007074,
+            "max": 2133743,
+            "spread": 6
           },
           "build": {
-            "median": 75803,
-            "min": 68175,
-            "max": 77106,
-            "spread": 12
-          }
-        },
-        "packets": {
-          "encode": {
-            "median": 48056,
-            "min": 47979,
-            "max": 48521,
-            "spread": 1
-          },
-          "decode": {
-            "median": 26817,
-            "min": 26550,
-            "max": 26933,
-            "spread": 1
-          },
-          "build": {
-            "median": 17851,
-            "min": 16165,
-            "max": 18012,
-            "spread": 10
+            "median": 745391,
+            "min": 715348,
+            "max": 759414,
+            "spread": 6
           }
         },
         "numeric": {
           "encode": {
-            "median": 359495,
-            "min": 355257,
-            "max": 360450,
-            "spread": 1
+            "median": 505558,
+            "min": 491085,
+            "max": 521438,
+            "spread": 6
           },
           "decode": {
-            "median": 566636,
-            "min": 564549,
-            "max": 569217,
-            "spread": 1
+            "median": 714814,
+            "min": 653286,
+            "max": 763805,
+            "spread": 15
           },
           "build": {
-            "median": 16215,
-            "min": 15177,
-            "max": 16557,
-            "spread": 9
+            "median": 148893,
+            "min": 143827,
+            "max": 150520,
+            "spread": 4
           }
         }
       }
     },
     {
-      "id": "2.1.0-codegen",
-      "version": "2.1.0",
+      "id": "3.0.0-codegen",
+      "version": "3.0.0",
       "backend": "codegen",
       "current": true,
       "results": {
         "single": {
           "encode": {
-            "median": 2072291,
-            "min": 2060722,
-            "max": 2089563,
-            "spread": 1
+            "median": 2585121,
+            "min": 2446845,
+            "max": 2604460,
+            "spread": 6
           },
           "decode": {
-            "median": 1740146,
-            "min": 1730364,
-            "max": 1770679,
-            "spread": 2
+            "median": 1983857,
+            "min": 1870073,
+            "max": 2004997,
+            "spread": 7
           },
           "build": {
-            "median": 14932,
-            "min": 13450,
-            "max": 15214,
-            "spread": 12
+            "median": 16779,
+            "min": 13901,
+            "max": 18309,
+            "spread": 26
           }
         },
         "records": {
           "encode": {
-            "median": 2003,
-            "min": 1987,
-            "max": 2020,
-            "spread": 2
-          },
-          "decode": {
-            "median": 1512,
-            "min": 1478,
-            "max": 1521,
+            "median": 2508,
+            "min": 2470,
+            "max": 2533,
             "spread": 3
           },
+          "decode": {
+            "median": 1895,
+            "min": 1773,
+            "max": 1936,
+            "spread": 9
+          },
           "build": {
-            "median": 14112,
-            "min": 13325,
-            "max": 14426,
-            "spread": 8
+            "median": 18267,
+            "min": 17414,
+            "max": 18629,
+            "spread": 7
           }
         },
         "sparse": {
           "encode": {
-            "median": 7363981,
-            "min": 7056810,
-            "max": 7505498,
-            "spread": 6
+            "median": 9725480,
+            "min": 9637747,
+            "max": 9990899,
+            "spread": 4
           },
           "decode": {
-            "median": 7559349,
-            "min": 7530780,
-            "max": 7590879,
+            "median": 10005638,
+            "min": 9905559,
+            "max": 10037426,
             "spread": 1
           },
           "build": {
-            "median": 14497,
-            "min": 12709,
-            "max": 14832,
-            "spread": 15
+            "median": 18658,
+            "min": 16872,
+            "max": 19098,
+            "spread": 12
           }
         },
         "typed": {
           "encode": {
-            "median": 4697126,
-            "min": 4642749,
-            "max": 4797058,
+            "median": 6348105,
+            "min": 6285597,
+            "max": 6474167,
             "spread": 3
           },
           "decode": {
-            "median": 4858042,
-            "min": 4759778,
-            "max": 4897011,
-            "spread": 3
+            "median": 6417886,
+            "min": 6363458,
+            "max": 6499503,
+            "spread": 2
           },
           "build": {
-            "median": 30889,
-            "min": 26572,
-            "max": 31206,
-            "spread": 15
+            "median": 40488,
+            "min": 35849,
+            "max": 40652,
+            "spread": 12
           }
         },
         "strings": {
           "encode": {
-            "median": 1821501,
-            "min": 1806685,
-            "max": 1852563,
-            "spread": 3
+            "median": 2399747,
+            "min": 2371874,
+            "max": 2420682,
+            "spread": 2
           },
           "decode": {
-            "median": 1704304,
-            "min": 1685482,
-            "max": 1746455,
+            "median": 2284996,
+            "min": 2211183,
+            "max": 2313408,
             "spread": 4
           },
           "build": {
-            "median": 46827,
-            "min": 40647,
-            "max": 47421,
-            "spread": 14
+            "median": 61705,
+            "min": 55742,
+            "max": 63583,
+            "spread": 13
           }
         },
         "packets": {
           "encode": {
-            "median": 68359,
-            "min": 67648,
-            "max": 68656,
-            "spread": 1
+            "median": 92405,
+            "min": 88754,
+            "max": 93029,
+            "spread": 5
           },
           "decode": {
-            "median": 50551,
-            "min": 50465,
-            "max": 50835,
-            "spread": 1
+            "median": 69399,
+            "min": 67750,
+            "max": 69974,
+            "spread": 3
           },
           "build": {
-            "median": 11593,
-            "min": 10556,
-            "max": 11926,
-            "spread": 12
+            "median": 15984,
+            "min": 14711,
+            "max": 16057,
+            "spread": 8
           }
         },
         "numeric": {
           "encode": {
-            "median": 421327,
-            "min": 419223,
-            "max": 421803,
-            "spread": 1
+            "median": 564616,
+            "min": 555377,
+            "max": 571274,
+            "spread": 3
           },
           "decode": {
-            "median": 738755,
-            "min": 736841,
-            "max": 749452,
+            "median": 1016995,
+            "min": 993304,
+            "max": 1017924,
             "spread": 2
           },
           "build": {
-            "median": 10065,
-            "min": 9425,
-            "max": 10455,
+            "median": 13865,
+            "min": 12748,
+            "max": 14097,
             "spread": 10
           }
         }
       }
     },
     {
-      "id": "2.1.0-closures",
-      "version": "2.1.0",
+      "id": "3.0.0-closures",
+      "version": "3.0.0",
       "backend": "closures",
       "current": true,
       "results": {
         "single": {
           "encode": {
-            "median": 1574403,
-            "min": 1537236,
-            "max": 1589550,
-            "spread": 3
+            "median": 2073223,
+            "min": 2040739,
+            "max": 2077093,
+            "spread": 2
           },
           "decode": {
-            "median": 1077958,
-            "min": 1067825,
-            "max": 1089631,
+            "median": 1405638,
+            "min": 1395590,
+            "max": 1423116,
             "spread": 2
           },
           "build": {
-            "median": 23788,
-            "min": 21430,
-            "max": 23879,
-            "spread": 10
+            "median": 32972,
+            "min": 31300,
+            "max": 33976,
+            "spread": 8
           }
         },
         "records": {
           "encode": {
-            "median": 1443,
-            "min": 1422,
-            "max": 1457,
-            "spread": 2
+            "median": 1902,
+            "min": 1851,
+            "max": 1913,
+            "spread": 3
           },
           "decode": {
-            "median": 968,
-            "min": 952,
-            "max": 975,
+            "median": 1300,
+            "min": 1279,
+            "max": 1307,
             "spread": 2
           },
           "build": {
-            "median": 23106,
-            "min": 21608,
-            "max": 23339,
-            "spread": 7
+            "median": 32858,
+            "min": 30305,
+            "max": 33095,
+            "spread": 8
           }
         },
         "sparse": {
           "encode": {
-            "median": 3270653,
-            "min": 3196115,
-            "max": 3312061,
-            "spread": 4
+            "median": 4423629,
+            "min": 4166902,
+            "max": 4538911,
+            "spread": 8
           },
           "decode": {
-            "median": 4280681,
-            "min": 4261159,
-            "max": 4292915,
+            "median": 5581661,
+            "min": 5514885,
+            "max": 5590797,
             "spread": 1
           },
           "build": {
-            "median": 24485,
-            "min": 21831,
-            "max": 24745,
-            "spread": 12
+            "median": 34966,
+            "min": 32754,
+            "max": 35287,
+            "spread": 7
           }
         },
         "typed": {
           "encode": {
-            "median": 3516942,
-            "min": 3483385,
-            "max": 3564702,
-            "spread": 2
+            "median": 4822435,
+            "min": 4684998,
+            "max": 4859722,
+            "spread": 4
           },
           "decode": {
-            "median": 3100604,
-            "min": 3095942,
-            "max": 3157245,
+            "median": 4222150,
+            "min": 4173601,
+            "max": 4241160,
             "spread": 2
           },
           "build": {
-            "median": 48711,
-            "min": 42685,
-            "max": 49310,
-            "spread": 14
+            "median": 69223,
+            "min": 64844,
+            "max": 70406,
+            "spread": 8
           }
         },
         "strings": {
           "encode": {
-            "median": 1727417,
-            "min": 1709802,
-            "max": 1759103,
+            "median": 2359926,
+            "min": 2309918,
+            "max": 2383720,
             "spread": 3
           },
           "decode": {
-            "median": 1585509,
-            "min": 1577440,
-            "max": 1591423,
-            "spread": 1
+            "median": 2167762,
+            "min": 2021515,
+            "max": 2171686,
+            "spread": 7
           },
           "build": {
-            "median": 78003,
-            "min": 69347,
-            "max": 78547,
-            "spread": 12
+            "median": 108796,
+            "min": 102922,
+            "max": 110104,
+            "spread": 7
           }
         },
         "packets": {
           "encode": {
-            "median": 48952,
-            "min": 48679,
-            "max": 49036,
+            "median": 65079,
+            "min": 64698,
+            "max": 65465,
             "spread": 1
           },
           "decode": {
-            "median": 26296,
-            "min": 26097,
-            "max": 26428,
-            "spread": 1
+            "median": 35181,
+            "min": 33759,
+            "max": 35411,
+            "spread": 5
           },
           "build": {
-            "median": 17658,
-            "min": 16292,
-            "max": 17947,
-            "spread": 9
+            "median": 25194,
+            "min": 23797,
+            "max": 25502,
+            "spread": 7
           }
         },
         "numeric": {
           "encode": {
-            "median": 369670,
-            "min": 346091,
-            "max": 370614,
-            "spread": 7
+            "median": 482120,
+            "min": 474654,
+            "max": 485808,
+            "spread": 2
           },
           "decode": {
-            "median": 571493,
-            "min": 569278,
-            "max": 575951,
-            "spread": 1
+            "median": 786908,
+            "min": 759809,
+            "max": 790906,
+            "spread": 4
           },
           "build": {
-            "median": 16306,
-            "min": 15156,
-            "max": 16646,
-            "spread": 9
+            "median": 23792,
+            "min": 22454,
+            "max": 23940,
+            "spread": 6
           }
         }
       }
     },
     {
-      "id": "2.1.0-binary",
-      "version": "2.1.0",
+      "id": "3.0.0-binary",
+      "version": "3.0.0",
       "backend": "binary",
       "current": true,
       "results": {
         "single": {
           "encode": {
-            "median": 2119160,
-            "min": 2081910,
-            "max": 2135849,
-            "spread": 3
+            "median": 2958254,
+            "min": 2822889,
+            "max": 2999933,
+            "spread": 6
           },
           "decode": {
-            "median": 2258373,
-            "min": 2223746,
-            "max": 2272432,
-            "spread": 2
+            "median": 3090461,
+            "min": 3000833,
+            "max": 3122981,
+            "spread": 4
           }
         },
         "records": {
           "encode": {
-            "median": 3060,
-            "min": 3017,
-            "max": 3073,
-            "spread": 2
+            "median": 4153,
+            "min": 4124,
+            "max": 4167,
+            "spread": 1
           },
           "decode": {
-            "median": 2266,
-            "min": 2250,
-            "max": 2301,
-            "spread": 2
+            "median": 2940,
+            "min": 2838,
+            "max": 2999,
+            "spread": 5
           }
         },
         "sparse": {
           "encode": {
-            "median": 11883116,
-            "min": 11687099,
-            "max": 12243666,
-            "spread": 5
+            "median": 16666628,
+            "min": 16166170,
+            "max": 16717959,
+            "spread": 3
           },
           "decode": {
-            "median": 12702681,
-            "min": 12628177,
-            "max": 12867515,
-            "spread": 2
+            "median": 17321265,
+            "min": 17201928,
+            "max": 17371512,
+            "spread": 1
           }
         },
         "typed": {
           "encode": {
-            "median": 6489095,
-            "min": 6409922,
-            "max": 6683251,
-            "spread": 4
+            "median": 8931889,
+            "min": 8372122,
+            "max": 8946576,
+            "spread": 6
           },
           "decode": {
-            "median": 8775056,
-            "min": 8669735,
-            "max": 8804845,
-            "spread": 2
+            "median": 11804004,
+            "min": 11557641,
+            "max": 11858684,
+            "spread": 3
           }
         },
         "strings": {
           "encode": {
-            "median": 1847338,
-            "min": 1833591,
-            "max": 1890437,
+            "median": 2660133,
+            "min": 2641351,
+            "max": 2725999,
             "spread": 3
           },
           "decode": {
-            "median": 2238446,
-            "min": 2211668,
-            "max": 2257236,
-            "spread": 2
+            "median": 3076211,
+            "min": 3020947,
+            "max": 3103240,
+            "spread": 3
           }
         },
         "packets": {
           "encode": {
-            "median": 110900,
-            "min": 108235,
-            "max": 111670,
-            "spread": 3
+            "median": 147120,
+            "min": 142879,
+            "max": 149889,
+            "spread": 5
           },
           "decode": {
-            "median": 69703,
-            "min": 67794,
-            "max": 69944,
-            "spread": 3
+            "median": 90046,
+            "min": 89224,
+            "max": 93391,
+            "spread": 5
           }
         },
         "numeric": {
           "encode": {
-            "median": 2481359,
-            "min": 2409139,
-            "max": 2520786,
-            "spread": 4
+            "median": 3408799,
+            "min": 3290654,
+            "max": 3455436,
+            "spread": 5
           },
           "decode": {
-            "median": 4971476,
-            "min": 4928237,
-            "max": 4988475,
+            "median": 6707796,
+            "min": 6675415,
+            "max": 6722384,
             "spread": 1
           }
         }

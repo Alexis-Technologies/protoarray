@@ -12,9 +12,9 @@ Key facts:
 - Node.js >= 18 and browsers; CommonJS with ESM named-import interop; hand-written `index.d.ts`;
   a schema is typed by the metaschema Schema it is built from (`Schema<Output, Input>`,
   `Decoded<T>`)
-- Zero runtime dependencies, no build step, about 23 KB min+gzip for the core (22.7 KB the
-  Node.js entry, 22.6 KB the browser one); the subpaths `/resolve`, `/registry` and `/stream` add
-  1.7–2.6 KB each, `/evolve` 3.8 KB, `/standalone` 8.8 KB and `/binary` 9.1 KB. protoarray never
+- Zero runtime dependencies, no build step, about 24 KB min+gzip for the core (24.1 KB the
+  Node.js entry, 23.9 KB the browser one); the subpaths `/resolve`, `/registry` and `/stream` add
+  1.8–2.8 KB each, `/evolve` 4.0 KB, `/standalone` 9.3 KB and `/binary` 9.6 KB. protoarray never
   requires metaschema: it recognises metaschema objects by their brand, reads snapshots as plain
   JSON, and reads a raw definition only with metaschema injected (`{ metaschema }`)
 - The payload is plain JSON: about half the bytes of keyed objects before compression, and faster
@@ -70,9 +70,9 @@ Key facts:
   the structure of a message is checked whatever `validate` says and a `DecodeError` carries
   `offset`; `intern`, `delta` and the `flat`/`columns` layouts have no binary form; a standalone
   module written with `--binary` carries the codec; over a round trip ahead of the text wire on
-  every payload of the comparison (×1.15 on long strings and ×1.2 on one record to ×6.3 on 32
-  doubles), ×1.6 encode and ×2.4 decode against JSON on one record, and fewer bytes on every payload but
-  long strings (https://protoarray.vercel.app/guide/binary)
+  every payload of the comparison (from ×1.2 on one record and ×1.25 on long strings to ×6.3
+  on 32 doubles), ×1.6 encode and ×2.3 decode against JSON on one record, and fewer bytes on every
+  payload but long strings (https://protoarray.vercel.app/guide/binary)
 - Two backends: generated code (`new Function`) by default, composed closures where code
   generation is blocked (CSP without unsafe-eval, Cloudflare Workers, Vercel Edge); standalone
   modules (`/standalone`, `protoarray compile`) carry generated code and snapshots to such
@@ -83,9 +83,12 @@ Key facts:
 - Validation: `validate: true` (default) checks the wire on decode; encode trusts its values, which
   metaschema's `check` and `parse` validate (`schema.source` is the metaschema Schema);
   `EncodeError` and `DecodeError` with `code`, `path` (`orders[1].sku`) and `schema`;
-  `SchemaDefinitionError` for a snapshot or options protoarray cannot read
+  `SchemaDefinitionError` for a snapshot or options protoarray cannot read; every code is
+  `ALX_ERR_*` (`ALX_ERR_DECODE_TYPE`, `ALX_ERR_INVALID_SNAPSHOT`), and each class takes Error's
+  `(message, options)` (3.0)
 - Exports: `Schema`, `encode`, `decode`, `stringify`, `parse`, `encodeEach`, `decodeEach`,
   `SchemaDefinitionError`, `EncodeError`, `DecodeError`
+- Upgrading from 2.x: https://protoarray.vercel.app/guide/migrating-from-2
 - Upgrading from 1.x: https://protoarray.vercel.app/guide/migrating-from-1
 - wrpc: a union of wrpc's packet types makes a packet codec (https://protoarray.vercel.app/guide/wrpc)
 - Compared feature by feature with 22 serialization libraries (Protocol Buffers, Avro, Thrift,

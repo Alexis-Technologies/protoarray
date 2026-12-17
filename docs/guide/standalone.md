@@ -64,8 +64,8 @@ fs.writeFileSync('schemas.compiled.js', toSource({ User, Address }, { format: 'e
 ```
 
 The options a schema was built with travel with it (`sparse`, `layout`, `delta`, `intern`,
-`references`, `types`, `validate`, `stringify`, `maxDepth`, and `fingerprint` when it names a
-built-in hash).
+`references`, `types`, `validate`, `stringify`, `strings`, `maxDepth`, and `fingerprint` when it
+names a built-in hash).
 
 `toSource(schema)` writes one schema as the default export, `toSource({ A, B })` named exports.
 The options are `runtime` and `format` as the command takes them, and `binary: true` for the
@@ -142,7 +142,9 @@ would otherwise use is about as fast as `JSON` (×1.4 and ×2 slower than the mo
 Regenerate the module whenever a definition changes, and when protoarray is upgraded to take
 what the new version writes: a module of an earlier minor still loads (the ABI it checks moves
 only when something is added; a module of 2.0 loads on 2.1), and one written for a later ABI is
-refused with `ALX_ERR_COMPILED_MISMATCH`, which names both numbers. Run `toSource` (or `protoarray
+refused with `ALX_ERR_COMPILED_MISMATCH`, which names both numbers. A module asks for the least ABI
+that has what it uses: one written by 3.1 loads on 3.0 and 2.1, unless a schema of it has
+`strings: 'utf8'`, which is ABI 3. Run `toSource` (or `protoarray
 compile`) from the package as installed, not from a bundle of it: the inline runtime writes the
 source of the package's functions, which a bundler may rewrite with helpers of its own
 (`keepNames`, an older `target`) the module would not have.

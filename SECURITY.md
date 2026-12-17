@@ -11,7 +11,7 @@ Only the latest published minor version of a supported major receives fixes.
 | 1.x | ❌ (upgrade: [Migrating from 1.x](https://protoarray.vercel.app/guide/migrating-from-1); the wire is the same) |
 
 Node.js: the package declares `engines.node >= 18` and CI runs 18.12.0 (the lowest version
-pnpm 10 installs on), the newest 18.x, 20, 22 and 24. A line that Node.js itself no longer
+pnpm 10 installs on), the newest 18.x, 20, 22, 24 and 26. A line that Node.js itself no longer
 maintains stays in the matrix while it passes; a failure specific to an end-of-life line does
 not block a release.
 
@@ -105,6 +105,9 @@ timeline once the report is confirmed.
   bytes cannot make the reader allocate past itself or loop for long; a message is read whole and
   a byte past it is refused; strings and `bytes` are copied out of it, never views of it; work is
   linear in its length, and no array is longer than eight times it (a list of nullable items).
+  Malformed UTF-8 in a string reads as U+FFFD, exactly as `TextDecoder` reads it, and is no error:
+  whatever checks the bytes on the way sees the string the reader gives. Before 3.1 a string of up
+  to 64 bytes that began with a non-ASCII byte was read more leniently (`C0 AF` as `/`).
   With `validate: false` the values are trusted as on the text wire. `maxDepth` applies to the
   binary wire as to the text one, and the call stack is the limit without it
   (`ALX_ERR_DECODE_STRUCTURE`, `ALX_ERR_ENCODE_DEPTH`). A `DecodeError` of the binary wire carries
@@ -113,7 +116,8 @@ timeline once the report is confirmed.
   refuses what the wire has no form for (a string slot without a string, a `bytes` slot without a
   `Uint8Array`, an `integer` slot without a safe integer: an infinity would never end a varint);
   a writer keeps a buffer of up to a mebibyte between messages and lets a larger one go after the
-  message.
+  message. Writing a string takes room for two bytes a character, three under `strings: 'utf8'`, and
+  the buffer doubles, so bound what you encode too.
 - **A baseline is data.** `restore` (`@alexify/protoarray/evolve`) reads a baseline as it reads a
   snapshot: its format and every entry are checked, the snapshots in it go through the checks
   above, only the options that shape the wire are taken from it, and each schema is rebuilt and

@@ -45,8 +45,9 @@ round trip the binary wire is ahead of the text wire on every payload of the
 on long strings to ×6.3 on 32 doubles, and it has the fastest round trip of every library
 measured there on all seven payloads, the binary codecs written in JavaScript included. It writes
 fewer bytes than the text wire before compression on every payload but long strings, which past 21
-characters travel as UTF-16 — unless the schema says `strings: 'utf8'` ([below](#long-strings)). What it does not speed up: a `json` (`any`) slot travels as its JSON text inside
-the bytes, at about half the speed of the text wire, and encoding a record of a few fields returns
+characters travel as UTF-16 unless the schema says `strings: 'utf8'` ([below](#long-strings)). What
+it does not speed up: a `json` (`any`) slot travels as its JSON text inside the bytes, at about half
+the speed of the text wire, and encoding a record of a few fields returns
 a `Uint8Array` of its own, about 25 ns that the text wire's string does not cost, so such a record
 encodes at ×0.7 to ×0.9 of the text wire
 ([`pnpm bench`](/guide/benchmarks#protoarray-on-its-two-backends)). Decoding one pays no such
@@ -73,22 +74,45 @@ doubles. What the text wire keeps is everything that makes it JSON.
 ## Long strings as UTF-8 {#long-strings}
 
 By default a string past 21 characters is written as UTF-16: two bytes a character, copied through
-the runtime's own call. `strings: 'utf8'` writes it as UTF-8 instead — half the bytes for ASCII (a
-uuid, a URL, an English sentence), the fewest for any Latin text — and, measured on records of
-such strings, no slower to write and a third faster to read, since there are fewer bytes to read
-(`long strings` in [`pnpm bench`](/guide/benchmarks#protoarray-on-its-two-backends)):
+the runtime's own call. `strings: 'utf8'` writes the shorter of the two forms instead, which for
+ASCII (a uuid, a URL, an English sentence) is UTF-8 at half the bytes:
 
 ```js
 const Project = Schema.from(ProjectDefinition, { strings: 'utf8' });
 toBinary(Project, { id: 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e', title: '…' });
 ```
 
+What it costs depends on the script. A record of a uuid and two sentences of 50 to 60 characters,
+in Node.js 24 (the `long strings` rows of `pnpm bench`, speed against the default):
+
+| The sentences | Bytes, UTF-16 | Bytes, `'utf8'` | `toBinary` | `fromBinary` |
+| --- | --- | --- | --- | --- |
+| English and a URL | 313 | 157 | ×1.17 | ×1.38 |
+| Cyrillic | 307 | 251 | ×0.66 | ×0.62 |
+| Chinese, Japanese | 285 | 248 | ×0.49 | ×1.33 |
+
+- **Set it** for ids, URLs, tokens and text that is mostly ASCII: half the bytes, and faster both
+  ways.
+- **Leave it** where most of the text is in another script and speed matters more than size: UTF-8
+  is transcoded there, where UTF-16 is copied. Two-byte scripts (Cyrillic, Greek, Hebrew, Arabic)
+  save only their spaces and digits; in Chinese, Japanese, Korean or Thai, three bytes a character,
+  UTF-16 is the shorter form and is what is written, after the UTF-8 was tried (the 37 bytes saved
+  in the last row are the uuid's).
+- Node.js 18 counts a string before writing it, having no `String.prototype.isWellFormed`, and
+  writes ASCII at about half the speed of the default.
+
 The option is the writer's alone. Every reader of the binary wire, back to 2.1, reads both forms
-at any length, so the bytes go to a peer that has not set it — or runs an older release — as they
-are; the id, the canonical form and the text wire do not change. The schema `toBinary` is called
-on decides for the whole message, the schemas it reaches included. A string with a lone surrogate,
-which UTF-8 has no form for, is written as UTF-16 either way. A standalone module written with
-`binary` carries the option of its schemas.
+at any length, so the bytes go to a peer that has not set it, or runs an older release, as they
+are; the id, the canonical form and the text wire do not change. It is for every string the wire
+writes: a `string` slot, the text of a `json` or a `bigint` slot, the keys of a dictionary or a map.
+The schema `toBinary` is called on decides for the whole message, the schemas it reaches included. A
+string with a lone surrogate, which UTF-8 has no form for, is written as UTF-16 either way.
+
+A standalone module written with `binary` carries the option of its schemas. An `import` module of
+such a schema needs protoarray 3.1 at run time: an older one refuses it with
+`ALX_ERR_COMPILED_MISMATCH`. Writing UTF-8 takes room for three bytes a character while the string
+is written, so a string past about 350,000 characters (520,000 in UTF-16) grows the writer's buffer
+past the mebibyte it keeps between messages, and the next such message makes it again.
 
 ## The wire
 
@@ -106,8 +130,8 @@ The normative table is in [Wire Format](/guide/wire-format#the-binary-wire). In 
   varint per 31 names; a boolean outside a record a byte;
 - a **string** travels behind its byte length, doubled, whose low bit says its form: UTF-8 for
   one of up to 21 characters, UTF-16 for a longer one, copied rather than transcoded, which is what
-  keeps long strings within reach of the text wire — or UTF-8 at any length, with
-  `strings: 'utf8'` ([below](#long-strings)); a lone surrogate is kept, as JSON keeps it;
+  keeps long strings within reach of the text wire, or the shorter of the two with
+  `strings: 'utf8'` ([above](#long-strings)); a lone surrogate is kept, as JSON keeps it;
   `bytes` travel as they are behind their length, a `bigint` as its decimal digits, `json` as its
   text; `null` writes nothing.
 
@@ -170,12 +194,13 @@ does not hold a `Uint8Array` and an `integer` slot that does not hold a safe int
 infinity would never end a varint, and a fraction or a larger integer would read back as another
 number. A value JSON has no text for in a `json` slot (a function) travels as `null`, as on the
 text wire. A `number` travels as its float64, `NaN`, the infinities and `-0` included, where the
-text wire writes `null` for the first two; a `bigint` travels as its decimal digits, as UTF-16
-past 21 of them like any string.
+text wire writes `null` for the first two; a `bigint` travels as its decimal digits, a string like
+any other: past 21 of them UTF-16, or UTF-8 with `strings: 'utf8'`.
 
 The bytes are a contract, as the text wire's arrays are: `tests/fixtures/golden-binary.json`
-holds the bytes of every vector of the wire format and of the edges of this wire, and a change
-to them is a new major version of protoarray, never a patch.
+holds the bytes of every vector of the wire format and of the edges of this wire,
+`golden-binary-utf8.json` those of `strings: 'utf8'`, and a change to either is a new major version
+of protoarray, never a patch.
 
 ## What has no binary form
 
@@ -202,7 +227,7 @@ schemas, as it does the text backends). Under a strict CSP the closures are what
 [standalone module](/guide/standalone#the-binary-wire) written with `--binary` brings the
 generated codec along: an import module's schemas then carry it for `toBinary` and `fromBinary`,
 an inline module's have the two as methods of their own. In Node.js the strings go through
-`Buffer`'s own UTF-8 and UTF-16, in a browser through `TextDecoder` and a loop, by the same
+`Buffer`'s own UTF-8 and UTF-16, in a browser through `TextDecoder`, `TextEncoder` and a loop, by the same
 runtime twin that handles base64. The subpath adds about 9.5 KB min+gzip to a bundle that uses
 it; the core is unchanged.
 

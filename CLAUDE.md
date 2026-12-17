@@ -116,7 +116,7 @@ src/
   types.js          scalar type table (a closed kernel): checks, conversions, bridges, interned
                     strings, delta lists, recipes; shared by both backends
   runtime/          platform twin: base64 for `bytes` and the strings of the binary wire (UTF-8
-                    read, UTF-16 both ways); node.js (Buffer) and browser.js (a closed kernel)
+                    and UTF-16, both ways); node.js (Buffer) and browser.js (a closed kernel)
   codegen.js        new Function backend (the only file that may compile source text), the builder
   closures.js       no-eval backend, same semantics, used as the fallback and as the reference
   layouts.js        flat/columns layouts, delta columns, the interned root (a closed kernel)
@@ -314,7 +314,16 @@ header of presence bits (required fields too) then the booleans' values, in whol
 LEB128 exact over the safe integers (the sign in the low bit, never forming 2n); enum and tag as
 a byte up to 256 values; a string's length doubled with its form in the low bit, UTF-8 up to 21
 characters (`3 × 21 × 2 < 128`, one length byte), UTF-16 past them or for a lone surrogate,
-read in either form at any length — or, under the root schema's `strings: 'utf8'` (`isUtf8` of the `Writer`), UTF-8 at any length but for a lone surrogate, written after room for its longest length and moved up to a shorter one (`String#isWellFormed`, or `utf8Size` where the engine has none: Node 18); the runtime twins' `writeUtf8` writes it. A writer-only option: no id, canonical form or text wire changes, and `golden-binary.json` keeps the default's bytes. Both sides need the same schema: nothing is trimmed or
+read in either form at any length. Under the root schema's `strings: 'utf8'` (`isUtf8` of the
+`Writer`) a long string is the shorter of the two forms (`Writer#utf8`, false where UTF-16 is it
+or the only one): UTF-8 through the runtime twins' `writeUtf8`, after room for the length its first
+character suggests (a byte a character for ASCII, two otherwise) and moved where that was wrong,
+the engine's `isWellFormed` telling a lone surrogate; where it has none (Node 18, decided when the
+kernel is made) `utf8Size` counts the string first. The option is the writer's alone: no id,
+canonical form or text wire changes, `golden-binary.json` keeps the default's bytes and
+`golden-binary-utf8.json` the option's. Short UTF-8 that begins with a non-ASCII byte is read by a
+loop (`decodeUtf8`) that hands whatever is not well-formed to the runtime's decoder, so malformed
+bytes read the same at any length. Both sides need the same schema: nothing is trimmed or
 tolerated. The registry envelope and streams stay on the text wire; `resolve` works on both, and
 a standalone module written with `binary` carries the binary codec too (below).
 
@@ -331,10 +340,12 @@ reaches (`trimmed`, as `JSON.parse` of its text), an entity built again with oth
 its members' codecs (`R.compiled`), a rows collection carries its record's codec (`compiled.items`)
 and a nested layout's own codec is built only if called (`compileNested`); a collection inside a
 record with a layout of its own is written in place (`R.nested`). An import module checks the
-runtime it was written against (`R.check(ABI)`: the check takes 1 to `ABI`; bump `ABI` only when
-something is removed or changes shape, which is a new major, since an addition leaves what older
-modules call as it was, and `tests/fixtures/standalone-abi1.js`, a module written by 2.0.0, is
-held to loading). The `inline` runtime embeds the
+runtime it was written against (`R.check(…)` takes 1 to `ABI`). `ABI` moves when something a
+module may use is added, and a module writes the least number that has what it uses (`abiOf`: 3
+for a schema with `strings: 'utf8'`, `PLAIN_ABI` for the rest), so an older runtime refuses by the
+number only what it cannot run; removing something or changing its shape is a new major, since
+older modules load on every later runtime (`tests/fixtures/standalone-abi1.js`, written by 2.0.0,
+is held to it). The `inline` runtime embeds the
 kernels and the `inline` kernel of `standalone.js`, which does Schema's work around a codec.
 Neither needs metaschema. With `binary: true` (`--binary`) `toSource` runs
 `binary/generate.generate` on each schema's plan (after `binary/inspect.inspect` refused what has
@@ -398,9 +409,9 @@ checks they agree with and without the native methods. `pnpm size` bundles `brow
 
 The subpaths follow the same rule: `stream.js` uses only the globals `TextDecoder`,
 `TransformStream` and `ReadableStream` (all in Node.js 18), `binary/wire.js` is a closed kernel
-over the runtime twin (whose Node half reaches Buffer's `utf8Slice`, `ucs2Write` and `ucs2Slice`
-through `.call` on a plain Uint8Array, and whose browser half uses `TextDecoder` and loops, a
-lone surrogate kept), `standalone.js` requires the browser
+over the runtime twin (whose Node half reaches Buffer's `utf8Slice`, `utf8Write`, `ucs2Write`
+and `ucs2Slice` through `.call` on a plain Uint8Array, `utf8Write` decided apart from the rest,
+and whose browser half uses `TextDecoder`, `TextEncoder` and loops, a lone surrogate kept), `standalone.js` requires the browser
 half of the base64 twin directly for its kernel, and only `bin/` (outside `src/`) uses Node
 builtins. A kernel must stay closed: nothing but its parameters and standard globals, since its
 source runs on its own in an inline module (`standalone.test.js` and `bundle.test.js` run such
@@ -524,7 +535,7 @@ or does otherwise, and it wins.
   - **CI starts at 18.12.0, not at the floor.** pnpm 10 does not run on 18.0.0, so the matrix
     starts at the lowest version it runs on and this file records the gap, as alexiskills
     1.1.1 asks; the maintainer kept `engines` at `>=18.0.0` (2026-11-25). The matrix runs
-    `'18.12.0'`, then `18` (the newest 18.x), 20, 22 and 24. The gap is 18.0.0 to 18.11.x:
+    `'18.12.0'`, then `18` (the newest 18.x), 20, 22, 24 and 26. The gap is 18.0.0 to 18.11.x:
     every 18.x has the same V8 (10.2), so the language is the same, but an API that Node added
     between 18.1 and 18.12 and that `src/` came to use would break those versions with no test
     to say so, and so would a bug of their own. `src/` uses only what
@@ -668,7 +679,7 @@ adapted to this repository; what they said of protoarray alone is in this file n
   with `String.fromCharCode` there: oxfmt unescapes ` ` in literals and oxlint then rejects
   the raw line separator.
 - `pnpm test` passes the glob unquoted (`tests/unit/*.test.js`) so the shell expands it on Node
-  18/20; Node ≥ 22 expands it itself, which is why CI runs Windows only on 22/24.
+  18/20; Node ≥ 22 expands it itself, which is why CI runs Windows only from 22 on.
 - `tests/unit/binary.test.js` is the binary wire's suite: the vectors and the random schemas on
   both backends (identical bytes; corrupted values, corrupted bytes and every truncation give the
   same outcome; validation on and off), a resolved schema against the mutated readers of
@@ -683,8 +694,10 @@ adapted to this repository; what they said of protoarray alone is in this file n
   integer slot made the writer's position NaN (or its loop endless, on an infinity) and doubled
   its buffer until the process was killed, which is why encode checks those three slots.
   `tests/fixtures/golden-binary.json` holds the bytes of the vectors and of
-  `tests/support/binary-cases.js` on both backends: do not regenerate it, a change to the bytes
-  is a new major with a new fixture.
+  `tests/support/binary-cases.js` on both backends, `golden-binary-utf8.json` those of the cases
+  and of `STRING_CASES` under `strings: 'utf8'`: do not regenerate either, a change to the bytes
+  is a new major with a new fixture. `BACKENDS` holds pairs: destructure them, or the suite runs
+  on closures twice (the suite of `strings` did until 3.1 was reviewed).
 - `tests/unit/bundle.test.js` builds `browser.js` and `index.js` with esbuild in memory (minified
   and not) and round-trips a schema through both backends, comparing as JSON because the browser
   bundle runs in another realm. That realm is a `vm` context, which has no `btoa`/`atob` unless
@@ -692,8 +705,9 @@ adapted to this repository; what they said of protoarray alone is in this file n
   `Uint8Array` base64 too, so the `btoa`/`atob` branch stays the one under test on a Node that
   ships the native methods. It runs in `pnpm test` on every matrix leg.
 - `platform.test.js` checks the runtime twins: same keys, the same base64 (and the same `null` for
-  non-canonical text) from both, the browser one with a stand-in for `Uint8Array`'s native base64
-  as well, which Node does not have yet; the missing-`atob` test deletes the native method too.
+  non-canonical text) from both, the browser one as the platform is, without `Uint8Array`'s
+  native base64 (`withoutNativeBase64` of `tests/support/base64.js`: Node.js 26 has it, the
+  versions before do not) and with a stand-in for it.
 - `tests/unit/scripts.test.js` runs `scripts/size.js` with budgets it always meets, ones it never
   can and one without an entry, and the repository's own; and `scripts/check-pack.js` on packing
   lists (`--list`) that ship too much or too little.
@@ -702,7 +716,7 @@ adapted to this repository; what they said of protoarray alone is in this file n
   wide enum and of lists losing half their names) run under the runner's `timeout`
   (`it(title, { timeout }, bounded(fn))`, Node.js 18.7), at sizes a quadratic walk takes
   minutes on. The timeout races only an async test and fires only once the event loop turns:
-  a synchronous test past it passes, on every Node.js from 18.12 to 24. `bounded` of
+  a synchronous test past it passes, on every Node.js from 18.12 to 26. `bounded` of
   `tests/support/bounded.js` runs the work, then waits for a timer, which fires after the
   timeout's own whenever the work outlasted it. A test of linear time goes through it.
 - `tests/consumer/` (`pnpm run test:consumer`) imports the package and its six subpaths by name

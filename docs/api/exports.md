@@ -83,6 +83,7 @@ interface SchemaOptions {
   intern?: boolean | readonly string[];               // every string, or the strings at these paths: [table, body]
   delta?: readonly string[];                          // integer, number, date or decimals lists and columns
   stringify?: 'auto' | 'builder' | 'native';          // how stringify writes the text
+  strings?: 'utf16' | 'utf8';                         // how toBinary writes a string past 21 characters; 'utf8': the shorter form
   fingerprint?: 'fnv1a32' | 'fnv1a64' | ((signature: string) => string);  // what `id` is of the signature: FNV-1a, 8 or 16 hex digits, or a function
   maxDepth?: number;                                  // levels of a recursion a payload may nest; default: the stack
   references?: 'kind' | 'embed' | 'id';               // how references travel; 'kind' as metaschema's check reads them

@@ -50,7 +50,7 @@ Key facts:
   form are unchanged from 1.x
 - Options: `codegen`, `validate` (boolean: the wire on decode), `sparse: true | paths`,
   `layout: layout | { path: layout }`, `intern: true | paths`, `delta: paths`, `stringify`,
-  `fingerprint`, `maxDepth` (levels of a recursion; default: the call stack), `references`,
+  `strings` (the binary wire's long strings), `fingerprint`, `maxDepth` (levels of a recursion; default: the call stack), `references`,
   `types` (wire types of custom types), `entity`, `entities`,
   `metaschema`, `compiled`; paths as errors spell them: `address.city`, `orders[].sku`, `scores{}`,
   `pair[1]`, `''`
@@ -66,8 +66,9 @@ Key facts:
   `SchemaRegistry` (`/registry`) keeps schemas by id and wraps payloads `[id, payload]`
 - Binary wire (`/binary`): `toBinary(schema, value)` and `fromBinary(schema, bytes)` put the same
   schema on bytes (a header of presence bits per record, zigzag varints, float64, UTF-8 strings up
-  to 21 characters and UTF-16 past them, or UTF-8 at any length with `strings: 'utf8'`, which every
-  reader reads); both sides need the same schema, or one from `resolve`;
+  to 21 characters and UTF-16 past them, or with `strings: 'utf8'` the shorter of the two: half the
+  bytes for ASCII, the writer's choice alone, since every reader reads both); both sides need the
+  same schema, or one from `resolve`;
   the structure of a message is checked whatever `validate` says and a `DecodeError` carries
   `offset`; `intern`, `delta` and the `flat`/`columns` layouts have no binary form; a standalone
   module written with `--binary` carries the codec; over a round trip ahead of the text wire on

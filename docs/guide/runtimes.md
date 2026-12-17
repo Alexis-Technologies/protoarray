@@ -59,7 +59,7 @@ and 39, as the table below measures (`pnpm bench:sweep`: records of string, inte
 number fields, 128 of them in rotation, each backend in a fresh process; Node.js 24, Apple M3
 Max). So on a typical record the closures backend stays near `JSON.stringify` and `JSON.parse` of
 the keyed object, a little ahead on one record and on a list, where the codegen
-backend is ×1.5 and ×1.8. The gap to generated code is structural: the closures are the same code
+backend is ×1.5 and ×1.7. The gap to generated code is structural: the closures are the same code
 for every schema, so the engine's inline caches meet every schema's keys at the same sites, while
 generated code has sites of its own per schema. Both backends grow linearly with the number of
 fields, with no step at 128 fields, where V8 hands an object parsed from JSON over in dictionary
@@ -116,13 +116,13 @@ backend always does.
 
 | Entry | min+gzip |
 | --- | ---: |
-| `@alexify/protoarray` (Node.js and browser entries) | 24.1 KB, 23.9 KB |
+| `@alexify/protoarray` (Node.js and browser entries) | 24.2 KB, 24.0 KB |
 | `@alexify/protoarray/registry`, over the core (it brings `resolve`) | +2.8 KB |
-| `@alexify/protoarray/resolve`, over the core | +2.0 KB |
+| `@alexify/protoarray/resolve`, over the core | +2.1 KB |
 | `@alexify/protoarray/stream`, over the core | +1.8 KB |
 | `@alexify/protoarray/evolve`, over the core | +4.0 KB |
-| `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +9.3 KB |
-| `@alexify/protoarray/binary`, over the core | +9.6 KB |
+| `@alexify/protoarray/standalone`, over the core (it brings the generator of the binary wire too) | +9.9 KB |
+| `@alexify/protoarray/binary`, over the core | +10.1 KB |
 
 metaschema is not part of any of them: protoarray never requires it. A program that defines its
 schemas brings metaschema itself, the core or the 10.3 KB `./definition` entry that builds schemas

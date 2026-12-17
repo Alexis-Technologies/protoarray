@@ -41,19 +41,20 @@ Reading.list.toBinary([value, value]); // the rows of a list, through the same c
 
 The choice is the channel's and the payload's, not a question of which wire is "faster": over a
 round trip the binary wire is ahead of the text wire on every payload of the
-[comparison](/guide/benchmarks#compared-with-other-libraries), from ×1.2 on one record and ×1.25
-on long strings to ×6.3 on 32 doubles, and it has the fastest round trip of every library
+[comparison](/guide/benchmarks#compared-with-other-libraries), from ×1.2 on one record and on
+long strings to ×6 on 32 doubles, and it has the fastest round trip of every library
 measured there on all seven payloads, the binary codecs written in JavaScript included. It writes
 fewer bytes than the text wire before compression on every payload but long strings, which past 21
 characters travel as UTF-16 unless the schema says `strings: 'utf8'` ([below](#long-strings)). What
 it does not speed up: a `json` (`any`) slot travels as its JSON text inside the bytes, at about half
-the speed of the text wire, and encoding a record of a few fields returns
-a `Uint8Array` of its own, about 25 ns that the text wire's string does not cost, so such a record
-encodes at ×0.7 to ×0.9 of the text wire
-([`pnpm bench`](/guide/benchmarks#protoarray-on-its-two-backends)). Decoding one pays no such
-price: a message of up to 128 bytes is copied into a buffer the reader keeps, whose `DataView` is
-made once, rather than given a view of its own, which costs about as much as reading sixteen
-doubles. What the text wire keeps is everything that makes it JSON.
+the speed of the text wire, and encoding a record of a few fields returns a `Uint8Array` of its
+own, about 25 ns that the text wire's string does not cost, so such a record encodes at ×0.8 to
+×0.9 of the text wire ([`pnpm bench`](/guide/benchmarks#protoarray-on-its-two-backends)). Decoding
+such a record pays no such price: a message of up to 128 bytes is copied into a buffer the reader
+keeps, whose `DataView` is made once, rather than given a view of its own, which costs about as
+much as reading sixteen doubles. A record of nothing but long ASCII strings, which the engine
+writes as JSON text natively, encodes at ×0.4 of the text wire and decodes at ×0.6 of it (×0.5 and
+×0.85 with `strings: 'utf8'`). What the text wire keeps is everything that makes it JSON.
 
 - **Text** when the payload has to be readable (logs, a debugger, a REST client), travels over a
   channel that carries text (a JSON API, a WebSocket text frame, NDJSON, `localStorage`, a
@@ -87,9 +88,9 @@ in Node.js 24 (the `long strings` rows of `pnpm bench`, speed against the defaul
 
 | The sentences | Bytes, UTF-16 | Bytes, `'utf8'` | `toBinary` | `fromBinary` |
 | --- | --- | --- | --- | --- |
-| English and a URL | 313 | 157 | ×1.17 | ×1.38 |
-| Cyrillic | 307 | 251 | ×0.66 | ×0.62 |
-| Chinese, Japanese | 285 | 248 | ×0.49 | ×1.33 |
+| English and a URL | 313 | 157 | ×1.2 | ×1.4 |
+| Cyrillic | 307 | 251 | ×0.65 | ×0.6 |
+| Chinese, Japanese | 285 | 248 | ×0.5 | ×1.3 |
 
 - **Set it** for ids, URLs, tokens and text that is mostly ASCII: half the bytes, and faster both
   ways.
@@ -228,7 +229,7 @@ schemas, as it does the text backends). Under a strict CSP the closures are what
 generated codec along: an import module's schemas then carry it for `toBinary` and `fromBinary`,
 an inline module's have the two as methods of their own. In Node.js the strings go through
 `Buffer`'s own UTF-8 and UTF-16, in a browser through `TextDecoder`, `TextEncoder` and a loop, by the same
-runtime twin that handles base64. The subpath adds about 9.5 KB min+gzip to a bundle that uses
+runtime twin that handles base64. The subpath adds about 10 KB min+gzip to a bundle that uses
 it; the core is unchanged.
 
 Every benchmark of the repository measures the binary wire next to the text one: the

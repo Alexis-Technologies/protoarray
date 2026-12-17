@@ -7,25 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-17
+
+3.1 halves the bytes of long ASCII strings on the binary wire: `strings: 'utf8'` writes a uuid, a
+URL or an English sentence as UTF-8 where the default writes UTF-16. The choice is the writer's
+alone. Every reader since 2.1 reads the bytes, so either end can be upgraded first; the default
+bytes, the text wire, the canonical form and the ids are those of 3.0. The release also reads
+malformed UTF-8 as the platform does and runs its tests on Node.js 26.
+
 ### Added
 
-- **`strings: 'utf8'`** — the binary wire writes a string past 21 characters as UTF-8 instead of
-  UTF-16: half the bytes for ASCII (a uuid, a URL, English text), the fewest for any Latin text,
-  and on records of such strings no slower to write and about a third faster to read
-  (`long strings` in `pnpm bench`). It is the writer's alone: every reader of the binary wire,
-  back to 2.1, reads both forms at any length, so neither the id nor the canonical form nor the
-  text wire changes, and a peer that has not set it reads the bytes. A string with a lone
-  surrogate is written as UTF-16 either way; the schema `toBinary` is called on decides for the
-  whole message; a standalone module written with `binary` carries the option. The default stays
-  UTF-16, whose bytes `tests/fixtures/golden-binary.json` holds. The runtime twins gain
-  `writeUtf8` (Node's `Buffer#utf8Write`, a browser's `TextEncoder#encodeInto`). Budgets:
-  `./resolve` 27, `./evolve` 29.
+- **`strings: 'utf8'`**: the binary wire writes a string past 21 characters in the shorter of its
+  two forms, UTF-8 or UTF-16, rather than always in UTF-16.
+  - ASCII takes half the bytes and is faster both ways: a record of a uuid, a sentence and a URL
+    goes from 313 bytes to 157, ×1.2 to write and ×1.4 to read (Node.js 24, the `long strings` rows
+    of `pnpm bench`).
+  - Text in a two-byte script (Cyrillic, Greek, Hebrew, Arabic) saves its spaces and digits and is
+    transcoded, at about two thirds of the speed. Chinese, Japanese, Korean or Thai text is shorter
+    in UTF-16 and stays so, so a message is never longer than without the option. Leave the default
+    where most of the text is in such a script and speed matters more than size.
+  - It is for every string the wire writes: the text of a `json` or a `bigint` slot and the keys of
+    a dictionary too. A string with a lone surrogate, which UTF-8 has no form for, stays UTF-16.
+  - The schema `toBinary` is called on decides for the whole message. A standalone module carries the
+    option of its schemas; an `import` module of such a schema needs 3.1 at run time (ABI 3), and an
+    older runtime refuses it with `ALX_ERR_COMPILED_MISMATCH`. A module without the option is
+    written for ABI 2, as 3.0 wrote it, and loads on 2.1 and 3.0.
+  - The `./binary` subpath grows by 0.5 KB min+gzip, and so does an inline module written with
+    `binary`; the core by 0.1 KB.
+  - `tests/fixtures/golden-binary-utf8.json` holds its bytes, as `golden-binary.json` holds the
+    default's. See [Binary wire](https://protoarray.vercel.app/guide/binary#long-strings).
+
+### Fixed
+
+- **`fromBinary` reads malformed UTF-8 as `TextDecoder` and `Buffer` do**, on U+FFFD, at any length.
+  A string of up to 64 bytes that began with a non-ASCII byte was read by a loop that took the bytes
+  as well-formed: `C0 AF` came out as `/`, and `C3 41` took the `A` with it, so whatever checked
+  the bytes on the way could see another string than the reader gave. Well-formed messages read as
+  before, at the same speed.
 
 ### Documentation
 
-- **With wrpc** shows the official codec wrpc 4.0 ships, `@alexify/wrpc/protoarray`: negotiated
-  per connection, with the envelope's codecs as a standalone module this library wrote, and typed
-  payloads. The hand-built codec of a wrpc 3.x stays below it, marked legacy.
+- **With wrpc** shows the official codec of wrpc 4.0, `@alexify/wrpc/protoarray`: negotiated per
+  connection, with the envelope's codecs as a standalone module this library wrote, and typed
+  payloads. The hand-built codec for wrpc 3.x stays below it, marked legacy.
+
+### Tooling
+
+- CI tests Node.js 26, on Linux and Windows.
 
 ## [3.0.0] - 2026-11-29
 
@@ -781,7 +809,8 @@ sides share, so keys never go over the wire and `JSON.parse` has less to do.
 - **CI** on GitHub Actions and a VitePress documentation site at
   [protoarray.vercel.app](https://protoarray.vercel.app/).
 
-[unreleased]: https://github.com/Alexis-Technologies/protoarray/compare/v3.0.0...HEAD
+[unreleased]: https://github.com/Alexis-Technologies/protoarray/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/Alexis-Technologies/protoarray/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Alexis-Technologies/protoarray/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/Alexis-Technologies/protoarray/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Alexis-Technologies/protoarray/compare/v1.1.0...v2.0.0

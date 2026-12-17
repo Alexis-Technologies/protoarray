@@ -56,53 +56,53 @@ JSON (built in), Node 24.14.1</title>
 </g>
 <g><title>v8.serialize · structured clone, Node only
 0.24 ms in total
-load 0.19 ms · build 0.01 ms
+load 0.18 ms · build 0.01 ms
 first encode 0.03 ms · first decode 0.02 ms
 node:v8, Node 24.14.1</title>
 <text class="label" x="20" y="145">v8.serialize</text>
 <text class="sublabel" x="20" y="160">structured clone, Node only</text>
-<path class="bar" d="M217,141H218.5998A4,4 0 0 1 222.5998,145V151A4,4 0 0 1 218.5998,155H217Z"/>
-<text class="value" x="228.5998" y="154">0.2 ms</text>
+<path class="bar" d="M217,141H218.4621A4,4 0 0 1 222.4621,145V151A4,4 0 0 1 218.4621,155H217Z"/>
+<text class="value" x="228.4621" y="154">0.2 ms</text>
 </g>
 <g><title>protoarray · standalone module, no eval
 1.1 ms in total
-load 0.87 ms · build 0.01 ms
+load 0.85 ms · build 0.01 ms
 first encode 0.10 ms · first decode 0.12 ms
-@alexify/protoarray@3.0.0 (abe9986)</title>
+@alexify/protoarray@3.1.0 (1153d43)</title>
 <text class="label secondary" x="20" y="185">protoarray</text>
 <text class="sublabel" x="20" y="200">standalone module, no eval</text>
-<path class="bar secondary" d="M217,181H238.22205A4,4 0 0 1 242.22205,185V191A4,4 0 0 1 238.22205,195H217Z"/>
-<text class="value" x="248.22205" y="194">1.1 ms</text>
+<path class="bar secondary" d="M217,181H237.6483A4,4 0 0 1 241.6483,185V191A4,4 0 0 1 237.6483,195H217Z"/>
+<text class="value" x="247.6483" y="194">1.1 ms</text>
 </g>
 <g><title>@msgpack/msgpack · Encoder · Decoder
-2.9 ms in total
-load 2.1 ms · build 0.07 ms
-first encode 0.28 ms · first decode 0.41 ms
+2.8 ms in total
+load 2.0 ms · build 0.07 ms
+first encode 0.27 ms · first decode 0.41 ms
 @msgpack/msgpack@3.1.3</title>
 <text class="label" x="20" y="225">@msgpack/msgpack</text>
 <text class="sublabel" x="20" y="240">Encoder · Decoder</text>
-<path class="bar" d="M217,221H278.5452A4,4 0 0 1 282.5452,225V231A4,4 0 0 1 278.5452,235H217Z"/>
-<text class="value" x="288.5452" y="234">2.9 ms</text>
+<path class="bar" d="M217,221H276.45675A4,4 0 0 1 280.45675,225V231A4,4 0 0 1 276.45675,235H217Z"/>
+<text class="value" x="286.45675" y="234">2.8 ms</text>
 </g>
 <g><title>devalue · stringify · parse
 4.2 ms in total
-load 3.7 ms · build 0.01 ms
+load 3.6 ms · build 0.01 ms
 first encode 0.35 ms · first decode 0.19 ms
 devalue@6.0.3</title>
 <text class="label" x="20" y="265">devalue</text>
 <text class="sublabel" x="20" y="280">stringify · parse</text>
-<path class="bar" d="M217,261H310.12440000000004A4,4 0 0 1 314.12440000000004,265V271A4,4 0 0 1 310.12440000000004,275H217Z"/>
-<text class="value" x="320.12440000000004" y="274">4.2 ms</text>
+<path class="bar" d="M217,261H308.40315A4,4 0 0 1 312.40315,265V271A4,4 0 0 1 308.40315,275H217Z"/>
+<text class="value" x="318.40315" y="274">4.2 ms</text>
 </g>
 <g><title>BSON · serialize · deserialize
-4.5 ms in total
+4.4 ms in total
 load 3.7 ms · build 0.01 ms
 first encode 0.37 ms · first decode 0.42 ms
 bson@7.3.3</title>
 <text class="label" x="20" y="305">BSON</text>
 <text class="sublabel" x="20" y="320">serialize · deserialize</text>
-<path class="bar" d="M217,301H315.70124999999996A4,4 0 0 1 319.70124999999996,305V311A4,4 0 0 1 315.70124999999996,315H217Z"/>
-<text class="value" x="325.70124999999996" y="314">4.5 ms</text>
+<path class="bar" d="M217,301H315.05865A4,4 0 0 1 319.05865,305V311A4,4 0 0 1 315.05865,315H217Z"/>
+<text class="value" x="325.05865" y="314">4.4 ms</text>
 </g>
 <g><title>cbor-x · records
 4.5 ms in total
@@ -111,38 +111,38 @@ first encode 0.45 ms · first decode 0.34 ms
 cbor-x@1.6.6</title>
 <text class="label" x="20" y="345">cbor-x</text>
 <text class="sublabel" x="20" y="360">records</text>
-<path class="bar" d="M217,341H316.275A4,4 0 0 1 320.275,345V351A4,4 0 0 1 316.275,355H217Z"/>
-<text class="value" x="326.275" y="354">4.5 ms</text>
+<path class="bar" d="M217,341H316.9176A4,4 0 0 1 320.9176,345V351A4,4 0 0 1 316.9176,355H217Z"/>
+<text class="value" x="326.9176" y="354">4.5 ms</text>
+</g>
+<g><title>msgpackr · records, shared structures
+4.5 ms in total
+load 3.7 ms · build 0.02 ms
+first encode 0.46 ms · first decode 0.32 ms
+msgpackr@2.1.0</title>
+<text class="label" x="20" y="385">msgpackr</text>
+<text class="sublabel" x="20" y="400">records, shared structures</text>
+<path class="bar" d="M217,381H316.98645A4,4 0 0 1 320.98645,385V391A4,4 0 0 1 316.98645,395H217Z"/>
+<text class="value" x="326.98645" y="394">4.5 ms</text>
 </g>
 <g><title>superjson · stringify · parse
-4.7 ms in total
+4.6 ms in total
 load 4.2 ms · build 0.01 ms
 first encode 0.43 ms · first decode 0.03 ms
 superjson@2.2.6</title>
-<text class="label" x="20" y="385">superjson</text>
-<text class="sublabel" x="20" y="400">stringify · parse</text>
-<path class="bar" d="M217,381H320.0847A4,4 0 0 1 324.0847,385V391A4,4 0 0 1 320.0847,395H217Z"/>
-<text class="value" x="330.0847" y="394">4.7 ms</text>
-</g>
-<g><title>msgpackr · records, shared structures
-4.9 ms in total
-load 4.0 ms · build 0.02 ms
-first encode 0.48 ms · first decode 0.33 ms
-msgpackr@2.1.0</title>
-<text class="label" x="20" y="425">msgpackr</text>
-<text class="sublabel" x="20" y="440">records, shared structures</text>
-<path class="bar" d="M217,421H325.0419A4,4 0 0 1 329.0419,425V431A4,4 0 0 1 325.0419,435H217Z"/>
-<text class="value" x="335.0419" y="434">4.9 ms</text>
+<text class="label" x="20" y="425">superjson</text>
+<text class="sublabel" x="20" y="440">stringify · parse</text>
+<path class="bar" d="M217,421H319.3962A4,4 0 0 1 323.3962,425V431A4,4 0 0 1 319.3962,435H217Z"/>
+<text class="value" x="329.3962" y="434">4.6 ms</text>
 </g>
 <g><title>protoarray · codegen, from a snapshot
-5.5 ms in total
-load 3.3 ms · build 2.0 ms
+5.4 ms in total
+load 3.2 ms · build 2.0 ms
 first encode 0.10 ms · first decode 0.12 ms
-@alexify/protoarray@3.0.0 (abe9986)</title>
+@alexify/protoarray@3.1.0 (1153d43)</title>
 <text class="label primary" x="20" y="465">protoarray</text>
 <text class="sublabel" x="20" y="480">codegen, from a snapshot</text>
-<path class="bar primary" d="M217,461H339.61515A4,4 0 0 1 343.61515,465V471A4,4 0 0 1 339.61515,475H217Z"/>
-<text class="value" x="349.61515" y="474">5.5 ms</text>
+<path class="bar primary" d="M217,461H337.87095A4,4 0 0 1 341.87095,465V471A4,4 0 0 1 337.87095,475H217Z"/>
+<text class="value" x="347.87095" y="474">5.4 ms</text>
 </g>
 <g><title>avsc · Type.forSchema
 6.5 ms in total
@@ -151,58 +151,58 @@ first encode 0.14 ms · first decode 0.13 ms
 avsc@5.7.9</title>
 <text class="label" x="20" y="505">avsc</text>
 <text class="sublabel" x="20" y="520">Type.forSchema</text>
-<path class="bar" d="M217,501H362.93235A4,4 0 0 1 366.93235,505V511A4,4 0 0 1 362.93235,515H217Z"/>
-<text class="value" x="372.93235" y="514">6.5 ms</text>
+<path class="bar" d="M217,501H362.5881A4,4 0 0 1 366.5881,505V511A4,4 0 0 1 362.5881,515H217Z"/>
+<text class="value" x="372.5881" y="514">6.5 ms</text>
 </g>
 <g><title>protobufjs · reflection, Root.fromJSON
-11.6 ms in total
-load 7.9 ms · build 1.2 ms
+11.3 ms in total
+load 7.8 ms · build 1.0 ms
 first encode 2.3 ms · first decode 0.25 ms
 protobufjs@8.8.1</title>
 <text class="label" x="20" y="545">protobufjs</text>
 <text class="sublabel" x="20" y="560">reflection, Root.fromJSON</text>
-<path class="bar" d="M217,541H479.65605A4,4 0 0 1 483.65605,545V551A4,4 0 0 1 479.65605,555H217Z"/>
-<text class="value" x="489.65605" y="554">12 ms</text>
+<path class="bar" d="M217,541H473.27594999999997A4,4 0 0 1 477.27594999999997,545V551A4,4 0 0 1 473.27594999999997,555H217Z"/>
+<text class="value" x="483.27594999999997" y="554">11 ms</text>
 </g>
 <g><title>protoarray · closures, no eval
-12.0 ms in total
-load 8.9 ms · build 2.8 ms
+11.8 ms in total
+load 8.8 ms · build 2.8 ms
 first encode 0.09 ms · first decode 0.13 ms
-@alexify/protoarray@3.0.0 (abe9986)</title>
+@alexify/protoarray@3.1.0 (1153d43)</title>
 <text class="label secondary" x="20" y="585">protoarray</text>
 <text class="sublabel" x="20" y="600">closures, no eval</text>
-<path class="bar secondary" d="M217,581H487.96395A4,4 0 0 1 491.96395,585V591A4,4 0 0 1 487.96395,595H217Z"/>
-<text class="value" x="497.96395" y="594">12 ms</text>
+<path class="bar secondary" d="M217,581H483.7641A4,4 0 0 1 487.7641,585V591A4,4 0 0 1 483.7641,595H217Z"/>
+<text class="value" x="493.7641" y="594">12 ms</text>
 </g>
 <g><title>protoarray · codegen
-12.8 ms in total
-load 9.3 ms · build 3.2 ms
-first encode 0.10 ms · first decode 0.12 ms
-@alexify/protoarray@3.0.0 (abe9986)</title>
+12.0 ms in total
+load 8.8 ms · build 3.1 ms
+first encode 0.10 ms · first decode 0.11 ms
+@alexify/protoarray@3.1.0 (1153d43)</title>
 <text class="label secondary" x="20" y="625">protoarray</text>
 <text class="sublabel" x="20" y="640">codegen</text>
-<path class="bar secondary" d="M217,621H507.6321A4,4 0 0 1 511.6321,625V631A4,4 0 0 1 507.6321,635H217Z"/>
-<text class="value" x="517.6321" y="634">13 ms</text>
+<path class="bar secondary" d="M217,621H488.95079999999996A4,4 0 0 1 492.95079999999996,625V631A4,4 0 0 1 488.95079999999996,635H217Z"/>
+<text class="value" x="498.95079999999996" y="634">12 ms</text>
 </g>
 <g><title>protoarray · binary wire
-14.6 ms in total
+14.7 ms in total
 load 10.2 ms · build 3.1 ms
-first encode 1.1 ms · first decode 0.21 ms
-@alexify/protoarray@3.0.0 (abe9986)</title>
+first encode 1.2 ms · first decode 0.20 ms
+@alexify/protoarray@3.1.0 (4f539a6)</title>
 <text class="label secondary" x="20" y="665">protoarray</text>
 <text class="sublabel" x="20" y="680">binary wire</text>
-<path class="bar secondary" d="M217,661H548.7585A4,4 0 0 1 552.7585,665V671A4,4 0 0 1 548.7585,675H217Z"/>
-<text class="value" x="558.7585" y="674">15 ms</text>
+<path class="bar secondary" d="M217,661H549.8830499999999A4,4 0 0 1 553.8830499999999,665V671A4,4 0 0 1 549.8830499999999,675H217Z"/>
+<text class="value" x="559.8830499999999" y="674">15 ms</text>
 </g>
 <g><title>protobuf-es · create · toBinary · fromBinary
-17.8 ms in total
-load 16.9 ms · build 0.28 ms
-first encode 0.56 ms · first decode 0.04 ms
+18.4 ms in total
+load 17.5 ms · build 0.28 ms
+first encode 0.57 ms · first decode 0.05 ms
 @bufbuild/protobuf@2.16.0</title>
 <text class="label" x="20" y="705">protobuf-es</text>
 <text class="sublabel" x="20" y="720">create · toBinary · fromBinary</text>
-<path class="bar" d="M217,701H621.1887A4,4 0 0 1 625.1887,705V711A4,4 0 0 1 621.1887,715H217Z"/>
-<text class="value" x="631.1887" y="714">18 ms</text>
+<path class="bar" d="M217,701H634.88985A4,4 0 0 1 638.88985,705V711A4,4 0 0 1 634.88985,715H217Z"/>
+<text class="value" x="644.88985" y="714">18 ms</text>
 </g>
 <g><title>fast-json-stringify · compiled stringify, JSON.parse
 18.8 ms in total
@@ -211,8 +211,8 @@ first encode 0.19 ms · first decode 0.01 ms
 fast-json-stringify@7.1.0</title>
 <text class="label" x="20" y="745">fast-json-stringify</text>
 <text class="sublabel" x="20" y="760">compiled stringify, JSON.parse</text>
-<path class="bar" d="M217,741H644.1387A4,4 0 0 1 648.1387,745V751A4,4 0 0 1 644.1387,755H217Z"/>
-<text class="value" x="654.1387" y="754">19 ms</text>
+<path class="bar" d="M217,741H644.46A4,4 0 0 1 648.46,745V751A4,4 0 0 1 644.46,755H217Z"/>
+<text class="value" x="654.46" y="754">19 ms</text>
 </g>
-<text class="caption" x="20" y="809">Apple M3 Max · 16 cores · Node v24.14.1 · 2026-11-28</text>
+<text class="caption" x="20" y="809">Apple M3 Max · 16 cores · Node v24.14.1 · 2026-12-17</text>
 </svg>

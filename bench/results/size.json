@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T20:43:43.412Z",
+  "generatedAt": "2026-12-17T16:58:55.871Z",
   "scenario": "single",
   "libraries": [
     {
@@ -7,10 +7,10 @@
       "name": "protoarray",
       "variant": "codegen, from a snapshot",
       "package": "@alexify/protoarray",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "family": "text",
-      "min": 69368,
-      "gzip": 24989,
+      "min": 69577,
+      "gzip": 25065,
       "note": "the schema built from its snapshot: a client without metaschema"
     },
     {
@@ -18,10 +18,10 @@
       "name": "protoarray",
       "variant": "codegen, metaschema definition",
       "package": "@alexify/protoarray",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "family": "text",
-      "min": 131731,
-      "gzip": 46789,
+      "min": 131940,
+      "gzip": 46869,
       "note": "protoarray and @alexify/metaschema, which reads the definition and validates values"
     },
     {
@@ -29,10 +29,10 @@
       "name": "protoarray",
       "variant": "binary wire, from a snapshot",
       "package": "@alexify/protoarray",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "family": "binary",
-      "min": 98801,
-      "gzip": 35126,
+      "min": 100123,
+      "gzip": 35647,
       "note": "the core and the ./binary subpath, the schema built from its snapshot"
     },
     {
@@ -40,10 +40,10 @@
       "name": "protoarray",
       "variant": "standalone module, no eval",
       "package": "@alexify/protoarray",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "family": "text",
-      "min": 20816,
-      "gzip": 7894,
+      "min": 20916,
+      "gzip": 7929,
       "note": "the module protoarray compile writes for this schema, with its inline runtime"
     },
     {

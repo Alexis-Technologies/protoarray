@@ -48,144 +48,144 @@
 <text class="tick" x="676" y="509" text-anchor="middle">100M</text>
 <line class="axis" x1="202" y1="93" x2="202" y2="493"/>
 <g><title>Flat object · 4 fields
-JSON, keyed object 6,627,411 ops/s
-generated code 8,492,900 ops/s
-closures 7,099,431 ops/s
-generated code ×1.28 the speed of JSON, closures ×1.07</title>
+JSON, keyed object 7,190,155 ops/s
+generated code 9,052,122 ops/s
+closures 7,738,627 ops/s
+generated code ×1.26 the speed of JSON, closures ×1.08</title>
 <text class="label" x="20" y="110">Flat object</text>
 <text class="sublabel" x="20" y="125">4 fields</text>
-<path class="bar" d="M202,97.5H485.7723368748308A4,4 0 0 1 489.7723368748308,101.5V102.5A4,4 0 0 1 485.7723368748308,106.5H202Z"/>
-<text class="value small" x="495.7723368748308" y="105.5">6.63M</text>
-<path class="bar primary" d="M202,108.5H502.79084965847056A4,4 0 0 1 506.79084965847056,112.5V113.5A4,4 0 0 1 502.79084965847056,117.5H202Z"/>
-<text class="value small" x="512.7908496584705" y="116.5">8.49M</text>
-<path class="bar secondary" d="M202,119.5H490.49331973041626A4,4 0 0 1 494.49331973041626,123.5V124.5A4,4 0 0 1 490.49331973041626,128.5H202Z"/>
-<text class="value small" x="500.49331973041626" y="127.5">7.1M</text>
+<path class="bar" d="M202,97.5H491.3646439235025A4,4 0 0 1 495.3646439235025,101.5V102.5A4,4 0 0 1 491.3646439235025,106.5H202Z"/>
+<text class="value small" x="501.3646439235025" y="105.5">7.19M</text>
+<path class="bar primary" d="M202,108.5H507.1665629673055A4,4 0 0 1 511.1665629673055,112.5V113.5A4,4 0 0 1 507.1665629673055,117.5H202Z"/>
+<text class="value small" x="517.1665629673055" y="116.5">9.05M</text>
+<path class="bar secondary" d="M202,119.5H496.4088984550318A4,4 0 0 1 500.4088984550318,123.5V124.5A4,4 0 0 1 496.4088984550318,128.5H202Z"/>
+<text class="value small" x="506.4088984550318" y="127.5">7.74M</text>
 </g>
 <g><title>Nested object · records, a list of orders
-JSON, keyed object 1,846,344 ops/s
-generated code 2,709,264 ops/s
-closures 1,976,510 ops/s
-generated code ×1.47 the speed of JSON, closures ×1.07</title>
+JSON, keyed object 1,983,928 ops/s
+generated code 2,809,280 ops/s
+closures 2,087,372 ops/s
+generated code ×1.42 the speed of JSON, closures ×1.05</title>
 <text class="label" x="20" y="150">Nested object</text>
 <text class="sublabel" x="20" y="165">records, a list of orders</text>
-<path class="bar" d="M202,137.5H398.07739387039004A4,4 0 0 1 402.07739387039004,141.5V142.5A4,4 0 0 1 398.07739387039004,146.5H202Z"/>
-<text class="value small" x="408.07739387039004" y="145.5">1.85M</text>
-<path class="bar primary" d="M202,148.5H424.39050954636366A4,4 0 0 1 428.39050954636366,152.5V153.5A4,4 0 0 1 424.39050954636366,157.5H202Z"/>
-<text class="value small" x="434.39050954636366" y="156.5">2.71M</text>
-<path class="bar secondary" d="M202,159.5H402.75204452231276A4,4 0 0 1 406.75204452231276,163.5V164.5A4,4 0 0 1 402.75204452231276,168.5H202Z"/>
-<text class="value small" x="412.75204452231276" y="167.5">1.98M</text>
+<path class="bar" d="M202,137.5H403.0090932815621A4,4 0 0 1 407.0090932815621,141.5V142.5A4,4 0 0 1 403.0090932815621,146.5H202Z"/>
+<text class="value small" x="413.0090932815621" y="145.5">1.98M</text>
+<path class="bar primary" d="M202,148.5H426.8780143204999A4,4 0 0 1 430.8780143204999,152.5V153.5A4,4 0 0 1 426.8780143204999,157.5H202Z"/>
+<text class="value small" x="436.8780143204999" y="156.5">2.81M</text>
+<path class="bar secondary" d="M202,159.5H406.49677686023495A4,4 0 0 1 410.49677686023495,163.5V164.5A4,4 0 0 1 406.49677686023495,168.5H202Z"/>
+<text class="value small" x="416.49677686023495" y="167.5">2.09M</text>
 </g>
 <g><title>Sparse object · 3 of 20 fields
-JSON, keyed object 8,787,784 ops/s
-generated code 9,147,130 ops/s
-closures 4,226,904 ops/s
-generated code ×1.04 the speed of JSON, closures ×0.48</title>
+JSON, keyed object 9,051,635 ops/s
+generated code 9,229,867 ops/s
+closures 4,351,621 ops/s
+generated code ×1.02 the speed of JSON, closures ×0.48</title>
 <text class="label" x="20" y="190">Sparse object</text>
 <text class="sublabel" x="20" y="205">3 of 20 fields</text>
-<path class="bar" d="M202,177.5H505.1329410296957A4,4 0 0 1 509.1329410296957,181.5V182.5A4,4 0 0 1 505.1329410296957,186.5H202Z"/>
-<text class="value small" x="515.1329410296958" y="185.5">8.79M</text>
-<path class="bar primary" d="M202,188.5H507.88300651630374A4,4 0 0 1 511.88300651630374,192.5V193.5A4,4 0 0 1 507.88300651630374,197.5H202Z"/>
-<text class="value small" x="517.8830065163038" y="196.5">9.15M</text>
-<path class="bar secondary" d="M202,199.5H454.9115367341068A4,4 0 0 1 458.9115367341068,203.5V204.5A4,4 0 0 1 454.9115367341068,208.5H202Z"/>
-<text class="value small" x="464.9115367341068" y="207.5">4.23M</text>
+<path class="bar" d="M202,177.5H507.16287122274525A4,4 0 0 1 511.16287122274525,181.5V182.5A4,4 0 0 1 507.16287122274525,186.5H202Z"/>
+<text class="value small" x="517.1628712227453" y="185.5">9.05M</text>
+<path class="bar primary" d="M202,188.5H508.50087999394725A4,4 0 0 1 512.5008799939473,192.5V193.5A4,4 0 0 1 508.50087999394725,197.5H202Z"/>
+<text class="value small" x="518.5008799939473" y="196.5">9.23M</text>
+<path class="bar secondary" d="M202,199.5H456.90686809643427A4,4 0 0 1 460.90686809643427,203.5V204.5A4,4 0 0 1 456.90686809643427,208.5H202Z"/>
+<text class="value small" x="466.90686809643427" y="207.5">4.35M</text>
 </g>
 <g><title>Wide sparse object · 3 of 70 fields
-JSON, keyed object 8,721,796 ops/s
-generated code 7,885,065 ops/s
-closures 1,665,598 ops/s
-generated code ×0.90 the speed of JSON, closures ×0.19</title>
+JSON, keyed object 8,788,221 ops/s
+generated code 8,367,443 ops/s
+closures 1,649,710 ops/s
+generated code ×0.95 the speed of JSON, closures ×0.19</title>
 <text class="label" x="20" y="230">Wide sparse object</text>
 <text class="sublabel" x="20" y="245">3 of 70 fields</text>
-<path class="bar" d="M202,217.5H504.61573606280206A4,4 0 0 1 508.61573606280206,221.5V222.5A4,4 0 0 1 504.61573606280206,226.5H202Z"/>
-<text class="value small" x="514.6157360628021" y="225.5">8.72M</text>
-<path class="bar primary" d="M202,228.5H497.6952338855847A4,4 0 0 1 501.6952338855847,232.5V233.5A4,4 0 0 1 497.6952338855847,237.5H202Z"/>
-<text class="value small" x="507.6952338855847" y="236.5">7.89M</text>
-<path class="bar secondary" d="M202,239.5H391.00809012728485A4,4 0 0 1 395.00809012728485,243.5V244.5A4,4 0 0 1 391.00809012728485,248.5H202Z"/>
-<text class="value small" x="401.00809012728485" y="247.5">1.67M</text>
+<path class="bar" d="M202,217.5H505.1363532154346A4,4 0 0 1 509.1363532154346,221.5V222.5A4,4 0 0 1 505.1363532154346,226.5H202Z"/>
+<text class="value small" x="515.1363532154346" y="225.5">8.79M</text>
+<path class="bar primary" d="M202,228.5H501.7696564868666A4,4 0 0 1 505.7696564868666,232.5V233.5A4,4 0 0 1 501.7696564868666,237.5H202Z"/>
+<text class="value small" x="511.7696564868666" y="236.5">8.37M</text>
+<path class="bar secondary" d="M202,239.5H390.35040189967697A4,4 0 0 1 394.35040189967697,243.5V244.5A4,4 0 0 1 390.35040189967697,248.5H202Z"/>
+<text class="value small" x="400.35040189967697" y="247.5">1.65M</text>
 </g>
 <g><title>Typed object · enum, flags, date
-JSON, keyed object 3,986,500 ops/s
-generated code 6,261,150 ops/s
-closures 4,525,054 ops/s
-generated code ×1.57 the speed of JSON, closures ×1.14</title>
+JSON, keyed object 4,046,425 ops/s
+generated code 6,174,043 ops/s
+closures 4,493,407 ops/s
+generated code ×1.53 the speed of JSON, closures ×1.11</title>
 <text class="label" x="20" y="270">Typed object</text>
 <text class="sublabel" x="20" y="285">enum, flags, date</text>
-<path class="bar" d="M202,257.5H450.8934994118414A4,4 0 0 1 454.8934994118414,261.5V262.5A4,4 0 0 1 450.8934994118414,266.5H202Z"/>
-<text class="value small" x="460.8934994118414" y="265.5">3.99M</text>
-<path class="bar primary" d="M202,268.5H481.87134912967707A4,4 0 0 1 485.87134912967707,272.5V273.5A4,4 0 0 1 481.87134912967707,277.5H202Z"/>
-<text class="value small" x="491.87134912967707" y="276.5">6.26M</text>
-<path class="bar secondary" d="M202,279.5H459.5885550676701A4,4 0 0 1 463.5885550676701,283.5V284.5A4,4 0 0 1 459.5885550676701,288.5H202Z"/>
-<text class="value small" x="469.5885550676701" y="287.5">4.53M</text>
+<path class="bar" d="M202,257.5H451.9172962427465A4,4 0 0 1 455.9172962427465,261.5V262.5A4,4 0 0 1 451.9172962427465,266.5H202Z"/>
+<text class="value small" x="461.9172962427465" y="265.5">4.05M</text>
+<path class="bar primary" d="M202,268.5H480.9100046782364A4,4 0 0 1 484.9100046782364,272.5V273.5A4,4 0 0 1 480.9100046782364,277.5H202Z"/>
+<text class="value small" x="490.9100046782364" y="276.5">6.17M</text>
+<path class="bar secondary" d="M202,279.5H459.1069696899142A4,4 0 0 1 463.1069696899142,283.5V284.5A4,4 0 0 1 459.1069696899142,288.5H202Z"/>
+<text class="value small" x="469.1069696899142" y="287.5">4.49M</text>
 </g>
 <g><title>Tagged union · a wrpc packet
-JSON, keyed object 4,861,226 ops/s
-generated code 6,581,540 ops/s
-closures 5,575,224 ops/s
-generated code ×1.35 the speed of JSON, closures ×1.15</title>
+JSON, keyed object 4,795,407 ops/s
+generated code 6,806,575 ops/s
+closures 5,731,839 ops/s
+generated code ×1.42 the speed of JSON, closures ×1.20</title>
 <text class="label" x="20" y="310">Tagged union</text>
 <text class="sublabel" x="20" y="325">a wrpc packet</text>
-<path class="bar" d="M202,297.5H464.5058383019384A4,4 0 0 1 468.5058383019384,301.5V302.5A4,4 0 0 1 464.5058383019384,306.5H202Z"/>
-<text class="value small" x="474.5058383019384" y="305.5">4.86M</text>
-<path class="bar primary" d="M202,308.5H485.29574896749904A4,4 0 0 1 489.29574896749904,312.5V313.5A4,4 0 0 1 485.29574896749904,317.5H202Z"/>
-<text class="value small" x="495.29574896749904" y="316.5">6.58M</text>
-<path class="bar secondary" d="M202,319.5H473.9094467257864A4,4 0 0 1 477.9094467257864,323.5V324.5A4,4 0 0 1 473.9094467257864,328.5H202Z"/>
-<text class="value small" x="483.9094467257864" y="327.5">5.58M</text>
+<path class="bar" d="M202,297.5H463.57042471727715A4,4 0 0 1 467.57042471727715,301.5V302.5A4,4 0 0 1 463.57042471727715,306.5H202Z"/>
+<text class="value small" x="473.57042471727715" y="305.5">4.8M</text>
+<path class="bar primary" d="M202,308.5H487.6027242140222A4,4 0 0 1 491.6027242140222,312.5V313.5A4,4 0 0 1 487.6027242140222,317.5H202Z"/>
+<text class="value small" x="497.6027242140222" y="316.5">6.81M</text>
+<path class="bar secondary" d="M202,319.5H475.81044933329184A4,4 0 0 1 479.81044933329184,323.5V324.5A4,4 0 0 1 475.81044933329184,328.5H202Z"/>
+<text class="value small" x="485.81044933329184" y="327.5">5.73M</text>
 </g>
 <g><title>Money · decimals
-JSON, keyed object 6,564,200 ops/s
-generated code 13,377,654 ops/s
-closures 10,186,238 ops/s
-generated code ×2.04 the speed of JSON, closures ×1.55</title>
+JSON, keyed object 6,611,344 ops/s
+generated code 13,803,241 ops/s
+closures 10,362,593 ops/s
+generated code ×2.09 the speed of JSON, closures ×1.57</title>
 <text class="label" x="20" y="350">Money</text>
 <text class="sublabel" x="20" y="365">decimals</text>
-<path class="bar" d="M202,337.5H485.114725157803A4,4 0 0 1 489.114725157803,341.5V342.5A4,4 0 0 1 485.114725157803,346.5H202Z"/>
-<text class="value small" x="495.114725157803" y="345.5">6.56M</text>
-<path class="bar primary" d="M202,348.5H533.9680335469332A4,4 0 0 1 537.9680335469332,352.5V353.5A4,4 0 0 1 533.9680335469332,357.5H202Z"/>
-<text class="value small" x="543.9680335469332" y="356.5">13.4M</text>
-<path class="bar secondary" d="M202,359.5H515.2661834316118A4,4 0 0 1 519.2661834316118,363.5V364.5A4,4 0 0 1 515.2661834316118,368.5H202Z"/>
-<text class="value small" x="525.2661834316118" y="367.5">10.2M</text>
+<path class="bar" d="M202,337.5H485.6057812685177A4,4 0 0 1 489.6057812685177,341.5V342.5A4,4 0 0 1 485.6057812685177,346.5H202Z"/>
+<text class="value small" x="495.6057812685177" y="345.5">6.61M</text>
+<path class="bar primary" d="M202,348.5H536.1170091686977A4,4 0 0 1 540.1170091686977,352.5V353.5A4,4 0 0 1 536.1170091686977,357.5H202Z"/>
+<text class="value small" x="546.1170091686977" y="356.5">13.8M</text>
+<path class="bar secondary" d="M202,359.5H516.4440137079803A4,4 0 0 1 520.4440137079803,363.5V364.5A4,4 0 0 1 516.4440137079803,368.5H202Z"/>
+<text class="value small" x="526.4440137079803" y="367.5">10.4M</text>
 </g>
 <g><title>Wide flags · 70 names
-JSON, keyed object 6,835,176 ops/s
-generated code 1,667,327 ops/s
-closures 1,582,722 ops/s
-generated code ×0.24 the speed of JSON, closures ×0.23</title>
+JSON, keyed object 6,945,573 ops/s
+generated code 1,699,758 ops/s
+closures 1,689,523 ops/s
+generated code ×0.24 the speed of JSON, closures ×0.24</title>
 <text class="label" x="20" y="390">Wide flags</text>
 <text class="sublabel" x="20" y="405">70 names</text>
-<path class="bar" d="M202,377.5H487.89045287860887A4,4 0 0 1 491.89045287860887,381.5V382.5A4,4 0 0 1 487.89045287860887,386.5H202Z"/>
-<text class="value small" x="497.89045287860887" y="385.5">6.84M</text>
-<path class="bar primary" d="M202,388.5H391.0792837159782A4,4 0 0 1 395.0792837159782,392.5V393.5A4,4 0 0 1 391.0792837159782,397.5H202Z"/>
-<text class="value small" x="401.0792837159782" y="396.5">1.67M</text>
-<path class="bar secondary" d="M202,399.5H387.5059329841085A4,4 0 0 1 391.5059329841085,403.5V404.5A4,4 0 0 1 387.5059329841085,408.5H202Z"/>
-<text class="value small" x="397.5059329841085" y="407.5">1.58M</text>
+<path class="bar" d="M202,377.5H488.98987667718114A4,4 0 0 1 492.98987667718114,381.5V382.5A4,4 0 0 1 488.98987667718114,386.5H202Z"/>
+<text class="value small" x="498.98987667718114" y="385.5">6.95M</text>
+<path class="bar primary" d="M202,388.5H392.4011608331459A4,4 0 0 1 396.4011608331459,392.5V393.5A4,4 0 0 1 392.4011608331459,397.5H202Z"/>
+<text class="value small" x="402.4011608331459" y="396.5">1.7M</text>
+<path class="bar secondary" d="M202,399.5H391.9867291171639A4,4 0 0 1 395.9867291171639,403.5V404.5A4,4 0 0 1 391.9867291171639,408.5H202Z"/>
+<text class="value small" x="401.9867291171639" y="407.5">1.69M</text>
 </g>
 <g><title>Wide object · 128 fields
-JSON, keyed object 283,960 ops/s
-generated code 482,419 ops/s
-closures 242,753 ops/s
-generated code ×1.70 the speed of JSON, closures ×0.85</title>
+JSON, keyed object 289,171 ops/s
+generated code 488,970 ops/s
+closures 263,294 ops/s
+generated code ×1.69 the speed of JSON, closures ×0.91</title>
 <text class="label" x="20" y="430">Wide object</text>
 <text class="sublabel" x="20" y="445">128 fields</text>
-<path class="bar" d="M202,417.5H269.61463246533543A4,4 0 0 1 273.61463246533543,421.5V422.5A4,4 0 0 1 269.61463246533543,426.5H202Z"/>
-<text class="value small" x="279.61463246533543" y="425.5">284k</text>
-<path class="bar primary" d="M202,428.5H305.9810558465366A4,4 0 0 1 309.9810558465366,432.5V433.5A4,4 0 0 1 305.9810558465366,437.5H202Z"/>
-<text class="value small" x="315.9810558465366" y="436.5">482k</text>
-<path class="bar secondary" d="M202,439.5H258.8560077051726A4,4 0 0 1 262.8560077051726,443.5V444.5A4,4 0 0 1 258.8560077051726,448.5H202Z"/>
-<text class="value small" x="268.8560077051726" y="447.5">243k</text>
+<path class="bar" d="M202,417.5H270.8624484229112A4,4 0 0 1 274.8624484229112,421.5V422.5A4,4 0 0 1 270.8624484229112,426.5H202Z"/>
+<text class="value small" x="280.8624484229112" y="425.5">289k</text>
+<path class="bar primary" d="M202,428.5H306.90658988674124A4,4 0 0 1 310.90658988674124,432.5V433.5A4,4 0 0 1 306.90658988674124,437.5H202Z"/>
+<text class="value small" x="316.90658988674124" y="436.5">489k</text>
+<path class="bar secondary" d="M202,439.5H264.42967206287614A4,4 0 0 1 268.42967206287614,443.5V444.5A4,4 0 0 1 264.42967206287614,448.5H202Z"/>
+<text class="value small" x="274.42967206287614" y="447.5">263k</text>
 </g>
 <g><title>Bytes · 1 KB, base64
-JSON, keyed object 1,335,512 ops/s
-generated code 1,457,890 ops/s
-closures 1,412,438 ops/s
-generated code ×1.09 the speed of JSON, closures ×1.06</title>
+JSON, keyed object 1,368,283 ops/s
+generated code 1,465,159 ops/s
+closures 1,414,867 ops/s
+generated code ×1.07 the speed of JSON, closures ×1.03</title>
 <text class="label" x="20" y="470">Bytes</text>
 <text class="sublabel" x="20" y="485">1 KB, base64</text>
-<path class="bar" d="M202,457.5H375.85235155453324A4,4 0 0 1 379.85235155453324,461.5V462.5A4,4 0 0 1 375.85235155453324,466.5H202Z"/>
-<text class="value small" x="385.85235155453324" y="465.5">1.34M</text>
-<path class="bar primary" d="M202,468.5H381.8685116129874A4,4 0 0 1 385.8685116129874,472.5V473.5A4,4 0 0 1 381.8685116129874,477.5H202Z"/>
-<text class="value small" x="391.8685116129874" y="476.5">1.46M</text>
-<path class="bar secondary" d="M202,479.5H379.6951641312339A4,4 0 0 1 383.6951641312339,483.5V484.5A4,4 0 0 1 379.6951641312339,488.5H202Z"/>
-<text class="value small" x="389.6951641312339" y="487.5">1.41M</text>
+<path class="bar" d="M202,457.5H377.5157971258094A4,4 0 0 1 381.5157971258094,461.5V462.5A4,4 0 0 1 377.5157971258094,466.5H202Z"/>
+<text class="value small" x="387.5157971258094" y="465.5">1.37M</text>
+<path class="bar primary" d="M202,468.5H382.209791632067A4,4 0 0 1 386.209791632067,472.5V473.5A4,4 0 0 1 382.209791632067,477.5H202Z"/>
+<text class="value small" x="392.209791632067" y="476.5">1.47M</text>
+<path class="bar secondary" d="M202,479.5H379.8130675380901A4,4 0 0 1 383.8130675380901,483.5V484.5A4,4 0 0 1 379.8130675380901,488.5H202Z"/>
+<text class="value small" x="389.8130675380901" y="487.5">1.41M</text>
 </g>
-<text class="caption" x="20" y="534">pnpm bench, bench/baseline.json · Node v24.14.1 · 2026-11-27</text>
+<text class="caption" x="20" y="534">pnpm bench, bench/baseline.json · Node v24.14.1 · 2026-12-17</text>
 </svg>

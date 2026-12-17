@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="750" viewBox="0 0 760 750" role="img" aria-label="Long strings, release over release. Long Cyrillic strings. stringify and parse (toBinary and fromBinary on the binary wire), ops/s, linear scale, higher is better.">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="870" viewBox="0 0 760 870" role="img" aria-label="Long strings, release over release. Long Cyrillic strings. stringify and parse (toBinary and fromBinary on the binary wire), ops/s, linear scale, higher is better.">
 <style>
   text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
   .title { font-size: 15px; font-weight: 700; fill: #1b1c1e; }
@@ -37,17 +37,17 @@
 <text class="legend" x="35" y="93">encode</text>
 <rect class="bar secondary" x="88.4" y="84" width="10" height="10" rx="2"/>
 <text class="legend" x="103.4" y="93">decode</text>
-<line class="grid" x1="202" y1="110" x2="202" y2="674"/>
-<text class="tick" x="202" y="690" text-anchor="middle">0</text>
-<line class="grid" x1="320.5" y1="110" x2="320.5" y2="674"/>
-<text class="tick" x="320.5" y="690" text-anchor="middle">1M</text>
-<line class="grid" x1="439" y1="110" x2="439" y2="674"/>
-<text class="tick" x="439" y="690" text-anchor="middle">2M</text>
-<line class="grid" x1="557.5" y1="110" x2="557.5" y2="674"/>
-<text class="tick" x="557.5" y="690" text-anchor="middle">3M</text>
-<line class="grid" x1="676" y1="110" x2="676" y2="674"/>
-<text class="tick" x="676" y="690" text-anchor="middle">4M</text>
-<line class="axis" x1="202" y1="110" x2="202" y2="674"/>
+<line class="grid" x1="202" y1="110" x2="202" y2="794"/>
+<text class="tick" x="202" y="810" text-anchor="middle">0</text>
+<line class="grid" x1="320.5" y1="110" x2="320.5" y2="794"/>
+<text class="tick" x="320.5" y="810" text-anchor="middle">1M</text>
+<line class="grid" x1="439" y1="110" x2="439" y2="794"/>
+<text class="tick" x="439" y="810" text-anchor="middle">2M</text>
+<line class="grid" x1="557.5" y1="110" x2="557.5" y2="794"/>
+<text class="tick" x="557.5" y="810" text-anchor="middle">3M</text>
+<line class="grid" x1="676" y1="110" x2="676" y2="794"/>
+<text class="tick" x="676" y="810" text-anchor="middle">4M</text>
+<line class="axis" x1="202" y1="110" x2="202" y2="794"/>
 <text class="group" x="20" y="128">GENERATED CODE</text>
 <g><title>1.0.0
 encode 2,239,226 ops/s · 447 ns
@@ -85,83 +85,110 @@ decode 2,262,314 ops/s · 442 ns</title>
 <path class="bar secondary" d="M202,279H466.084209A4,4 0 0 1 470.084209,283V284A4,4 0 0 1 466.084209,288H202Z"/>
 <text class="value small" x="476.084209" y="287">2.26M</text>
 </g>
-<g><title>3.0.0 · this release
+<g><title>3.0.0
 encode 2,399,747 ops/s · 417 ns
 decode 2,284,996 ops/s · 438 ns</title>
-<text class="label" x="20" y="315">3.0.0</text>
-<text class="sublabel" x="20" y="330">this release</text>
+<text class="label" x="20" y="322">3.0.0</text>
 <path class="bar primary" d="M202,308H482.3700195A4,4 0 0 1 486.3700195,312V313A4,4 0 0 1 482.3700195,317H202Z"/>
 <text class="value small" x="492.3700195" y="316">2.4M</text>
 <path class="bar secondary" d="M202,319H468.772026A4,4 0 0 1 472.772026,323V324A4,4 0 0 1 468.772026,328H202Z"/>
 <text class="value small" x="478.772026" y="327">2.28M</text>
 </g>
-<text class="group" x="20" y="356">CLOSURES, NO EVAL</text>
+<g><title>3.1.0 · this release
+encode 2,510,355 ops/s · 398 ns
+decode 2,309,222 ops/s · 433 ns</title>
+<text class="label" x="20" y="355">3.1.0</text>
+<text class="sublabel" x="20" y="370">this release</text>
+<path class="bar primary" d="M202,348H495.47706750000003A4,4 0 0 1 499.47706750000003,352V353A4,4 0 0 1 495.47706750000003,357H202Z"/>
+<text class="value small" x="505.47706750000003" y="356">2.51M</text>
+<path class="bar secondary" d="M202,359H471.642807A4,4 0 0 1 475.642807,363V364A4,4 0 0 1 471.642807,368H202Z"/>
+<text class="value small" x="481.642807" y="367">2.31M</text>
+</g>
+<text class="group" x="20" y="396">CLOSURES, NO EVAL</text>
 <g><title>1.0.0
 encode 2,323,593 ops/s · 430 ns
 decode 2,078,039 ops/s · 481 ns</title>
-<text class="label" x="20" y="390">1.0.0</text>
-<path class="bar primary" d="M202,376H473.34577049999996A4,4 0 0 1 477.34577049999996,380V381A4,4 0 0 1 473.34577049999996,385H202Z"/>
-<text class="value small" x="483.34577049999996" y="384">2.32M</text>
-<path class="bar secondary" d="M202,387H444.24762150000004A4,4 0 0 1 448.24762150000004,391V392A4,4 0 0 1 444.24762150000004,396H202Z"/>
-<text class="value small" x="454.24762150000004" y="395">2.08M</text>
+<text class="label" x="20" y="430">1.0.0</text>
+<path class="bar primary" d="M202,416H473.34577049999996A4,4 0 0 1 477.34577049999996,420V421A4,4 0 0 1 473.34577049999996,425H202Z"/>
+<text class="value small" x="483.34577049999996" y="424">2.32M</text>
+<path class="bar secondary" d="M202,427H444.24762150000004A4,4 0 0 1 448.24762150000004,431V432A4,4 0 0 1 444.24762150000004,436H202Z"/>
+<text class="value small" x="454.24762150000004" y="435">2.08M</text>
 </g>
 <g><title>1.1.0
 encode 2,253,371 ops/s · 444 ns
 decode 2,030,902 ops/s · 492 ns</title>
-<text class="label" x="20" y="430">1.1.0</text>
-<path class="bar primary" d="M202,416H465.0244635A4,4 0 0 1 469.0244635,420V421A4,4 0 0 1 465.0244635,425H202Z"/>
-<text class="value small" x="475.0244635" y="424">2.25M</text>
-<path class="bar secondary" d="M202,427H438.66188700000004A4,4 0 0 1 442.66188700000004,431V432A4,4 0 0 1 438.66188700000004,436H202Z"/>
-<text class="value small" x="448.66188700000004" y="435">2.03M</text>
+<text class="label" x="20" y="470">1.1.0</text>
+<path class="bar primary" d="M202,456H465.0244635A4,4 0 0 1 469.0244635,460V461A4,4 0 0 1 465.0244635,465H202Z"/>
+<text class="value small" x="475.0244635" y="464">2.25M</text>
+<path class="bar secondary" d="M202,467H438.66188700000004A4,4 0 0 1 442.66188700000004,471V472A4,4 0 0 1 438.66188700000004,476H202Z"/>
+<text class="value small" x="448.66188700000004" y="475">2.03M</text>
 </g>
 <g><title>2.0.0
 encode 2,364,990 ops/s · 423 ns
 decode 2,166,970 ops/s · 461 ns</title>
-<text class="label" x="20" y="470">2.0.0</text>
-<path class="bar primary" d="M202,456H478.25131500000003A4,4 0 0 1 482.25131500000003,460V461A4,4 0 0 1 478.25131500000003,465H202Z"/>
-<text class="value small" x="488.25131500000003" y="464">2.36M</text>
-<path class="bar secondary" d="M202,467H454.785945A4,4 0 0 1 458.785945,471V472A4,4 0 0 1 454.785945,476H202Z"/>
-<text class="value small" x="464.785945" y="475">2.17M</text>
+<text class="label" x="20" y="510">2.0.0</text>
+<path class="bar primary" d="M202,496H478.25131500000003A4,4 0 0 1 482.25131500000003,500V501A4,4 0 0 1 478.25131500000003,505H202Z"/>
+<text class="value small" x="488.25131500000003" y="504">2.36M</text>
+<path class="bar secondary" d="M202,507H454.785945A4,4 0 0 1 458.785945,511V512A4,4 0 0 1 454.785945,516H202Z"/>
+<text class="value small" x="464.785945" y="515">2.17M</text>
 </g>
 <g><title>2.1.0
 encode 2,392,475 ops/s · 418 ns
 decode 2,102,740 ops/s · 476 ns</title>
-<text class="label" x="20" y="510">2.1.0</text>
-<path class="bar primary" d="M202,496H481.5082875A4,4 0 0 1 485.5082875,500V501A4,4 0 0 1 481.5082875,505H202Z"/>
-<text class="value small" x="491.5082875" y="504">2.39M</text>
-<path class="bar secondary" d="M202,507H447.17468999999994A4,4 0 0 1 451.17468999999994,511V512A4,4 0 0 1 447.17468999999994,516H202Z"/>
-<text class="value small" x="457.17468999999994" y="515">2.1M</text>
+<text class="label" x="20" y="550">2.1.0</text>
+<path class="bar primary" d="M202,536H481.5082875A4,4 0 0 1 485.5082875,540V541A4,4 0 0 1 481.5082875,545H202Z"/>
+<text class="value small" x="491.5082875" y="544">2.39M</text>
+<path class="bar secondary" d="M202,547H447.17468999999994A4,4 0 0 1 451.17468999999994,551V552A4,4 0 0 1 447.17468999999994,556H202Z"/>
+<text class="value small" x="457.17468999999994" y="555">2.1M</text>
 </g>
-<g><title>3.0.0 · this release
+<g><title>3.0.0
 encode 2,359,926 ops/s · 424 ns
 decode 2,167,762 ops/s · 461 ns</title>
-<text class="label" x="20" y="543">3.0.0</text>
-<text class="sublabel" x="20" y="558">this release</text>
-<path class="bar primary" d="M202,536H477.651231A4,4 0 0 1 481.651231,540V541A4,4 0 0 1 477.651231,545H202Z"/>
-<text class="value small" x="487.651231" y="544">2.36M</text>
-<path class="bar secondary" d="M202,547H454.879797A4,4 0 0 1 458.879797,551V552A4,4 0 0 1 454.879797,556H202Z"/>
-<text class="value small" x="464.879797" y="555">2.17M</text>
+<text class="label" x="20" y="590">3.0.0</text>
+<path class="bar primary" d="M202,576H477.651231A4,4 0 0 1 481.651231,580V581A4,4 0 0 1 477.651231,585H202Z"/>
+<text class="value small" x="487.651231" y="584">2.36M</text>
+<path class="bar secondary" d="M202,587H454.879797A4,4 0 0 1 458.879797,591V592A4,4 0 0 1 454.879797,596H202Z"/>
+<text class="value small" x="464.879797" y="595">2.17M</text>
 </g>
-<text class="group" x="20" y="584">BINARY WIRE, GENERATED CODE</text>
+<g><title>3.1.0 · this release
+encode 2,381,383 ops/s · 420 ns
+decode 2,163,566 ops/s · 462 ns</title>
+<text class="label" x="20" y="623">3.1.0</text>
+<text class="sublabel" x="20" y="638">this release</text>
+<path class="bar primary" d="M202,616H480.1938855A4,4 0 0 1 484.1938855,620V621A4,4 0 0 1 480.1938855,625H202Z"/>
+<text class="value small" x="490.1938855" y="624">2.38M</text>
+<path class="bar secondary" d="M202,627H454.382571A4,4 0 0 1 458.382571,631V632A4,4 0 0 1 454.382571,636H202Z"/>
+<text class="value small" x="464.382571" y="635">2.16M</text>
+</g>
+<text class="group" x="20" y="664">BINARY WIRE, GENERATED CODE</text>
 <g><title>2.1.0
 encode 2,584,136 ops/s · 387 ns
 decode 3,062,445 ops/s · 327 ns</title>
-<text class="label" x="20" y="618">2.1.0</text>
-<path class="bar primary" d="M202,604H504.220116A4,4 0 0 1 508.220116,608V609A4,4 0 0 1 504.220116,613H202Z"/>
-<text class="value small" x="514.220116" y="612">2.58M</text>
-<path class="bar secondary" d="M202,615H560.8997325A4,4 0 0 1 564.8997325,619V620A4,4 0 0 1 560.8997325,624H202Z"/>
-<text class="value small" x="570.8997325" y="623">3.06M</text>
+<text class="label" x="20" y="698">2.1.0</text>
+<path class="bar primary" d="M202,684H504.220116A4,4 0 0 1 508.220116,688V689A4,4 0 0 1 504.220116,693H202Z"/>
+<text class="value small" x="514.220116" y="692">2.58M</text>
+<path class="bar secondary" d="M202,695H560.8997325A4,4 0 0 1 564.8997325,699V700A4,4 0 0 1 560.8997325,704H202Z"/>
+<text class="value small" x="570.8997325" y="703">3.06M</text>
 </g>
-<g><title>3.0.0 · this release
+<g><title>3.0.0
 encode 2,660,133 ops/s · 376 ns
 decode 3,076,211 ops/s · 325 ns</title>
-<text class="label" x="20" y="651">3.0.0</text>
-<text class="sublabel" x="20" y="666">this release</text>
-<path class="bar primary" d="M202,644H513.2257605A4,4 0 0 1 517.2257605,648V649A4,4 0 0 1 513.2257605,653H202Z"/>
-<text class="value small" x="523.2257605" y="652">2.66M</text>
-<path class="bar secondary" d="M202,655H562.5310035A4,4 0 0 1 566.5310035,659V660A4,4 0 0 1 562.5310035,664H202Z"/>
-<text class="value small" x="572.5310035" y="663">3.08M</text>
+<text class="label" x="20" y="738">3.0.0</text>
+<path class="bar primary" d="M202,724H513.2257605A4,4 0 0 1 517.2257605,728V729A4,4 0 0 1 513.2257605,733H202Z"/>
+<text class="value small" x="523.2257605" y="732">2.66M</text>
+<path class="bar secondary" d="M202,735H562.5310035A4,4 0 0 1 566.5310035,739V740A4,4 0 0 1 562.5310035,744H202Z"/>
+<text class="value small" x="572.5310035" y="743">3.08M</text>
 </g>
-<text class="caption" x="20" y="715">Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each release, backend and scenario in a fresh</text>
-<text class="caption" x="20" y="731">process · 2026-11-28</text>
+<g><title>3.1.0 · this release
+encode 2,554,478 ops/s · 391 ns
+decode 3,031,975 ops/s · 330 ns</title>
+<text class="label" x="20" y="771">3.1.0</text>
+<text class="sublabel" x="20" y="786">this release</text>
+<path class="bar primary" d="M202,764H500.705643A4,4 0 0 1 504.705643,768V769A4,4 0 0 1 500.705643,773H202Z"/>
+<text class="value small" x="510.705643" y="772">2.55M</text>
+<path class="bar secondary" d="M202,775H557.2890375A4,4 0 0 1 561.2890375,779V780A4,4 0 0 1 557.2890375,784H202Z"/>
+<text class="value small" x="567.2890375" y="783">3.03M</text>
+</g>
+<text class="caption" x="20" y="835">Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each release, backend and scenario in a fresh</text>
+<text class="caption" x="20" y="851">process · 2026-12-17</text>
 </svg>

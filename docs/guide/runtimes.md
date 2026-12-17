@@ -131,7 +131,7 @@ without validating them; a client that receives snapshots needs none of it (see
 
 ## Node.js versions and browsers
 
-Node.js 18 and newer; the test matrix runs 18, 20, 22 and 24. Browsers need `Symbol.for`,
+Node.js 18 and newer; the test matrix runs 18, 20, 22, 24 and 26. Browsers need `Symbol.for`,
 `Object.create(null)`, spread and `??`, which every evergreen browser has had for years. The
 browser bundle is the same code: `package.json` maps `index.js` to `browser.js`.
 

@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 const esbuild = require('esbuild');
 
+const { withoutNativeBase64 } = require('../support/base64.js');
 const { define, named } = require('../support/schema.js');
 
 const ROOT = path.join(__dirname, '../..');
@@ -155,7 +156,10 @@ describe('Bundle', () => {
     const Blob = Schema.from(snapshotOf({ data: 'bytes' }));
     const bytes = vm.runInContext('new Uint8Array(1)', context);
     assert.throws(() => Blob.encode({ data: bytes }), { name: 'ReferenceError' });
-    assert.throws(() => Blob.encode({ data: new Uint8Array(1) }), { name: 'ReferenceError' });
+    // Bytes of this realm bring its methods along, and Node.js 26 has native base64.
+    withoutNativeBase64(() => {
+      assert.throws(() => Blob.encode({ data: new Uint8Array(1) }), { name: 'ReferenceError' });
+    });
   });
 
   // The subpaths bundle with the core and share its Schema class: one copy of

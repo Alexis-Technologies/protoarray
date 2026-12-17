@@ -1,15 +1,47 @@
 # With wrpc
 
-[`@alexify/wrpc`](https://wrpc.vercel.app/) sends JSON packets over WebSocket, HTTP, SSE and
-more. Its packet `codec` option takes an object with `encode(packet) → text` and
-`decode(text) → packet`, the same on both sides of the wire. Every wrpc packet carries its kind in
-`type`, which is exactly what a protoarray union picks its branch by, so a packet travels as its
-tag and its fields: `{ type: 'call', id: '7', method: 'chat/send', args: { text: 'hi' } }` becomes
-`[0,"7","chat/send",{"text":"hi"}]`.
+[`@alexify/wrpc`](https://wrpc.vercel.app/) sends packets over WebSocket, HTTP, SSE and more. Since
+wrpc 4.0 it ships the official protoarray codec, `@alexify/wrpc/protoarray`: put it in the `codec`
+option of a server and of a client, and the two ends of every connection **negotiate** it. Every
+wrpc packet carries its kind in `type`, which is what a protoarray union picks its branch by, so a
+packet travels as its tag and its fields: `{ type: 'call', id: '7', method: 'chat/send', args: {
+text: 'hi' } }` becomes `[0,"7","chat/send",{"text":"hi"}]`.
 
-::: tip
-An official codec will ship with wrpc itself. Until then, the schema below is the shape to build
-one from, and the code after it is a codec that runs wrpc's own codec tests.
+```js
+const { protoarrayCodec } = require('@alexify/wrpc/protoarray');
+
+new Server({ router, codec: protoarrayCodec() });
+const client = await WrpcClient.connect(url, { codec: protoarrayCodec() });
+```
+
+- **Negotiated, never assumed.** Each end offers the tokens it speaks — `pa.t.<id>` for the text
+  wire, `pa.b.<id>` for the binary one, `<id>` the id of a version of wrpc's envelope schema — and
+  the server picks; a peer that offers nothing, every wrpc release before 4.0 among them, is spoken
+  to in JSON.
+- **No protoarray at run time.** The envelope's codecs ship with wrpc as a standalone module this
+  library wrote ([Standalone modules](/guide/standalone)). Inject protoarray —
+  `protoarrayCodec({ protoarray, binary })` — to have it read the same snapshots, and to type
+  payloads.
+- **Typed payloads.** A procedure whose `input` and `output` are metaschema Schemas can have its
+  payloads written by them too — `["Ada",36]` for `{ name: 'Ada', age: 36 }` — where both ends hold
+  the same schema (the same `id`). A client gets the schemas from the server's introspection, or
+  from the codecs `wrpc types --protoarray` writes, a standalone module like the envelope's.
+- **The evolution rules hold.** The envelope only appends branches and fields, checked with
+  [`compatible`](/guide/evolution) in wrpc's own tests, so two ends of different releases settle
+  on the newest version both know.
+
+wrpc's guide has the rest: [the protoarray codec](https://wrpc.vercel.app/guide/protoarray), and
+how each carrier negotiates it in its
+[protocol reference](https://wrpc.vercel.app/reference/protocol#packet-codecs).
+
+## A codec of your own (wrpc 3.x)
+
+::: info Legacy
+Before wrpc 4.0 a codec had no negotiation: wrpc's `codec` option took an object with
+`encode(packet) → text` and `decode(text) → packet`, the same on both sides of the wire. The schema
+below is the shape such a codec was built from — it lists wrpc 2's packets and misses the fields
+later releases added (`auth`, `cancel`, `pace`, a stream's `limit`, `pt`). On wrpc 4.0 use
+`@alexify/wrpc/protoarray` instead.
 :::
 
 ```js
@@ -87,7 +119,7 @@ A few things to know:
   array of such arrays.
 - **Only the fields in the schema travel.** protoarray drops the keys a schema does not have, so
   the schema has to list every field the wrpc version you run sends; that is the job the official
-  codec will take over. A field a decoded packet does not have comes back as `null`, which wrpc
+  codec took over. A field a decoded packet does not have comes back as `null`, which wrpc
   reads as absent.
 - **Branches and tags are positions.** Add packet types and fields at the end, as the
   [evolution rules](/guide/evolution#unions) say, and give both peers the same schema: a codec has

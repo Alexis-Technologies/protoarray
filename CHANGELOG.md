@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **With wrpc** shows the official codec wrpc 4.0 ships, `@alexify/wrpc/protoarray`: negotiated
+  per connection, with the envelope's codecs as a standalone module this library wrote, and typed
+  payloads. The hand-built codec of a wrpc 3.x stays below it, marked legacy.
+
 ## [3.0.0] - 2026-11-29
 
 3.0 gives every error a code of the form every Alexis library uses, `ALX_ERR_*`, and `Error`'s

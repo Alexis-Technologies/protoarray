@@ -148,6 +148,14 @@ describe('Platform', () => {
       const read = utf8.toString('utf8');
       assert.equal(RUNTIME.node.readUtf8(node, 5, 5 + utf8.length), read);
       assert.equal(RUNTIME.browser.readUtf8(browser, 5, 5 + utf8.length), read);
+      if (!/[\ud800-\udfff]/.test(text.replace(/[\ud800-\udbff][\udc00-\udfff]/g, ''))) {
+        const into = new Uint8Array(utf8.length + 8);
+        const twin = new Uint8Array(utf8.length + 8);
+        assert.equal(RUNTIME.node.writeUtf8(into, text, 4), utf8.length);
+        assert.equal(RUNTIME.browser.writeUtf8(twin, text, 4), utf8.length);
+        assert.deepEqual(twin, into);
+        assert.deepEqual(into.subarray(4, 4 + utf8.length), new Uint8Array(utf8));
+      }
       const m = RUNTIME.node.writeUtf16(node, text, 3);
       assert.equal(RUNTIME.browser.writeUtf16(browser, text, 3), m);
       assert.equal(m, text.length * 2);
@@ -199,6 +207,7 @@ describe('Platform', () => {
       delete require.cache[file];
     }
     assert.equal(loaded.readUtf8, browser.readUtf8);
+    assert.equal(loaded.writeUtf8, browser.writeUtf8);
     assert.equal(loaded.writeUtf16, browser.writeUtf16);
     assert.equal(loaded.readUtf16, browser.readUtf16);
     const bytes = Uint8Array.of(0, 1, 2, 250, 251);

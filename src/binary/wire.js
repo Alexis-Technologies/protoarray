@@ -22,7 +22,7 @@
 
 // oxlint-disable-next-line max-lines-per-function
 const kernel = (runtime) => {
-  const { readUtf8, writeUtf16, readUtf16 } = runtime;
+  const { readUtf8, writeUtf8, writeUtf16, readUtf16 } = runtime;
 
   // A string of up to this many characters is written by a loop as UTF-8 (at
   // three bytes a character its doubled length still fits one varint byte);
@@ -77,17 +77,53 @@ const kernel = (runtime) => {
     return String.fromCharCode.apply(null, codes);
   };
 
+  // The bytes of an unsigned varint of `value`.
+  const uvarSize = (value) => {
+    let size = 1;
+    for (let rest = value; rest >= 0x80; rest = Math.floor(rest / 0x80)) size++;
+    return size;
+  };
+
+  // Whether a string has a UTF-8 form: no lone surrogate. The engine's own
+  // check where it has one (ES2024), the count below where it has not.
+  const isWellFormed = (text) =>
+    typeof text.isWellFormed === 'function' ? text.isWellFormed() : utf8Size(text) >= 0;
+
+  // The bytes of a string in UTF-8, or -1 for one that holds a lone
+  // surrogate, which UTF-8 has no form for: counted before the string is
+  // written, since its length goes first.
+  const utf8Size = (text) => {
+    let size = 0;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code < 0x80) size += 1;
+      else if (code < 0x800) size += 2;
+      else if (code < 0xd800 || code >= 0xe000) size += 3;
+      else {
+        if (code >= 0xdc00 || (text.charCodeAt(i + 1) & 0xfc00) !== 0xdc00) return -1;
+        i++;
+        size += 4;
+      }
+    }
+    return size;
+  };
+
   // A writer starts with a small buffer and doubles it as a message needs;
   // one grown past RETAIN_BYTES is let go after the message, so a rare large one
   // does not pin its memory for the life of the schema the writer is kept on.
   const INITIAL_BYTES = 1024;
   const RETAIN_BYTES = 1 << 20;
 
+  // `isUtf8`: a string past SHORT_CHARS is written as UTF-8 (the schema's
+  // `strings: 'utf8'`), counted first, rather than as UTF-16 through the
+  // runtime — the fewest bytes for Latin text, half of UTF-16's for ASCII.
+  // A reader reads either form at any length, so only the writer chooses.
   class Writer {
-    constructor() {
+    constructor(isUtf8 = false) {
       this.bytes = new Uint8Array(INITIAL_BYTES);
       this.view = new DataView(this.bytes.buffer);
       this.pos = 0;
+      this.isUtf8 = isUtf8;
     }
 
     reset() {
@@ -229,6 +265,19 @@ const kernel = (runtime) => {
         }
         bytes[this.pos] = (pos - start) << 1;
         this.pos = pos;
+        return;
+      }
+      if (this.isUtf8 && isWellFormed(text)) {
+        // Written after room for the longest length it can have, then the
+        // length before it — moved up to it where the length is shorter.
+        const room = uvarSize(length * 6);
+        this.ensure(room + length * 3);
+        const start = this.pos + room;
+        const bytes = writeUtf8(this.bytes, text, start);
+        const size = uvarSize(bytes * 2);
+        if (size < room) this.bytes.copyWithin(this.pos + size, start, start + bytes);
+        this.uvar(bytes * 2);
+        this.pos += bytes;
         return;
       }
       const size = length * 2;

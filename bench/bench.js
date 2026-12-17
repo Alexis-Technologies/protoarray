@@ -81,6 +81,15 @@ const compare = (results) => {
 const from = (definition, options) => Schema.from(definition, { metaschema, ...options });
 
 const FLAT = { name: 'string', age: 'number', email: 'string', active: 'boolean' };
+
+// A record of the strings a binary wire writes past 21 characters: an id, a
+// line of text, a URL.
+const LONG_STRINGS = { id: 'string', title: 'string', url: 'string' };
+const LONG_STRINGS_OBJECT = {
+  id: 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e',
+  title: 'A project with a reasonably long name, and a second clause',
+  url: 'https://example.com/projects/p_812/members?page=2&sort=name',
+};
 const NESTED = {
   id: 'number',
   name: { first: 'string', last: 'string' },
@@ -352,6 +361,10 @@ const scenariosOf = () => {
     ...pairs('sparse object (3 of 70)', SPARSE70, { sparse: true }, SPARSE70_OBJECT),
     ...pairs('wide flags (70 names)', WIDE_FLAGS, {}, WIDE_FLAGS_OBJECT),
     ...pairs('wide object (128 fields)', WIDE128, {}, WIDE128_OBJECT),
+    // Strings past 21 characters on the binary wire: UTF-16 through the
+    // runtime (the default), and UTF-8 counted first (`strings: 'utf8'`).
+    ...pairs('long strings (utf16)', LONG_STRINGS, {}, LONG_STRINGS_OBJECT),
+    ...pairs('long strings (utf8)', LONG_STRINGS, { strings: 'utf8' }, LONG_STRINGS_OBJECT),
     // JSON has no bytes: the reference converts with Buffer as an application would.
     [
       'bytes (1 KB): JSON.stringify + base64 (reference)',

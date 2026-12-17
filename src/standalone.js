@@ -141,9 +141,9 @@ const inlineBinary = (kernelErrors, kernelTypes, kernelLayouts, kernelWire) => {
     let isBusy = false;
     schema.toBinary = (value) => {
       let current = null;
-      if (isBusy) current = new kernelWire.Writer();
+      if (isBusy) current = new kernelWire.Writer(spec.isUtf8 === true);
       else {
-        if (writer === null) writer = new kernelWire.Writer();
+        if (writer === null) writer = new kernelWire.Writer(spec.isUtf8 === true);
         current = writer;
       }
       const was = isBusy;
@@ -396,6 +396,7 @@ const settingsSource = (schema) => {
     options.push(`${OPTIONS[i]}:${JSON.stringify(settings[OPTIONS[i]])}`);
   }
   options.push(`types:${JSON.stringify(settings.types)}`);
+  if (settings.strings !== 'utf16') options.push(`strings:${JSON.stringify(settings.strings)}`);
   if (settings.maxDepth !== Infinity) options.push(`maxDepth:${settings.maxDepth}`);
   const { fingerprint } = settings;
   if (typeof fingerprint === 'string' && fingerprint !== 'fnv1a32') {
@@ -493,6 +494,7 @@ const inlineDefinition = (schema, names, hasBinary) => {
   }
   if (hasBinary) {
     spec.push(`binary:${binarySource(schema, names)}`, `hasNumbers:${readsNumbers(schema)}`);
+    if (settings.strings === 'utf8') spec.push('isUtf8:true');
   }
   return `R.define({${spec.join(',')}})`;
 };

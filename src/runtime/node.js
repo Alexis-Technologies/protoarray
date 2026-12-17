@@ -1,5 +1,5 @@
-// Base64 for the bytes type, and the strings of the binary wire (UTF-16 both
-// ways, UTF-8 read), through Node's Buffer. The browser twin (./browser.js) has the same
+// Base64 for the bytes type, and the strings of the binary wire (UTF-16 and
+// UTF-8, both ways), through Node's Buffer. The browser twin (./browser.js) has the same
 // interface and is mapped in by the package.json `browser` field; this is the
 // one file under src/ that may require a builtin.
 
@@ -13,8 +13,8 @@ const browser = require('./browser.js');
 // the bytes between two positions. The methods are Node's own, not in its
 // documentation: a runtime whose Buffer lacks one gets the browser twin's
 // loops instead, decided once here, so the first long string is no surprise.
-const { utf8Slice, ucs2Write, ucs2Slice } = Buffer.prototype;
-const hasUtf8 = typeof utf8Slice === 'function';
+const { utf8Slice, utf8Write, ucs2Write, ucs2Slice } = Buffer.prototype;
+const hasUtf8 = typeof utf8Slice === 'function' && typeof utf8Write === 'function';
 const hasUtf16 = typeof ucs2Write === 'function' && typeof ucs2Slice === 'function';
 const hasNativeStrings = hasUtf8 && hasUtf16;
 
@@ -34,6 +34,9 @@ const fromBase64 = (text) => {
 const readUtf8 = hasNativeStrings
   ? (bytes, start, end) => utf8Slice.call(bytes, start, end)
   : browser.readUtf8;
+const writeUtf8 = hasNativeStrings
+  ? (bytes, text, start) => utf8Write.call(bytes, text, start)
+  : browser.writeUtf8;
 const writeUtf16 = hasNativeStrings
   ? (bytes, text, start) => ucs2Write.call(bytes, text, start)
   : browser.writeUtf16;
@@ -41,4 +44,4 @@ const readUtf16 = hasNativeStrings
   ? (bytes, start, end) => ucs2Slice.call(bytes, start, end)
   : browser.readUtf16;
 
-module.exports = { toBase64, fromBase64, readUtf8, writeUtf16, readUtf16 };
+module.exports = { toBase64, fromBase64, readUtf8, writeUtf8, writeUtf16, readUtf16 };

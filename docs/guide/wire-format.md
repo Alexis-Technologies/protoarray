@@ -116,7 +116,7 @@ schema from `resolve` reads and writes its writer's wire. The bytes are a contra
 | `boolean` | a bit of the header as a struct's field; a byte (0 or 1) anywhere else |
 | `{ enum: [...] }` | the index as a byte; a varint past 256 values |
 | `{ flags: [...] }` | one varint per 31 names, the words of the text wire's mask |
-| `string` | its byte length doubled plus its form, as a varint, then the bytes: form 0 is UTF-8, form 1 UTF-16LE (an odd length is an `ALX_ERR_DECODE_STRUCTURE`); this implementation writes UTF-8 up to 21 characters and UTF-16 past them or for a lone surrogate, and reads either form at any length |
+| `string` | its byte length doubled plus its form, as a varint, then the bytes: form 0 is UTF-8, form 1 UTF-16LE (an odd length is an `ALX_ERR_DECODE_STRUCTURE`); this implementation writes UTF-8 up to 21 characters and UTF-16 past them or for a lone surrogate (UTF-8 at any length but for a lone surrogate under `strings: 'utf8'`), and reads either form at any length |
 | `bytes` | the length as a varint, then the bytes |
 | `bigint` | its decimal digits as a string |
 | `json`, `any`, `unknown` | its JSON text as a string (`null` for a value JSON has no text for) |

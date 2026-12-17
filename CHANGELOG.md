@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`strings: 'utf8'`** — the binary wire writes a string past 21 characters as UTF-8 instead of
+  UTF-16: half the bytes for ASCII (a uuid, a URL, English text), the fewest for any Latin text,
+  and on records of such strings no slower to write and about a third faster to read
+  (`long strings` in `pnpm bench`). It is the writer's alone: every reader of the binary wire,
+  back to 2.1, reads both forms at any length, so neither the id nor the canonical form nor the
+  text wire changes, and a peer that has not set it reads the bytes. A string with a lone
+  surrogate is written as UTF-16 either way; the schema `toBinary` is called on decides for the
+  whole message; a standalone module written with `binary` carries the option. The default stays
+  UTF-16, whose bytes `tests/fixtures/golden-binary.json` holds. The runtime twins gain
+  `writeUtf8` (Node's `Buffer#utf8Write`, a browser's `TextEncoder#encodeInto`). Budgets:
+  `./resolve` 27, `./evolve` 29.
+
 ## [3.0.0] - 2026-11-29
 
 3.0 gives every error a code of the form every Alexis library uses, `ALX_ERR_*`, and `Error`'s

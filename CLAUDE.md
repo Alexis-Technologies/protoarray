@@ -314,7 +314,7 @@ header of presence bits (required fields too) then the booleans' values, in whol
 LEB128 exact over the safe integers (the sign in the low bit, never forming 2n); enum and tag as
 a byte up to 256 values; a string's length doubled with its form in the low bit, UTF-8 up to 21
 characters (`3 × 21 × 2 < 128`, one length byte), UTF-16 past them or for a lone surrogate,
-read in either form at any length. Both sides need the same schema: nothing is trimmed or
+read in either form at any length — or, under the root schema's `strings: 'utf8'` (`isUtf8` of the `Writer`), UTF-8 at any length but for a lone surrogate, written after room for its longest length and moved up to a shorter one (`String#isWellFormed`, or `utf8Size` where the engine has none: Node 18); the runtime twins' `writeUtf8` writes it. A writer-only option: no id, canonical form or text wire changes, and `golden-binary.json` keeps the default's bytes. Both sides need the same schema: nothing is trimmed or
 tolerated. The registry envelope and streams stay on the text wire; `resolve` works on both, and
 a standalone module written with `binary` carries the binary codec too (below).
 

@@ -1690,6 +1690,106 @@ describe('Binary', () => {
   });
 });
 
+// `strings: 'utf8'`: a string past 21 characters written as UTF-8, which
+// every reader reads; the option is the writer's, and the schema the message
+// is written for decides for every string of it.
+for (const backend of BACKENDS) {
+  describe(`Binary, strings: 'utf8' (${backend})`, () => {
+    const lone = String.fromCharCode(0xd800);
+    const low = String.fromCharCode(0xdc00);
+    const TEXTS = [
+      'x'.repeat(22),
+      'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e',
+      'ы'.repeat(40),
+      '€'.repeat(30),
+      '😀'.repeat(12),
+      `${'x'.repeat(30)}${lone}`,
+      `${'x'.repeat(30)}${low}x`,
+      `${'x'.repeat(30)}${lone}x`,
+      'Шановні студенти!'.repeat(60),
+      'a'.repeat(5000),
+    ];
+    const definition = { text: 'string', more: '?string' };
+    const utf8 = define(definition, { codegen: backend === 'codegen', strings: 'utf8' });
+    const utf16 = define(definition, { codegen: backend === 'codegen' });
+
+    it('should write UTF-8, read by every schema, and UTF-16 for a lone surrogate', () => {
+      for (const text of TEXTS) {
+        const value = { text, more: text };
+        const bytes = toBinary(utf8, value);
+        assert.deepEqual(fromBinary(utf8, bytes), value, JSON.stringify(text).slice(0, 30));
+        assert.deepEqual(fromBinary(utf16, bytes), value);
+        assert.deepEqual(fromBinary(utf8, toBinary(utf16, value)), value);
+        const isWellFormed = !/[\ud800-\udfff]/.test(
+          text.replace(/[\ud800-\udbff][\udc00-\udfff]/g, ''),
+        );
+        const size = Buffer.byteLength(text, 'utf8');
+        if (isWellFormed) assert.ok(bytes.length < 2 * (2 + size) + 4, `${size} bytes of UTF-8`);
+        else {
+          const message = 'a lone surrogate: UTF-16, as without the option';
+          assert.deepEqual(bytes, toBinary(utf16, value), message);
+        }
+      }
+    });
+
+    // Node.js 18 has no String.prototype.isWellFormed (ES2024): the writer
+    // counts the string instead, with the same outcome.
+    it("should tell a lone surrogate without the engine's own check", () => {
+      const own = Object.getOwnPropertyDescriptor(String.prototype, 'isWellFormed');
+      const written = TEXTS.map((text) => toBinary(utf8, { text }));
+      delete String.prototype.isWellFormed;
+      try {
+        for (let i = 0; i < TEXTS.length; i++) {
+          assert.deepEqual(toBinary(utf8, { text: TEXTS[i] }), written[i]);
+        }
+      } finally {
+        // Put back as it was: a descriptor, not an assignment, on a built-in.
+        // oxlint-disable-next-line no-extend-native
+        if (own !== undefined) Object.defineProperty(String.prototype, 'isWellFormed', own);
+      }
+    });
+
+    it('should write half the bytes of UTF-16 for ASCII', () => {
+      const value = { text: 'a'.repeat(1000) };
+      assert.ok(toBinary(utf8, value).length * 2 < toBinary(utf16, value).length + 8);
+    });
+
+    it("should write a reached schema's strings as the root asks, and keep it on a list", () => {
+      const { User } = model(
+        {
+          Address: { Struct: {}, city: 'string' },
+          User: { Struct: {}, name: 'string', home: 'Address' },
+        },
+        { codegen: backend === 'codegen', strings: 'utf8' },
+      );
+      const value = { name: 'n'.repeat(40), home: { city: 'c'.repeat(40) } };
+      assert.equal(User.list.toString(), User.list.toString());
+      const bytes = toBinary(User, value);
+      assert.ok(bytes.length < 100, `${bytes.length}`);
+      assert.deepEqual(fromBinary(User, bytes), value);
+      assert.ok(toBinary(User.list, [value, value]).length < 200);
+    });
+
+    it('should leave the id, the canonical form and the text wire as they are', () => {
+      assert.equal(utf8.id, utf16.id);
+      assert.equal(utf8.toString(), utf16.toString());
+      assert.deepEqual(
+        utf8.stringify({ text: 'x'.repeat(30) }),
+        utf16.stringify({ text: 'x'.repeat(30) }),
+      );
+    });
+  });
+}
+
+describe('Binary, strings', () => {
+  it("should refuse a strings option that is neither 'utf16' nor 'utf8'", () => {
+    assert.throws(() => define({ a: 'string' }, { strings: 'latin1' }), {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      message: 'Invalid option "strings"',
+    });
+  });
+});
+
 // The writer and reader of each runtime twin write the same bytes and read
 // the same strings; the growth of the buffer and the varint edges are theirs
 // to get right.
@@ -1713,6 +1813,16 @@ for (const platform of ['node', 'browser']) {
         'Шановні студенти!'.repeat(50),
         'a'.repeat(3000),
       ];
+      const utf8 = new Writer(true);
+      const expectedUtf8 = new reference.Writer(true);
+      for (const s of strings) {
+        utf8.string(s);
+        expectedUtf8.string(s);
+      }
+      const written = utf8.finish();
+      assert.deepEqual(written, expectedUtf8.finish(), 'both twins write the same UTF-8');
+      const back = new Reader().reset(written, false);
+      for (const s of strings) assert.equal(back.string(), s, JSON.stringify(s).slice(0, 30));
       const w = new Writer();
       const expectedWriter = new reference.Writer();
       for (const s of strings) {

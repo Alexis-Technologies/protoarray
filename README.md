@@ -126,7 +126,7 @@ protoarray alone.
 | Migrations | `resolve(writer, reader)` (`@alexify/protoarray/resolve`) reads and writes another version by name, with `aliases`; `SchemaRegistry` keeps versions by id and wraps payloads as `[id, payload]` |
 | Streaming | `encodeEach`/`decodeEach`; NDJSON, `TransformStream`s and the items of a large array read as they arrive (`@alexify/protoarray/stream`) |
 | Standalone modules | `protoarray compile` writes the generated code of your schemas into a module, for a strict CSP and edge runtimes, with no metaschema at runtime, the binary wire too with `--binary` (`@alexify/protoarray/standalone`) |
-| Binary wire | `toBinary(schema, value)` and `fromBinary(schema, bytes)` put the same schema on bytes: a header of presence bits, varints, float64s, UTF-16 for long strings; for channels that carry bytes and numeric payloads (`@alexify/protoarray/binary`) |
+| Binary wire | `toBinary(schema, value)` and `fromBinary(schema, bytes)` put the same schema on bytes: a header of presence bits, varints, float64s, UTF-16 or (`strings: 'utf8'`) UTF-8 for long strings; for channels that carry bytes and numeric payloads (`@alexify/protoarray/binary`) |
 | Validation | the wire on decode by default: `DecodeError` with codes, paths like `orders[1].sku` and the schema name; the values before encode with metaschema's `check` and `parse` |
 | Evolution | append-only positions; `{ strict: true }` rejects elements beyond the schema; `schema.id` tells versions apart, 32 bits by default, `{ fingerprint: 'fnv1a64' }` for a registry of many schemas, or your own function; `compatible(previous, next)` and `protoarray check` hold a module to the rules in CI (`@alexify/protoarray/evolve`) |
 

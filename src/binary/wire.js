@@ -43,9 +43,13 @@ const kernel = (runtime) => {
   // always produces well-formed UTF-8; bytes that are not (a corrupted message,
   // or one made to read differently here than elsewhere) are left to the
   // runtime's decoder, whose replacement characters they read as at any other
-  // length. `broken` gathers what is wrong without a branch per byte, which
-  // keeps the check to about 5% of the loop.
-  const decodeUtf8 = (bytes, start, end) => {
+  // length. The loops gather what is wrong and look at it once, after them: a
+  // branch per byte cost the `strings` scenario of `pnpm bench:compare` 9% of
+  // its decode, this nothing. A sequence the end cuts runs past it, into the
+  // next field or past the message, and is one of the things wrong.
+
+  // Text with a character of three or four bytes, which decodeUtf8 meets.
+  const decodeWide = (bytes, start, end) => {
     const codes = [];
     let broken = 0;
     let i = start;
@@ -55,14 +59,9 @@ const kernel = (runtime) => {
         codes.push(byte);
         continue;
       }
-      let more = 3;
-      if (byte < 0xe0) more = 1;
-      else if (byte < 0xf0) more = 2;
-      // Cut by the end: never read past it.
-      if (i + more > end) return readUtf8(bytes, start, end);
       const second = bytes[i++];
       broken |= (second & 0xc0) ^ 0x80;
-      if (more === 1) {
+      if (byte < 0xe0) {
         // Below 0xc2 is a continuation byte, or two bytes for what takes one.
         if (byte < 0xc2) broken = 1;
         codes.push(((byte & 0x1f) << 6) | (second & 0x3f));
@@ -70,7 +69,7 @@ const kernel = (runtime) => {
       }
       const third = bytes[i++];
       broken |= (third & 0xc0) ^ 0x80;
-      if (more === 2) {
+      if (byte < 0xf0) {
         const code = ((byte & 0x0f) << 12) | ((second & 0x3f) << 6) | (third & 0x3f);
         // Three bytes for what takes fewer, or a surrogate.
         if (code < 0x800 || (code & 0xf800) === 0xd800) broken = 1;
@@ -85,7 +84,29 @@ const kernel = (runtime) => {
       if (codePoint < 0x10000 || codePoint > 0x10ffff) broken = 1;
       codes.push(0xd800 + ((codePoint - 0x10000) >> 10), 0xdc00 + ((codePoint - 0x10000) & 0x3ff));
     }
-    if (broken !== 0) return readUtf8(bytes, start, end);
+    if (broken !== 0 || i !== end) return readUtf8(bytes, start, end);
+    return String.fromCharCode.apply(null, codes);
+  };
+
+  // Characters of one and two bytes. A continuation byte with its mark taken
+  // off is six bits, and a lead byte over 0xc2 (the least there is) five: a
+  // seventh bit, or a sign, in what they gather is a byte out of place.
+  const decodeUtf8 = (bytes, start, end) => {
+    const codes = [];
+    let gathered = 0;
+    let i = start;
+    while (i < end) {
+      const byte = bytes[i++];
+      if (byte < 0x80) {
+        codes.push(byte);
+        continue;
+      }
+      if (byte >= 0xe0) return decodeWide(bytes, start, end);
+      const bits = bytes[i++] ^ 0x80;
+      gathered |= bits | (byte - 0xc2);
+      codes.push(((byte & 0x1f) << 6) | bits);
+    }
+    if (gathered >>> 6 !== 0 || i !== end) return readUtf8(bytes, start, end);
     return String.fromCharCode.apply(null, codes);
   };
 

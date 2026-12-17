@@ -2053,7 +2053,7 @@ for (const platform of ['node', 'browser']) {
       assert.equal(new Reader().reset(Uint8Array.of(7, 65, 0, 66), false).string(), undefined);
       assert.equal(new Reader().reset(Uint8Array.of(5, 65, 0), false).string(), 'A');
       // A UTF-8 sequence the string's end cuts ends it on the replacement character, as the
-      // runtime's decoder does, without reading past the end.
+      // runtime's decoder does, with nothing of what follows it.
       assert.equal(new Reader().reset(Uint8Array.of(6, 65, 0xe2, 0x82), false).string(), 'A\ufffd');
       assert.equal(
         new Reader().reset(Uint8Array.of(8, 0xd1, 0x8b, 0xf0, 0x9f), false).string(),

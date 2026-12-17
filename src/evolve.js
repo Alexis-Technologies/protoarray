@@ -52,7 +52,7 @@ const FAILING_STRICT = new Set(['error', 'warning']);
 
 // The options that shape the wire and the canonical form, which a baseline
 // carries: the ones that shape the codec (`codegen`, `validate`,
-// `stringify`, `maxDepth`) change neither.
+// `stringify`, `strings`, `maxDepth`) change neither.
 const WIRE = ['sparse', 'layout', 'intern', 'delta', 'references', 'types'];
 
 // The options as the schema takes them again: the ones of the wire and the

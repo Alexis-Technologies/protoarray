@@ -55,8 +55,13 @@ const { PLAN, CODEC, children, isSchema } = require('./plan.js');
 // something is added (an addition leaves what older modules call as it was),
 // never when something is removed or changes shape, which would be a new
 // major. 1: 2.0. 2: the binary codec next to the text one (`compiled.binary`,
-// `R.depth`, the slots' `write` and `read`, the recipe `T.isBytes`).
-const ABI = 2;
+// `R.depth`, the slots' `write` and `read`, the recipe `T.isBytes`). 3: the
+// option `strings` of a schema (3.1).
+const ABI = 3;
+// What a module that uses nothing of ABI 3 is written against: the least
+// number that has what a module needs, so it loads on every runtime that can
+// run it, and one that cannot says so by the number.
+const PLAIN_ABI = 2;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const RUNTIMES = new Set(['import', 'inline']);
 const FORMATS = new Set(['cjs', 'esm']);
@@ -563,6 +568,14 @@ const aloneSource = (schema, names, model, hasBinary) => {
   return `const ${names.get(schema)} = new Schema(${name},${model}$,${spec});`;
 };
 
+// The ABI a module is written against, by the options of its schemas.
+const abiOf = (order) => {
+  for (let i = 0; i < order.length; i++) {
+    if (order[i][SETTINGS].strings !== 'utf16') return ABI;
+  }
+  return PLAIN_ABI;
+};
+
 // A module of the import runtime: Schema builds each snapshot's entities with
 // the codecs written here.
 const importBody = (lines, order, names, hasBinary, isEsm) => {
@@ -574,7 +587,7 @@ const importBody = (lines, order, names, hasBinary, isEsm) => {
     lines.push("const { runtime: R } = require('@alexify/protoarray/standalone');");
   }
   lines.push(
-    `R.check(${ABI});`,
+    `R.check(${abiOf(order)});`,
     'const F = R.fail;',
     'const N = R.nest;',
     'const E = R.refuse;',

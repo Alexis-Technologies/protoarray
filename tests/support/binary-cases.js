@@ -89,4 +89,28 @@ const CASES = [
   { name: 'a root scalar, null', definition: '?integer', value: null },
 ];
 
-module.exports = { CASES };
+// The strings `strings: 'utf8'` is for, past 21 characters, in every slot the
+// wire writes one: tests/fixtures/golden-binary-utf8.json holds the bytes of
+// these and of the cases above under the option. The same rule holds for it.
+const long = (name, text) => ({ name, definition: { s: 'string' }, value: { s: text } });
+
+const STRING_CASES = [
+  long('a uuid', 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e'),
+  long('63 characters, a length of one byte', 'x'.repeat(63)),
+  long('64 characters, a length of two', 'x'.repeat(64)),
+  long('8192 characters, a length of three', 'x'.repeat(8192)),
+  long('accented Latin', 'déjà vu, déjà lu, déjà entendu'),
+  long('Cyrillic', 'Шановні студенти, прочитайте текст'),
+  long('Cyrillic after a Latin letter', `a${'ы'.repeat(70)}`),
+  long('astral characters', '😀'.repeat(12)),
+  long('CJK, shorter as UTF-16', '漢字かな交じり文'.repeat(4)),
+  long('CJK and Latin of the same length in both, UTF-8', `${'漢'.repeat(15)}${'x'.repeat(15)}`),
+  long('a lone surrogate past 21 characters', `${'x'.repeat(30)}${LONE}`),
+  {
+    name: 'a long json, a long bigint and a long key',
+    definition: { j: 'json', g: 'bigint', d: { object: { string: 'integer' } } },
+    value: { j: { key: 'v'.repeat(30) }, g: 10n ** 30n, d: { [`key-${'k'.repeat(30)}`]: 1 } },
+  },
+];
+
+module.exports = { CASES, STRING_CASES };

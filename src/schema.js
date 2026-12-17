@@ -70,8 +70,8 @@ const SHAPE = Symbol('shape');
 const RECURSIVE = Symbol('recursive');
 const STRINGIFY = new Set(['auto', 'builder', 'native']);
 // How the binary wire writes a string past 21 characters (./binary/wire.js):
-// as UTF-16, the runtime's own call, or as UTF-8, the fewest bytes for Latin
-// text. Every reader reads both: the choice is the writer's alone.
+// as UTF-16, the runtime's own call, or as the shorter of UTF-8 and UTF-16.
+// Every reader reads both: the choice is the writer's alone.
 const STRINGS = new Set(['utf16', 'utf8']);
 const REFERENCES = new Set(['kind', 'embed', 'id']);
 

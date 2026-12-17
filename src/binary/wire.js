@@ -4,9 +4,10 @@
 // double past 2^53 is ever formed); a string behind its doubled length, whose
 // low bit says its form, UTF-8 or UTF-16LE: a short one is written and read
 // by a loop, a long one as UTF-16 through the runtime twin, the engine's own
-// form copied rather than transcoded. One writer and one reader per schema,
-// reset on each message; a schema reached through a slot writes and reads
-// through the root's.
+// form copied rather than transcoded, or as UTF-8 where the writer was asked
+// for it and it is no longer. One writer and one reader per schema, reset on
+// each message; a schema reached through a slot writes and reads through the
+// root's.
 //
 // The reader checks little on its own: the backends check the bounds before
 // a fixed-size read and after a varint. A varint of more than eight bytes (no
@@ -38,13 +39,15 @@ const kernel = (runtime) => {
   const MEDIUM_BYTES = 64;
 
   // The string of the UTF-8 between two positions, its character codes joined
-  // at once: for short text, cheaper than a call into the runtime. The bytes
-  // are taken as well-formed UTF-8, which the writer always produces; a
-  // sequence the end cuts (a corrupted message) ends the string on the
-  // replacement character, as the runtime's decoder does, and never reads
-  // past `end`.
+  // at once: for short text, cheaper than a call into the runtime. The writer
+  // always produces well-formed UTF-8; bytes that are not (a corrupted message,
+  // or one made to read differently here than elsewhere) are left to the
+  // runtime's decoder, whose replacement characters they read as at any other
+  // length. `broken` gathers what is wrong without a branch per byte, which
+  // keeps the check to about 5% of the loop.
   const decodeUtf8 = (bytes, start, end) => {
     const codes = [];
+    let broken = 0;
     let i = start;
     while (i < end) {
       const byte = bytes[i++];
@@ -55,25 +58,34 @@ const kernel = (runtime) => {
       let more = 3;
       if (byte < 0xe0) more = 1;
       else if (byte < 0xf0) more = 2;
-      if (i + more > end) {
-        codes.push(0xfffd);
-        break;
+      // Cut by the end: never read past it.
+      if (i + more > end) return readUtf8(bytes, start, end);
+      const second = bytes[i++];
+      broken |= (second & 0xc0) ^ 0x80;
+      if (more === 1) {
+        // Below 0xc2 is a continuation byte, or two bytes for what takes one.
+        if (byte < 0xc2) broken = 1;
+        codes.push(((byte & 0x1f) << 6) | (second & 0x3f));
+        continue;
       }
-      if (more === 1) codes.push(((byte & 0x1f) << 6) | (bytes[i++] & 0x3f));
-      else if (more === 2) {
-        codes.push(((byte & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));
-      } else {
-        const codePoint =
-          ((byte & 0x07) << 18) |
-          ((bytes[i++] & 0x3f) << 12) |
-          ((bytes[i++] & 0x3f) << 6) |
-          (bytes[i++] & 0x3f);
-        codes.push(
-          0xd800 + ((codePoint - 0x10000) >> 10),
-          0xdc00 + ((codePoint - 0x10000) & 0x3ff),
-        );
+      const third = bytes[i++];
+      broken |= (third & 0xc0) ^ 0x80;
+      if (more === 2) {
+        const code = ((byte & 0x0f) << 12) | ((second & 0x3f) << 6) | (third & 0x3f);
+        // Three bytes for what takes fewer, or a surrogate.
+        if (code < 0x800 || (code & 0xf800) === 0xd800) broken = 1;
+        codes.push(code);
+        continue;
       }
+      const fourth = bytes[i++];
+      broken |= (fourth & 0xc0) ^ 0x80;
+      const codePoint =
+        ((byte & 0x0f) << 18) | ((second & 0x3f) << 12) | ((third & 0x3f) << 6) | (fourth & 0x3f);
+      // Four bytes for what takes fewer, or past the last code point.
+      if (codePoint < 0x10000 || codePoint > 0x10ffff) broken = 1;
+      codes.push(0xd800 + ((codePoint - 0x10000) >> 10), 0xdc00 + ((codePoint - 0x10000) & 0x3ff));
     }
+    if (broken !== 0) return readUtf8(bytes, start, end);
     return String.fromCharCode.apply(null, codes);
   };
 
@@ -84,14 +96,12 @@ const kernel = (runtime) => {
     return size;
   };
 
-  // Whether a string has a UTF-8 form: no lone surrogate. The engine's own
-  // check where it has one (ES2024), the count below where it has not.
-  const isWellFormed = (text) =>
-    typeof text.isWellFormed === 'function' ? text.isWellFormed() : utf8Size(text) >= 0;
+  // Whether the engine tells a lone surrogate itself (ES2024; not Node.js 18).
+  const hasWellFormed = typeof String.prototype.isWellFormed === 'function';
 
   // The bytes of a string in UTF-8, or -1 for one that holds a lone
-  // surrogate, which UTF-8 has no form for: counted before the string is
-  // written, since its length goes first.
+  // surrogate, which UTF-8 has no form for: what a writer counts first where
+  // the engine has no check of its own.
   const utf8Size = (text) => {
     let size = 0;
     for (let i = 0; i < text.length; i++) {
@@ -114,10 +124,10 @@ const kernel = (runtime) => {
   const INITIAL_BYTES = 1024;
   const RETAIN_BYTES = 1 << 20;
 
-  // `isUtf8`: a string past SHORT_CHARS is written as UTF-8 (the schema's
-  // `strings: 'utf8'`), counted first, rather than as UTF-16 through the
-  // runtime — the fewest bytes for Latin text, half of UTF-16's for ASCII.
-  // A reader reads either form at any length, so only the writer chooses.
+  // `isUtf8`: a string past SHORT_CHARS is written as UTF-8 where that is no
+  // longer than UTF-16 (the schema's `strings: 'utf8'`): half the bytes for
+  // ASCII, fewer for text in a two-byte script with its spaces and digits. A
+  // reader reads either form at any length, so only the writer chooses.
   class Writer {
     constructor(isUtf8 = false) {
       this.bytes = new Uint8Array(INITIAL_BYTES);
@@ -226,7 +236,8 @@ const kernel = (runtime) => {
     // every binary codec in JavaScript has, unless it holds a lone surrogate,
     // which UTF-8 has no form for: then as UTF-16 like a long one, so every
     // string comes back as it was. A long one goes through the runtime as
-    // UTF-16, behind its doubled byte length with the form bit set.
+    // UTF-16, behind its doubled byte length with the form bit set, or as
+    // UTF-8 where the writer is asked for it and it has a form no longer.
     string(text) {
       const length = text.length;
       if (length <= SHORT_CHARS) {
@@ -267,24 +278,46 @@ const kernel = (runtime) => {
         this.pos = pos;
         return;
       }
-      if (this.isUtf8 && isWellFormed(text)) {
-        // Written after room for the longest length it can have, then the
-        // length before it — moved up to it where the length is shorter.
-        const room = uvarSize(length * 6);
-        this.ensure(room + length * 3);
-        const start = this.pos + room;
-        const bytes = writeUtf8(this.bytes, text, start);
-        const size = uvarSize(bytes * 2);
-        if (size < room) this.bytes.copyWithin(this.pos + size, start, start + bytes);
-        this.uvar(bytes * 2);
-        this.pos += bytes;
-        return;
-      }
+      if (this.isUtf8 && this.utf8(text)) return;
       const size = length * 2;
       this.uvar(size * 2 + 1);
       this.ensure(size);
       writeUtf16(this.bytes, text, this.pos);
       this.pos += size;
+    }
+
+    // A long string as UTF-8, behind its doubled byte length. False, with
+    // nothing written, for one UTF-8 takes more bytes for than UTF-16 (three
+    // a character: Chinese, Japanese, Thai) or has no form for (a lone
+    // surrogate).
+    utf8(text) {
+      const { length } = text;
+      const limit = length * 2;
+      if (!hasWellFormed) {
+        const size = utf8Size(text);
+        if (size < 0 || size > limit) return false;
+        this.uvar(size * 2);
+        this.ensure(size);
+        writeUtf8(this.bytes, text, this.pos);
+        this.pos += size;
+        return true;
+      }
+      if (!text.isWellFormed()) return false;
+      // The length goes first and is known last: the text is written after
+      // room for the length its first character suggests (a byte a character
+      // for ASCII, two for the rest) and moved where that was wrong. Guessed,
+      // not taken for the longest, since most long strings are ASCII: a uuid
+      // moved by a byte took 45 ns, left where it is 31.
+      const room = uvarSize(length * (text.charCodeAt(0) < 0x80 ? 2 : 4));
+      this.ensure(10 + length * 3);
+      const start = this.pos + room;
+      const size = writeUtf8(this.bytes, text, start);
+      if (size > limit) return false;
+      const prefix = uvarSize(size * 2);
+      if (prefix !== room) this.bytes.copyWithin(this.pos + prefix, start, start + size);
+      this.uvar(size * 2);
+      this.pos += size;
+      return true;
     }
 
     // A short string as UTF-16, at `start`, its length byte before it.

@@ -85,10 +85,23 @@ const FLAT = { name: 'string', age: 'number', email: 'string', active: 'boolean'
 // A record of the strings a binary wire writes past 21 characters: an id, a
 // line of text, a URL.
 const LONG_STRINGS = { id: 'string', title: 'string', url: 'string' };
+const UTF8 = { strings: 'utf8' };
 const LONG_STRINGS_OBJECT = {
   id: 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e',
   title: 'A project with a reasonably long name, and a second clause',
   url: 'https://example.com/projects/p_812/members?page=2&sort=name',
+};
+// The same record in two bytes a character of UTF-8, and in three, which
+// `strings: 'utf8'` writes as UTF-16.
+const CYRILLIC_OBJECT = {
+  id: 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e',
+  title: 'Проєкт із доволі довгою назвою, та ще й другим реченням',
+  url: 'Опис проєкту: шановні студенти, прочитайте уважно цей текст',
+};
+const CJK_OBJECT = {
+  id: 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e',
+  title: '漢字かな交じり文'.repeat(6),
+  url: '日本語の長い文章です。'.repeat(5),
 };
 const NESTED = {
   id: 'number',
@@ -259,6 +272,10 @@ const pairs = (label, definition, options, value, reference = value) => {
   ];
 };
 
+// The binary rows of a shape alone, for an option the text wire does not read.
+const binaryPairs = (label, definition, options, value) =>
+  pairs(label, definition, options, value).filter((entry) => /: (?:to|from)Binary /.test(entry[0]));
+
 // What building a schema costs where nothing is warm: a fresh process requires
 // the package (and metaschema, to read a definition), builds the schema and
 // runs one round trip. From a snapshot, protoarray needs nothing else: what a
@@ -361,10 +378,15 @@ const scenariosOf = () => {
     ...pairs('sparse object (3 of 70)', SPARSE70, { sparse: true }, SPARSE70_OBJECT),
     ...pairs('wide flags (70 names)', WIDE_FLAGS, {}, WIDE_FLAGS_OBJECT),
     ...pairs('wide object (128 fields)', WIDE128, {}, WIDE128_OBJECT),
-    // Strings past 21 characters on the binary wire: UTF-16 through the
-    // runtime (the default), and UTF-8 counted first (`strings: 'utf8'`).
+    // Strings past 21 characters on the binary wire: UTF-16 (the default), and
+    // UTF-8 where it is no longer (`strings: 'utf8'`), whose cost depends on
+    // the script. The text wire does not read the option: the binary rows alone.
     ...pairs('long strings (utf16)', LONG_STRINGS, {}, LONG_STRINGS_OBJECT),
-    ...pairs('long strings (utf8)', LONG_STRINGS, { strings: 'utf8' }, LONG_STRINGS_OBJECT),
+    ...binaryPairs('long strings (utf8)', LONG_STRINGS, UTF8, LONG_STRINGS_OBJECT),
+    ...binaryPairs('long strings, Cyrillic (utf16)', LONG_STRINGS, {}, CYRILLIC_OBJECT),
+    ...binaryPairs('long strings, Cyrillic (utf8)', LONG_STRINGS, UTF8, CYRILLIC_OBJECT),
+    ...binaryPairs('long strings, CJK (utf16)', LONG_STRINGS, {}, CJK_OBJECT),
+    ...binaryPairs('long strings, CJK (utf8)', LONG_STRINGS, UTF8, CJK_OBJECT),
     // JSON has no bytes: the reference converts with Buffer as an application would.
     [
       'bytes (1 KB): JSON.stringify + base64 (reference)',

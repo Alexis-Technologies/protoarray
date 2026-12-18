@@ -69,6 +69,10 @@ const SHAPE = Symbol('shape');
 // Whether a recursion goes through the schema: its codec counts the levels.
 const RECURSIVE = Symbol('recursive');
 const STRINGIFY = new Set(['auto', 'builder', 'native']);
+// How the binary wire writes a string past 21 characters (./binary/wire.js):
+// as UTF-16, the runtime's own call, or as the shorter of UTF-8 and UTF-16.
+// Every reader reads both: the choice is the writer's alone.
+const STRINGS = new Set(['utf16', 'utf8']);
 const REFERENCES = new Set(['kind', 'embed', 'id']);
 
 // The options that are lists or records, copied: a schema keeps what it was
@@ -92,6 +96,7 @@ const SHARED = [
   'codegen',
   'validate',
   'stringify',
+  'strings',
   'fingerprint',
   'maxDepth',
   'references',
@@ -105,7 +110,7 @@ const OWN = ['entity', 'entities', 'metaschema'];
 // What a schema built from another one's plan is compiled with: a collection
 // nested in a layout of its own, the list of a schema's records, a resolved
 // schema (the reader's, with the writer's fingerprint).
-const INHERITED = ['codegen', 'validate', 'stringify', 'fingerprint', 'maxDepth'];
+const INHERITED = ['codegen', 'validate', 'stringify', 'strings', 'fingerprint', 'maxDepth'];
 
 // The options that shape one schema, which Schema.fromModel takes by entity.
 const SINGLE = ['sparse', 'layout', 'intern', 'delta', 'entity', 'compiled', 'metaschema'];
@@ -174,6 +179,7 @@ const VALID = {
   intern: (value) => isBoolean(value) || isPaths(value),
   delta: isPaths,
   stringify: (value) => STRINGIFY.has(value),
+  strings: (value) => STRINGS.has(value),
   compiled: isCompiled,
   layout: isLayouts,
   fingerprint: (value) =>
@@ -212,6 +218,7 @@ const readOptions = (options, name) => {
     intern: false,
     delta: [],
     stringify: 'auto',
+    strings: 'utf16',
     layout: 'rows',
     fingerprint: 'fnv1a32',
     maxDepth: Infinity,

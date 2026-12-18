@@ -48,165 +48,165 @@ call, the ratio to JSON, the spread of the rounds and the exact version.
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 1,922,045 (×1.00) | 1,286,616 (×1.00) | 266 | 212 | 178 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 2,803,277 (×1.46) | 2,355,290 (×1.83) | 135 | 134 | 110 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 2,112,475 (×1.10) | 1,417,096 (×1.10) | 135 | 134 | 110 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 2,758,162 (×1.44) | 2,257,070 (×1.75) | 135 | 134 | 110 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 1,534,569 (×0.80) | 2,309,568 (×1.80) | 135 | 134 | 110 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 3,039,662 (×1.58) | 3,016,784 (×2.34) | 125 | 128 | 120 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 1,913,861 (×1.00) | 1,966,779 (×1.53) | 115 | 127 | 117 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 683,406 (×0.36) | 810,045 (×0.63) | 115 | 127 | 117 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,422,350 (×1.26) | 2,473,544 (×1.92) | 97 | 111 | 101 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,662,940 (×0.87) | 1,008,497 (×0.78) | 206 | 207 | 173 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 2,036,431 (×1.06) | 3,470,210 (×2.70) | 108 | 124 | 112 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,021,096 (×0.53) | 935,508 (×0.73) | 198 | 200 | 166 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 1,066,453 (×0.55) | 905,893 (×0.70) | 215 | 218 | 187 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 852,628 (×0.44) | 673,313 (×0.52) | 298 | 235 | 202 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 876,059 (×0.46) | 642,916 (×0.50) | 245 | 227 | 192 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 158,683 (×0.08) | 1,116,390 (×0.87) | 275 | 218 | 186 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 385,672 (×0.20) | 621,308 (×0.48) | 311 | 242 | 209 |
-| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 2,257,677 (×1.17) | 1,233,850 (×0.96) | 266 | 212 | 178 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 1,910,089 (×1.00) | 1,339,767 (×1.00) | 266 | 212 | 178 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 2,777,626 (×1.45) | 2,313,741 (×1.73) | 135 | 134 | 110 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 2,086,991 (×1.09) | 1,430,594 (×1.07) | 135 | 134 | 110 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 2,702,549 (×1.41) | 2,221,266 (×1.66) | 135 | 134 | 110 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 1,543,829 (×0.81) | 2,310,073 (×1.72) | 135 | 134 | 110 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 3,060,128 (×1.60) | 3,086,142 (×2.30) | 125 | 128 | 120 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 1,918,912 (×1.00) | 1,896,571 (×1.42) | 115 | 127 | 117 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 696,675 (×0.36) | 805,258 (×0.60) | 115 | 127 | 117 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,408,187 (×1.26) | 2,528,160 (×1.89) | 97 | 111 | 101 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,683,813 (×0.88) | 988,461 (×0.74) | 206 | 207 | 173 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 2,003,404 (×1.05) | 3,573,558 (×2.67) | 108 | 124 | 112 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,026,636 (×0.54) | 949,046 (×0.71) | 198 | 200 | 166 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 1,079,077 (×0.56) | 908,475 (×0.68) | 215 | 218 | 187 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 846,023 (×0.44) | 674,006 (×0.50) | 298 | 235 | 202 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 975,784 (×0.51) | 690,244 (×0.52) | 245 | 227 | 192 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 169,396 (×0.09) | 1,190,463 (×0.89) | 275 | 218 | 186 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 420,926 (×0.22) | 654,918 (×0.49) | 311 | 242 | 209 |
+| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 2,474,179 (×1.30) | 1,307,483 (×0.98) | 266 | 212 | 178 |
 
 **1,000 records** — 1000 records of the same shape
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 1,832 (×1.00) | 1,149 (×1.00) | 271,215 | 33,793 | 29,133 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 2,611 (×1.43) | 1,857 (×1.62) | 140,738 | 30,666 | 26,946 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 1,881 (×1.03) | 1,241 (×1.08) | 140,738 | 30,666 | 26,946 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 2,626 (×1.43) | 2,014 (×1.75) | 140,738 | 30,666 | 26,946 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 1,450 (×0.79) | 1,887 (×1.64) | 140,738 | 30,666 | 26,946 |
-| **protoarray**<br><sub>columns layout · v3.0.0</sub> | 2,781 (×1.52) | 2,051 (×1.79) | 138,758 | 27,412 | 21,053 |
-| **protoarray**<br><sub>columns, delta + intern · v3.0.0</sub> | 2,970 (×1.62) | 2,298 (×2.00) | 114,965 | 24,574 | 19,799 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 4,241 (×2.31) | 3,071 (×2.67) | 129,625 | 30,995 | 28,457 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 1,749 (×0.95) | 1,893 (×1.65) | 120,459 | 31,414 | 28,985 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 847 (×0.46) | 800 (×0.70) | 120,459 | 31,414 | 28,985 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 1,918 (×1.05) | 2,427 (×2.11) | 101,839 | 29,895 | 27,334 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,675 (×0.91) | 1,026 (×0.89) | 210,061 | 34,139 | 30,555 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 2,111 (×1.15) | 3,919 (×3.41) | 112,274 | 30,957 | 28,370 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,058 (×0.58) | 961 (×0.84) | 202,061 | 33,895 | 30,367 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 1,877 (×1.02) | 3,190 (×2.78) | 125,051 | 31,582 | 29,016 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 828 (×0.45) | 603 (×0.52) | 306,979 | 40,388 | 35,974 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,686 (×0.92) | 938 (×0.82) | 247,280 | 35,072 | 31,298 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 146 (×0.08) | 1,226 (×1.07) | 271,224 | 33,806 | 29,142 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 350 (×0.19) | 754 (×0.66) | 311,515 | 76,723 | 63,418 |
-| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 2,275 (×1.24) | 1,237 (×1.08) | 271,215 | 33,793 | 29,133 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 1,999 (×1.00) | 1,224 (×1.00) | 271,215 | 33,793 | 29,133 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 2,718 (×1.36) | 1,995 (×1.63) | 140,738 | 30,666 | 26,946 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 1,943 (×0.97) | 1,289 (×1.05) | 140,738 | 30,666 | 26,946 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 2,683 (×1.34) | 2,031 (×1.66) | 140,738 | 30,666 | 26,946 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 1,484 (×0.74) | 2,018 (×1.65) | 140,738 | 30,666 | 26,946 |
+| **protoarray**<br><sub>columns layout · v3.1.0</sub> | 2,798 (×1.40) | 2,127 (×1.74) | 138,758 | 27,412 | 21,053 |
+| **protoarray**<br><sub>columns, delta + intern · v3.1.0</sub> | 2,974 (×1.49) | 2,295 (×1.88) | 114,965 | 24,574 | 19,799 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 4,255 (×2.13) | 3,118 (×2.55) | 129,625 | 30,995 | 28,457 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 1,775 (×0.89) | 1,901 (×1.55) | 120,459 | 31,414 | 28,985 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 844 (×0.42) | 814 (×0.67) | 120,459 | 31,414 | 28,985 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 1,919 (×0.96) | 2,460 (×2.01) | 101,839 | 29,895 | 27,334 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,674 (×0.84) | 1,022 (×0.83) | 210,061 | 34,139 | 30,555 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 2,112 (×1.06) | 3,870 (×3.16) | 112,274 | 30,957 | 28,370 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,069 (×0.53) | 943 (×0.77) | 202,061 | 33,895 | 30,367 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 1,880 (×0.94) | 3,173 (×2.59) | 125,051 | 31,582 | 29,016 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 867 (×0.43) | 645 (×0.53) | 306,979 | 40,388 | 35,974 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,688 (×0.84) | 942 (×0.77) | 247,280 | 35,072 | 31,298 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 148 (×0.07) | 1,236 (×1.01) | 271,224 | 33,806 | 29,142 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 351 (×0.18) | 747 (×0.61) | 311,515 | 76,723 | 63,418 |
+| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 2,298 (×1.15) | 1,242 (×1.01) | 271,215 | 33,793 | 29,133 |
 
 **Sparse record** — 20 optional fields, 3 present
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 9,240,540 (×1.00) | 6,360,747 (×1.00) | 33 | 53 | 36 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 9,719,901 (×1.05) | 10,144,204 (×1.59) | 23 | 43 | 27 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 4,435,409 (×0.48) | 5,576,263 (×0.88) | 23 | 43 | 27 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 8,966,994 (×0.97) | 9,854,210 (×1.55) | 23 | 43 | 27 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 2,987,810 (×0.32) | 10,132,166 (×1.59) | 23 | 43 | 27 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 16,072,757 (×1.74) | 16,505,806 (×2.59) | 18 | 34 | 22 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 6,889,941 (×0.75) | 13,084,109 (×2.06) | 11 | 31 | 15 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 1,344,926 (×0.15) | 3,827,110 (×0.60) | 11 | 31 | 15 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 1,962,976 (×0.21) | 4,985,489 (×0.78) | 28 | 35 | 23 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 8,312,162 (×0.90) | 9,050,601 (×1.42) | 21 | 41 | 25 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 8,103,092 (×0.88) | 16,464,709 (×2.59) | 9 | 29 | 13 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 6,955,545 (×0.75) | 4,746,005 (×0.75) | 19 | 39 | 23 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 4,182,978 (×0.45) | 4,975,100 (×0.78) | 27 | 47 | 31 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 4,560,103 (×0.49) | 5,574,948 (×0.88) | 33 | 53 | 33 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,839,891 (×0.20) | 1,874,313 (×0.29) | 28 | 48 | 32 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 1,006,652 (×0.11) | 4,039,898 (×0.64) | 42 | 62 | 40 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 2,220,156 (×0.24) | 3,005,865 (×0.47) | 41 | 61 | 43 |
-| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 18,782,986 (×2.03) | 6,104,374 (×0.96) | 33 | 53 | 36 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 9,290,164 (×1.00) | 6,474,092 (×1.00) | 33 | 53 | 36 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 9,881,564 (×1.06) | 10,197,101 (×1.58) | 23 | 43 | 27 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 4,447,627 (×0.48) | 5,622,939 (×0.87) | 23 | 43 | 27 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 9,367,283 (×1.01) | 9,547,660 (×1.47) | 23 | 43 | 27 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 2,940,651 (×0.32) | 10,315,897 (×1.59) | 23 | 43 | 27 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 16,241,335 (×1.75) | 17,458,711 (×2.70) | 18 | 34 | 22 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 7,565,535 (×0.81) | 13,157,531 (×2.03) | 11 | 31 | 15 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 1,349,584 (×0.15) | 3,880,880 (×0.60) | 11 | 31 | 15 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,014,755 (×0.22) | 4,961,735 (×0.77) | 28 | 35 | 23 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 8,589,180 (×0.92) | 9,278,627 (×1.43) | 21 | 41 | 25 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 8,354,833 (×0.90) | 16,581,512 (×2.56) | 9 | 29 | 13 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 6,912,309 (×0.74) | 4,643,753 (×0.72) | 19 | 39 | 23 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 4,136,923 (×0.45) | 4,611,593 (×0.71) | 27 | 47 | 31 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 4,192,567 (×0.45) | 5,399,525 (×0.83) | 33 | 53 | 33 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,832,378 (×0.20) | 1,869,225 (×0.29) | 28 | 48 | 32 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 1,107,128 (×0.12) | 4,326,081 (×0.67) | 42 | 62 | 40 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 2,472,332 (×0.27) | 3,340,005 (×0.52) | 41 | 61 | 43 |
+| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 19,829,417 (×2.13) | 6,462,515 (×1.00) | 33 | 53 | 36 |
 
 **Typed record** — enum, boolean and date heavy record
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 1,042,375 (×1.00) | 3,224,688 (×1.00) | 123 | 120 | 94 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 5,874,510 (×5.64) | 6,181,903 (×1.92) | 36 | 46 | 36 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 4,726,642 (×4.53) | 4,093,709 (×1.27) | 36 | 46 | 36 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 6,250,066 (×6.00) | 6,287,892 (×1.95) | 36 | 46 | 36 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 3,744,203 (×3.59) | 6,389,956 (×1.98) | 36 | 46 | 36 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 8,650,072 (×8.30) | 11,553,259 (×3.58) | 26 | 38 | 30 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 5,010,370 (×4.81) | 16,857,762 (×5.23) | 13 | 33 | 17 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 1,730,049 (×1.66) | 3,961,367 (×1.23) | 13 | 33 | 17 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,972,636 (×2.85) | 10,723,036 (×3.33) | 12 | 32 | 16 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 3,792,956 (×3.64) | 3,929,971 (×1.22) | 73 | 96 | 72 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 4,583,985 (×4.40) | 7,307,701 (×2.27) | 24 | 45 | 28 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,639,576 (×1.57) | 2,169,286 (×0.67) | 71 | 92 | 71 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 2,253,313 (×2.16) | 1,985,460 (×0.62) | 79 | 100 | 80 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 2,387,153 (×2.29) | 1,716,972 (×0.53) | 98 | 104 | 82 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,319,529 (×1.27) | 1,443,747 (×0.45) | 89 | 109 | 90 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 366,375 (×0.35) | 975,434 (×0.30) | 179 | 153 | 126 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 731,774 (×0.70) | 1,341,115 (×0.42) | 142 | 137 | 112 |
-| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 7,026,485 (×6.74) | 3,605,438 (×1.12) | 110 | 107 | 83 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 1,136,112 (×1.00) | 3,822,750 (×1.00) | 123 | 120 | 94 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 6,422,813 (×5.65) | 6,386,171 (×1.67) | 36 | 46 | 36 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 4,873,251 (×4.29) | 4,243,964 (×1.11) | 36 | 46 | 36 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 6,305,142 (×5.55) | 6,404,859 (×1.68) | 36 | 46 | 36 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 3,850,199 (×3.39) | 6,307,204 (×1.65) | 36 | 46 | 36 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 8,615,099 (×7.58) | 11,956,565 (×3.13) | 26 | 38 | 30 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 4,626,472 (×4.07) | 17,083,591 (×4.47) | 13 | 33 | 17 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 1,729,475 (×1.52) | 3,968,930 (×1.04) | 13 | 33 | 17 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,925,985 (×2.58) | 10,617,658 (×2.78) | 12 | 32 | 16 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 3,776,569 (×3.32) | 3,871,748 (×1.01) | 73 | 96 | 72 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 4,602,404 (×4.05) | 7,300,883 (×1.91) | 24 | 45 | 28 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,542,101 (×1.36) | 2,018,535 (×0.53) | 71 | 92 | 71 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 2,425,066 (×2.13) | 2,137,929 (×0.56) | 79 | 100 | 80 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 2,575,518 (×2.27) | 1,874,653 (×0.49) | 98 | 104 | 82 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,519,026 (×1.34) | 1,591,783 (×0.42) | 89 | 109 | 90 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 399,884 (×0.35) | 1,068,435 (×0.28) | 179 | 153 | 126 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 842,451 (×0.74) | 1,443,435 (×0.38) | 142 | 137 | 112 |
+| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 7,252,328 (×6.38) | 3,808,229 (×1.00) | 110 | 107 | 83 |
 
 **Long strings** — long Cyrillic strings
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 2,043,991 (×1.00) | 1,759,941 (×1.00) | 816 | 266 | 229 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 2,370,711 (×1.16) | 2,238,129 (×1.27) | 785 | 230 | 207 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 2,267,780 (×1.11) | 2,069,554 (×1.18) | 785 | 230 | 207 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 2,375,710 (×1.16) | 2,200,907 (×1.25) | 785 | 230 | 207 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 2,124,042 (×1.04) | 2,295,001 (×1.30) | 785 | 230 | 207 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 2,680,264 (×1.31) | 3,047,949 (×1.73) | 821 | 265 | 247 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 803,868 (×0.39) | 700,281 (×0.40) | 777 | 233 | 211 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 584,100 (×0.29) | 606,361 (×0.34) | 777 | 233 | 211 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 685,120 (×0.34) | 1,078,628 (×0.61) | 774 | 231 | 210 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,161,697 (×0.57) | 295,408 (×0.17) | 800 | 263 | 234 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 1,202,011 (×0.59) | 329,406 (×0.19) | 775 | 230 | 206 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 525,353 (×0.26) | 956,491 (×0.54) | 798 | 260 | 233 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 976,196 (×0.48) | 333,111 (×0.19) | 806 | 269 | 241 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 822,396 (×0.40) | 539,360 (×0.31) | 840 | 290 | 257 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,203,373 (×0.59) | 1,413,691 (×0.80) | 863 | 263 | 247 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 433,703 (×0.21) | 1,606,655 (×0.91) | 825 | 275 | 233 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 756,742 (×0.37) | 1,260,819 (×0.72) | 832 | 284 | 243 |
-| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 1,812,150 (×0.89) | 1,838,928 (×1.04) | 816 | 266 | 229 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 2,148,705 (×1.00) | 1,852,598 (×1.00) | 816 | 266 | 229 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 2,488,826 (×1.16) | 2,264,603 (×1.22) | 785 | 230 | 207 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 2,371,246 (×1.10) | 2,123,465 (×1.15) | 785 | 230 | 207 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 2,406,148 (×1.12) | 2,313,665 (×1.25) | 785 | 230 | 207 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 2,162,396 (×1.01) | 2,270,196 (×1.23) | 785 | 230 | 207 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 2,647,805 (×1.23) | 3,045,022 (×1.64) | 821 | 265 | 247 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 794,819 (×0.37) | 706,602 (×0.38) | 777 | 233 | 211 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 589,644 (×0.27) | 611,630 (×0.33) | 777 | 233 | 211 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 687,523 (×0.32) | 1,091,596 (×0.59) | 774 | 231 | 210 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,170,259 (×0.54) | 296,302 (×0.16) | 800 | 263 | 234 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 1,207,456 (×0.56) | 330,264 (×0.18) | 775 | 230 | 206 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 524,632 (×0.24) | 973,480 (×0.53) | 798 | 260 | 233 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 972,351 (×0.45) | 331,805 (×0.18) | 806 | 269 | 241 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 831,587 (×0.39) | 539,200 (×0.29) | 840 | 290 | 257 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 1,195,753 (×0.56) | 1,459,915 (×0.79) | 863 | 263 | 247 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 431,538 (×0.20) | 1,641,779 (×0.89) | 825 | 275 | 233 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 766,707 (×0.36) | 1,255,332 (×0.68) | 832 | 284 | 243 |
+| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 1,808,294 (×0.84) | 1,822,215 (×0.98) | 816 | 266 | 229 |
 
 **100 wrpc packets** — 100 wrpc packets: calls, callbacks and events
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 71,459 (×1.00) | 32,861 (×1.00) | 8,834 | 852 | 630 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 92,009 (×1.29) | 68,754 (×2.09) | 4,332 | 685 | 501 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 64,610 (×0.90) | 34,467 (×1.05) | 4,332 | 685 | 501 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 91,661 (×1.28) | 64,221 (×1.95) | 4,332 | 685 | 501 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 46,588 (×0.65) | 66,138 (×2.01) | 4,332 | 685 | 501 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 149,106 (×2.09) | 92,071 (×2.80) | 3,064 | 656 | 540 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 32,760 (×0.46) | 50,622 (×1.54) | 3,691 | 778 | 609 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 14,770 (×0.21) | 20,942 (×0.64) | 3,691 | 778 | 609 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 27,692 (×0.39) | 63,726 (×1.94) | 2,833 | 633 | 521 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 42,800 (×0.60) | 31,602 (×0.96) | 6,800 | 842 | 640 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 40,902 (×0.57) | 123,852 (×3.77) | 3,697 | 725 | 566 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 34,637 (×0.48) | 29,016 (×0.88) | 6,400 | 804 | 614 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 32,501 (×0.45) | 68,619 (×2.09) | 4,401 | 841 | 683 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 22,686 (×0.32) | 21,016 (×0.64) | 9,742 | 1,248 | 929 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 57,117 (×0.80) | 24,211 (×0.74) | 7,772 | 872 | 693 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 5,783 (×0.08) | 32,350 (×0.98) | 8,843 | 860 | 633 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 12,999 (×0.18) | 22,678 (×0.69) | 8,202 | 1,721 | 1,345 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 70,412 (×1.00) | 32,885 (×1.00) | 8,834 | 852 | 630 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 92,142 (×1.31) | 68,831 (×2.09) | 4,332 | 685 | 501 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 64,956 (×0.92) | 35,318 (×1.07) | 4,332 | 685 | 501 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 91,704 (×1.30) | 62,780 (×1.91) | 4,332 | 685 | 501 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 47,222 (×0.67) | 68,443 (×2.08) | 4,332 | 685 | 501 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 147,146 (×2.09) | 92,927 (×2.83) | 3,064 | 656 | 540 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 31,740 (×0.45) | 51,024 (×1.55) | 3,691 | 778 | 609 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 15,045 (×0.21) | 20,942 (×0.64) | 3,691 | 778 | 609 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 28,680 (×0.41) | 64,682 (×1.97) | 2,833 | 633 | 521 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 42,454 (×0.60) | 32,797 (×1.00) | 6,800 | 842 | 640 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 40,133 (×0.57) | 124,806 (×3.80) | 3,697 | 725 | 566 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 33,789 (×0.48) | 28,934 (×0.88) | 6,400 | 804 | 614 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 32,513 (×0.46) | 70,168 (×2.13) | 4,401 | 841 | 683 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 22,973 (×0.33) | 20,833 (×0.63) | 9,742 | 1,248 | 929 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 57,122 (×0.81) | 23,941 (×0.73) | 7,772 | 872 | 693 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 5,788 (×0.08) | 31,712 (×0.96) | 8,843 | 860 | 633 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 13,026 (×0.18) | 22,326 (×0.68) | 8,202 | 1,721 | 1,345 |
 
 **32 doubles** — 32 doubles (where binary formats shine)
 
 | Library | encode ops/s | decode ops/s | bytes | gzip | brotli |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 441,451 (×1.00) | 650,344 (×1.00) | 764 | 406 | 392 |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 554,339 (×1.26) | 1,009,812 (×1.55) | 582 | 309 | 295 |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 502,497 (×1.14) | 777,641 (×1.20) | 582 | 309 | 295 |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 576,904 (×1.31) | 994,407 (×1.53) | 582 | 309 | 295 |
-| **protoarray**<br><sub>codegen + metaschema check · v3.0.0</sub> | 453,721 (×1.03) | 1,022,366 (×1.57) | 582 | 309 | 295 |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 3,397,389 (×7.70) | 6,762,301 (×10.40) | 260 | 283 | 262 |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 976,506 (×2.21) | 2,590,675 (×3.98) | 305 | 328 | 304 |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 349,907 (×0.79) | 640,943 (×0.99) | 305 | 328 | 304 |
-| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,733,698 (×6.19) | 4,273,910 (×6.57) | 256 | 279 | 260 |
-| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,509,682 (×3.42) | 591,208 (×0.91) | 409 | 429 | 376 |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 1,948,323 (×4.41) | 4,494,318 (×6.91) | 289 | 312 | 280 |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,004,862 (×2.28) | 257,531 (×0.40) | 409 | 429 | 376 |
-| cbor-x<br><sub>records · v1.6.6</sub> | 953,328 (×2.16) | 588,704 (×0.91) | 416 | 435 | 355 |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 941,013 (×2.13) | 662,445 (×1.02) | 411 | 391 | 341 |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 953,066 (×2.16) | 816,306 (×1.26) | 443 | 387 | 340 |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 122,119 (×0.28) | 620,461 (×0.95) | 773 | 420 | 399 |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 318,143 (×0.72) | 367,834 (×0.57) | 853 | 454 | 443 |
-| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 3,074,373 (×6.96) | 660,194 (×1.02) | 764 | 406 | 392 |
+| JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 444,007 (×1.00) | 654,450 (×1.00) | 764 | 406 | 392 |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 584,328 (×1.32) | 1,018,120 (×1.56) | 582 | 309 | 295 |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 502,662 (×1.13) | 788,567 (×1.20) | 582 | 309 | 295 |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 585,931 (×1.32) | 1,000,994 (×1.53) | 582 | 309 | 295 |
+| **protoarray**<br><sub>codegen + metaschema check · v3.1.0</sub> | 460,286 (×1.04) | 1,023,743 (×1.56) | 582 | 309 | 295 |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 3,379,024 (×7.61) | 6,694,337 (×10.23) | 260 | 283 | 262 |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 992,948 (×2.24) | 2,600,619 (×3.97) | 305 | 328 | 304 |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 355,472 (×0.80) | 636,266 (×0.97) | 305 | 328 | 304 |
+| avsc<br><sub>Type.forSchema · v5.7.9</sub> | 2,768,389 (×6.24) | 4,281,716 (×6.54) | 256 | 279 | 260 |
+| msgpackr<br><sub>pack · unpack · v2.1.0</sub> | 1,510,824 (×3.40) | 580,662 (×0.89) | 409 | 429 | 376 |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 1,920,104 (×4.32) | 4,783,899 (×7.31) | 289 | 312 | 280 |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 1,015,487 (×2.29) | 254,302 (×0.39) | 409 | 429 | 376 |
+| cbor-x<br><sub>records · v1.6.6</sub> | 976,311 (×2.20) | 592,451 (×0.91) | 416 | 435 | 355 |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 950,596 (×2.14) | 654,175 (×1.00) | 411 | 391 | 341 |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 959,426 (×2.16) | 827,950 (×1.27) | 443 | 387 | 340 |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 121,235 (×0.27) | 626,998 (×0.96) | 773 | 420 | 399 |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 314,314 (×0.71) | 370,475 (×0.57) | 853 | 454 | 443 |
+| fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 3,094,239 (×6.97) | 653,759 (×1.00) | 764 | 406 | 392 |
 
-_Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each library and scenario in a fresh process · 2026-11-28. Medians; (×n) against JSON; bytes are the wire size of one payload (binary formats before any text encoding), gzip at level 6, brotli at quality 5. The spread of the rounds is in bench/results/compare.json._
+_Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each library and scenario in a fresh process · 2026-12-17. Medians; (×n) against JSON; bytes are the wire size of one payload (binary formats before any text encoding), gzip at level 6, brotli at quality 5. The spread of the rounds is in bench/results/compare.json._
 
 </details>
 
@@ -230,7 +230,7 @@ _Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each
   and parses back through a decimal conversion, where avsc and protobufjs read 8 bytes. The
   `binary wire` rows are [`@alexify/protoarray/binary`](/guide/binary), the same schema on bytes,
   for channels that carry them: over a round trip ahead of the text wire on every payload (×1.2
-  on one record, ×1.25 on long strings, ×6.3 on 32 doubles) and the fastest of every library on
+  on one record and on long strings, ×6 on 32 doubles) and the fastest of every library on
   all seven, the numeric one included. It is the fastest encoder of six and decoder of three;
   msgpackr's shared structures decode one record, lists and tagged messages faster, cbor-x's
   records lists and protobufjs typed records (how it was decided is
@@ -271,21 +271,21 @@ process, loading itself, building the schema of one record, encoding it and deco
 | Library | Load | Build | First encode | First decode | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | JSON<br><sub>stringify · parse · Node 24.14.1</sub> | 0.00 ms | 0.02 ms | 0.01 ms | 0.01 ms | 0.04 ms |
-| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 0.19 ms | 0.01 ms | 0.03 ms | 0.02 ms | 0.24 ms |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 0.87 ms | 0.01 ms | 0.10 ms | 0.12 ms | 1.1 ms |
-| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 2.1 ms | 0.07 ms | 0.28 ms | 0.41 ms | 2.9 ms |
-| devalue<br><sub>stringify · parse · v6.0.3</sub> | 3.7 ms | 0.01 ms | 0.35 ms | 0.19 ms | 4.2 ms |
-| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 3.7 ms | 0.01 ms | 0.37 ms | 0.42 ms | 4.5 ms |
+| v8.serialize<br><sub>structured clone, Node only · Node 24.14.1</sub> | 0.18 ms | 0.01 ms | 0.03 ms | 0.02 ms | 0.24 ms |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 0.85 ms | 0.01 ms | 0.10 ms | 0.12 ms | 1.1 ms |
+| @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 2.0 ms | 0.07 ms | 0.27 ms | 0.41 ms | 2.8 ms |
+| devalue<br><sub>stringify · parse · v6.0.3</sub> | 3.6 ms | 0.01 ms | 0.35 ms | 0.19 ms | 4.2 ms |
+| BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 3.7 ms | 0.01 ms | 0.37 ms | 0.42 ms | 4.4 ms |
 | cbor-x<br><sub>records · v1.6.6</sub> | 3.7 ms | 0.02 ms | 0.45 ms | 0.34 ms | 4.5 ms |
-| superjson<br><sub>stringify · parse · v2.2.6</sub> | 4.2 ms | 0.01 ms | 0.43 ms | 0.03 ms | 4.7 ms |
-| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 4.0 ms | 0.02 ms | 0.48 ms | 0.33 ms | 4.9 ms |
-| **protoarray**<br><sub>codegen, from a snapshot · v3.0.0</sub> | 3.3 ms | 2.0 ms | 0.10 ms | 0.12 ms | 5.5 ms |
+| msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 3.7 ms | 0.02 ms | 0.46 ms | 0.32 ms | 4.5 ms |
+| superjson<br><sub>stringify · parse · v2.2.6</sub> | 4.2 ms | 0.01 ms | 0.43 ms | 0.03 ms | 4.6 ms |
+| **protoarray**<br><sub>codegen, from a snapshot · v3.1.0</sub> | 3.2 ms | 2.0 ms | 0.10 ms | 0.12 ms | 5.4 ms |
 | avsc<br><sub>Type.forSchema · v5.7.9</sub> | 5.8 ms | 0.42 ms | 0.14 ms | 0.13 ms | 6.5 ms |
-| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 7.9 ms | 1.2 ms | 2.3 ms | 0.25 ms | 11.6 ms |
-| **protoarray**<br><sub>closures, no eval · v3.0.0</sub> | 8.9 ms | 2.8 ms | 0.09 ms | 0.13 ms | 12.0 ms |
-| **protoarray**<br><sub>codegen · v3.0.0</sub> | 9.3 ms | 3.2 ms | 0.10 ms | 0.12 ms | 12.8 ms |
-| **protoarray**<br><sub>binary wire · v3.0.0</sub> | 10.2 ms | 3.1 ms | 1.1 ms | 0.21 ms | 14.6 ms |
-| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 16.9 ms | 0.28 ms | 0.56 ms | 0.04 ms | 17.8 ms |
+| protobufjs<br><sub>reflection, Root.fromJSON · v8.8.1</sub> | 7.8 ms | 1.0 ms | 2.3 ms | 0.25 ms | 11.3 ms |
+| **protoarray**<br><sub>closures, no eval · v3.1.0</sub> | 8.8 ms | 2.8 ms | 0.09 ms | 0.13 ms | 11.8 ms |
+| **protoarray**<br><sub>codegen · v3.1.0</sub> | 8.8 ms | 3.1 ms | 0.10 ms | 0.11 ms | 12.0 ms |
+| **protoarray**<br><sub>binary wire · v3.1.0</sub> | 10.2 ms | 3.1 ms | 1.2 ms | 0.20 ms | 14.7 ms |
+| protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 17.5 ms | 0.28 ms | 0.57 ms | 0.05 ms | 18.4 ms |
 | fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 15.3 ms | 3.3 ms | 0.19 ms | 0.01 ms | 18.8 ms |
 
 <!-- bench:coldstart:end -->
@@ -311,16 +311,16 @@ by esbuild for the browser (minified, tree-shaken) and checked to give the recor
 | devalue<br><sub>stringify · parse · v6.0.3</sub> | 10.7 KB | 4.0 KB |  |
 | superjson<br><sub>stringify · parse · v2.2.6</sub> | 11.1 KB | 4.0 KB |  |
 | @msgpack/msgpack<br><sub>Encoder · Decoder · v3.1.3</sub> | 20.7 KB | 5.8 KB |  |
-| **protoarray**<br><sub>standalone module, no eval · v3.0.0</sub> | 20.3 KB | 7.7 KB | the module protoarray compile writes for this schema, with its inline runtime |
+| **protoarray**<br><sub>standalone module, no eval · v3.1.0</sub> | 20.4 KB | 7.7 KB | the module protoarray compile writes for this schema, with its inline runtime |
 | msgpackr<br><sub>records, shared structures · v2.1.0</sub> | 27.4 KB | 10.3 KB |  |
 | cbor-x<br><sub>records · v1.6.6</sub> | 28.6 KB | 10.6 KB |  |
 | protobuf-es<br><sub>create · toBinary · fromBinary · v2.16.0</sub> | 66.6 KB | 18.2 KB | the runtime and the descriptor generated code embeds |
 | BSON<br><sub>serialize · deserialize · v7.3.3</sub> | 74.8 KB | 22.2 KB |  |
-| **protoarray**<br><sub>codegen, from a snapshot · v3.0.0</sub> | 67.7 KB | 24.4 KB | the schema built from its snapshot: a client without metaschema |
+| **protoarray**<br><sub>codegen, from a snapshot · v3.1.0</sub> | 67.9 KB | 24.5 KB | the schema built from its snapshot: a client without metaschema |
 | protobufjs<br><sub>protobufjs/light, Root.fromJSON · v8.8.1</sub> | 105.7 KB | 29.2 KB | reflection; static code from pbjs with protobufjs/minimal is smaller, plus the generated code |
-| **protoarray**<br><sub>binary wire, from a snapshot · v3.0.0</sub> | 96.5 KB | 34.3 KB | the core and the ./binary subpath, the schema built from its snapshot |
 | avsc<br><sub>Type.forSchema · v5.7.9</sub> | 115.4 KB | 34.3 KB | avsc's browser build of types, with the buffer and util polyfills it requires |
-| **protoarray**<br><sub>codegen, metaschema definition · v3.0.0</sub> | 128.6 KB | 45.7 KB | protoarray and @alexify/metaschema, which reads the definition and validates values |
+| **protoarray**<br><sub>binary wire, from a snapshot · v3.1.0</sub> | 97.8 KB | 34.8 KB | the core and the ./binary subpath, the schema built from its snapshot |
+| **protoarray**<br><sub>codegen, metaschema definition · v3.1.0</sub> | 128.8 KB | 45.8 KB | protoarray and @alexify/metaschema, which reads the definition and validates values |
 | fast-json-stringify<br><sub>compiled stringify, JSON.parse · v7.1.0</sub> | 217.4 KB | 62.9 KB | encode only; JSON.parse decodes |
 
 <!-- bench:size:end -->
@@ -335,7 +335,9 @@ definitions instead of its own spelling of them and kept the wire, the canonical
 of 1.x: on either backend every scenario is within 11% of the first release that has it, and typed
 records encode 13–15% faster. 2.1 decodes sparse records ×1.8 faster with the closures and adds the
 binary wire. 3.0 is within 6% of 2.1 on every scenario, backend and wire (the two trees measured in
-turns, within 2%): it changes names and errors, not the codecs.
+turns, within 2%): it changes names and errors, not the codecs. 3.1 generates the same code for
+both wires, and its binary wire measured in turns with 3.0's is within 1% on one record, lists and
+long strings; a larger difference between their rows is that of the days they were measured on.
 
 <BenchFigure chart="speedup" />
 
@@ -351,15 +353,18 @@ turns, within 2%): it changes names and errors, not the codecs.
 | 2.0.0<br><sub>codegen</sub> | 2,790,000 / 2,220,000 | 2,710 / 2,010 | 9,710,000 / 10,100,000 | 5,890,000 / 5,920,000 | 2,310,000 / 2,150,000 | 83,000 / 57,100 | 532,000 / 1,000,000 | 20,000 |
 | 2.1.0<br><sub>codegen</sub> | 2,630,000 / 1,990,000 | 2,440 / 1,900 | 9,410,000 / 10,000,000 | 6,270,000 / 6,230,000 | 2,370,000 / 2,260,000 | 91,800 / 69,300 | 561,000 / 1,020,000 | 16,700 |
 | 3.0.0<br><sub>codegen</sub> | 2,590,000 / 1,980,000 | 2,510 / 1,900 | 9,730,000 / 10,000,000 | 6,350,000 / 6,420,000 | 2,400,000 / 2,280,000 | 92,400 / 69,400 | 565,000 / 1,020,000 | 16,800 |
+| 3.1.0<br><sub>codegen</sub> | 2,810,000 / 2,300,000 | 2,710 / 2,030 | 9,960,000 / 10,200,000 | 6,420,000 / 6,550,000 | 2,510,000 / 2,310,000 | 92,100 / 68,800 | 574,000 / 1,020,000 | 20,000 |
 | 1.0.0<br><sub>closures</sub> | 2,110,000 / 1,360,000 | 1,970 / 1,290 | 4,190,000 / 3,580,000 | 4,160,000 / 3,940,000 | 2,320,000 / 2,080,000 | — | 506,000 / 715,000 | 238,000 |
 | 1.1.0<br><sub>closures</sub> | 1,960,000 / 1,370,000 | 1,770 / 1,290 | 3,950,000 / 3,170,000 | 4,600,000 / 4,050,000 | 2,250,000 / 2,030,000 | 63,700 / 35,900 | 470,000 / 767,000 | 124,000 |
 | 2.0.0<br><sub>closures</sub> | 1,960,000 / 1,420,000 | 1,880 / 1,290 | 4,200,000 / 3,230,000 | 4,800,000 / 4,280,000 | 2,360,000 / 2,170,000 | 63,200 / 34,800 | 463,000 / 732,000 | 31,800 |
 | 2.1.0<br><sub>closures</sub> | 2,120,000 / 1,430,000 | 1,960 / 1,320 | 4,380,000 / 5,750,000 | 4,880,000 / 4,280,000 | 2,390,000 / 2,100,000 | 64,900 / 35,700 | 504,000 / 785,000 | 31,800 |
 | 3.0.0<br><sub>closures</sub> | 2,070,000 / 1,410,000 | 1,900 / 1,300 | 4,420,000 / 5,580,000 | 4,820,000 / 4,220,000 | 2,360,000 / 2,170,000 | 65,100 / 35,200 | 482,000 / 787,000 | 33,000 |
+| 3.1.0<br><sub>closures</sub> | 2,110,000 / 1,400,000 | 1,930 / 1,260 | 4,370,000 / 5,570,000 | 4,820,000 / 4,220,000 | 2,380,000 / 2,160,000 | 65,100 / 35,600 | 494,000 / 788,000 | 33,500 |
 | 2.1.0<br><sub>binary wire</sub> | 2,920,000 / 3,100,000 | 4,120 / 3,130 | 16,100,000 / 17,100,000 | 8,820,000 / 11,800,000 | 2,580,000 / 3,060,000 | 148,000 / 92,800 | 3,410,000 / 6,680,000 | — |
 | 3.0.0<br><sub>binary wire</sub> | 2,960,000 / 3,090,000 | 4,150 / 2,940 | 16,700,000 / 17,300,000 | 8,930,000 / 11,800,000 | 2,660,000 / 3,080,000 | 147,000 / 90,000 | 3,410,000 / 6,710,000 | — |
+| 3.1.0<br><sub>binary wire</sub> | 2,880,000 / 3,070,000 | 4,180 / 3,110 | 16,200,000 / 17,100,000 | 8,700,000 / 11,900,000 | 2,550,000 / 3,030,000 | 146,000 / 94,400 | 3,380,000 / 6,680,000 | — |
 
-_Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each release, backend and scenario in a fresh process · 2026-11-28. ops/s of stringify / parse (toBinary / fromBinary on the binary wire), medians; — where the release has no union, and for the binary wire, which builds the schema the text wire does._
+_Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each release, backend and scenario in a fresh process · 2026-12-17. ops/s of stringify / parse (toBinary / fromBinary on the binary wire), medians; — where the release has no union, and for the binary wire, which builds the schema the text wire does._
 
 <!-- bench:releases:end -->
 
@@ -382,23 +387,23 @@ cost from 4 to 256 fields, each backend in a fresh process (about 60 ns a field 
 no step at 128 fields; see [Runtimes and CSP](/guide/runtimes#what-the-fallback-costs)).
 
 The *Binary wire* switch shows the same shapes through `toBinary` and `fromBinary` of
-[`./binary`](/guide/binary). With generated code it is ahead of JSON on every shape but the two
-sparse records and, to encode, the 70 flags, and ahead of the text wire where bytes save work: a
-record of 128 fields ×2.4 to encode and ×2 to decode, 1 KB of bytes ×1.8 and ×3.6 (no base64), a
-nested record ×1.5 to decode, a typed one ×1.25, a list of a thousand records ×1.9 and ×1.3. It
+[`./binary`](/guide/binary). With generated code it is ahead of JSON on every shape of the chart but
+the two sparse records and, to encode, the 70 flags, and ahead of the text wire where bytes save work: a
+record of 128 fields ×2.5 to encode and ×2 to decode, 1 KB of bytes ×2.6 and ×4 (no base64), a
+nested record ×1.5 to decode, a typed one ×1.3, a list of a thousand records ×1.7 and ×1.3. It
 is behind the text wire where they do not. The sparse records here are of `any`, which the binary
 wire carries as JSON text inside the bytes (about half the speed of the text wire), and encoding
 a record of a few fields returns a `Uint8Array` of its own, about 25 ns that the text wire's string
-does not cost: such records encode at ×0.7 to ×0.9 of the text wire, and the flat record of four
-fields decodes at ×0.75 of it here. This harness runs every shape in one process; in a fresh one,
-as the comparison above runs, that record decodes at ×1.1 of the text wire.
+does not cost: such records encode at ×0.8 to ×0.9 of the text wire, and the flat record of four
+fields decodes at ×0.8 of it. The `long strings` rows of `pnpm bench` are the two forms a long
+string takes on this wire, by script (see [Binary wire](/guide/binary#long-strings)).
 
 <BenchEngine />
 
 The layouts of a list of a thousand records: `rows` (an array per record, the default), `flat`
 (one array with a fixed stride), `columns` (an array per field) and columns with the ids as
 differences and the cities and tags interned. See [Collections and Layouts](/guide/collections).
-The binary wire has no layouts (they shape text): its row is the same records as bytes, ×1.8 the
+The binary wire has no layouts (they shape text): its row is the same records as bytes, ×1.7 the
 encode of the text rows and ×1.3 their decode.
 
 <BenchFigure chart="layouts" />

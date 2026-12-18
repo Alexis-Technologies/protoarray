@@ -172,6 +172,18 @@ export interface SchemaOptions {
    */
   readonly stringify?: 'auto' | 'builder' | 'native';
   /**
+   * How the binary wire (`@alexify/protoarray/binary`) writes a string past 21 characters:
+   * `'utf16'` (the default), two bytes a character through the runtime's own call, at the same
+   * speed for every script; `'utf8'`, the shorter of UTF-8 and UTF-16: half the bytes for ASCII,
+   * written and read faster, and fewer for Latin, Cyrillic, Greek, Hebrew and Arabic text, at about
+   * two thirds of the speed where most of it is not ASCII. Chinese, Japanese, Korean or Thai text
+   * stays UTF-16, the shorter there, as does a string with a lone surrogate. It is for the strings
+   * of `json` and `bigint` slots and the keys of dictionaries too. Every reader of the binary wire
+   * (protoarray 2.1 on) reads both forms, so the option is the writer's alone: it changes neither
+   * the id nor what reads it. The schema `toBinary` is called on decides for the whole message.
+   */
+  readonly strings?: 'utf16' | 'utf8';
+  /**
    * What `id` is of the schema's signature: its canonical form (`toString()`), then
    * `;Name=<canonical form>` for every other entity it references, by name. `'fnv1a32'` (the
    * default) is a 32-bit FNV-1a hash as eight hex digits, enough for a handshake; `'fnv1a64'` the

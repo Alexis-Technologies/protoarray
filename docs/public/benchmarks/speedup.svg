@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1110" viewBox="0 0 760 1110" role="img" aria-label="protoarray 3.0.0 against its first releases. How many times as fast, scenario by scenario, against the oldest release that has it (1 = as fast; unions came in 1.1). Higher is better.">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="1110" viewBox="0 0 760 1110" role="img" aria-label="protoarray 3.1.0 against its first releases. How many times as fast, scenario by scenario, against the oldest release that has it (1 = as fast; unions came in 1.1). Higher is better.">
 <style>
   text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
   .title { font-size: 15px; font-weight: 700; fill: #1b1c1e; }
@@ -30,7 +30,7 @@
     .bar.secondary { fill: #0e7490; }
   }
 </style>
-<text class="title" x="20" y="35">protoarray 3.0.0 against its first releases</text>
+<text class="title" x="20" y="35">protoarray 3.1.0 against its first releases</text>
 <text class="subtitle" x="20" y="56">How many times as fast, scenario by scenario, against the oldest release that has it (1 = as fast; unions came</text>
 <text class="subtitle" x="20" y="73">in 1.1). Higher is better.</text>
 <rect class="bar primary" x="20" y="84" width="10" height="10" rx="2"/>
@@ -51,217 +51,217 @@
 <line class="ref" x1="439" y1="110" x2="439" y2="1034"/>
 <text class="group" x="20" y="128">GENERATED CODE</text>
 <g><title>One record · against 1.0.0
-encode ×0.94: 2,763,290 → 2,585,121 ops/s
-decode ×0.92: 2,161,737 → 1,983,857 ops/s</title>
+encode ×1.02: 2,763,290 → 2,814,071 ops/s
+decode ×1.07: 2,161,737 → 2,302,783 ops/s</title>
 <text class="label" x="20" y="155">One record</text>
 <text class="sublabel" x="20" y="170">against 1.0.0</text>
-<path class="bar primary" d="M202,148H419.71892092397104A4,4 0 0 1 423.71892092397104,152V153A4,4 0 0 1 419.71892092397104,157H202Z"/>
-<text class="value small" x="429.71892092397104" y="156">×0.94</text>
-<path class="bar secondary" d="M202,159H415.49829373323394A4,4 0 0 1 419.49829373323394,163V164A4,4 0 0 1 415.49829373323394,168H202Z"/>
-<text class="value small" x="425.49829373323394" y="167">×0.92</text>
+<path class="bar primary" d="M202,148H439.3553506870433A4,4 0 0 1 443.3553506870433,152V153A4,4 0 0 1 439.3553506870433,157H202Z"/>
+<text class="value small" x="449.3553506870433" y="156">×1.02</text>
+<path class="bar secondary" d="M202,159H450.4634453682386A4,4 0 0 1 454.4634453682386,163V164A4,4 0 0 1 450.4634453682386,168H202Z"/>
+<text class="value small" x="460.4634453682386" y="167">×1.07</text>
 </g>
 <g><title>1,000 records · against 1.0.0
-encode ×0.98: 2,564 → 2,508 ops/s
-decode ×0.98: 1,934 → 1,895 ops/s</title>
+encode ×1.06: 2,564 → 2,710 ops/s
+decode ×1.05: 1,934 → 2,029 ops/s</title>
 <text class="label" x="20" y="195">1,000 records</text>
 <text class="sublabel" x="20" y="210">against 1.0.0</text>
-<path class="bar primary" d="M202,188H429.82371294851794A4,4 0 0 1 433.82371294851794,192V193A4,4 0 0 1 429.82371294851794,197H202Z"/>
-<text class="value small" x="439.82371294851794" y="196">×0.98</text>
-<path class="bar secondary" d="M202,199H430.2207859358842A4,4 0 0 1 434.2207859358842,203V204A4,4 0 0 1 430.2207859358842,208H202Z"/>
-<text class="value small" x="440.2207859358842" y="207">×0.98</text>
+<path class="bar primary" d="M202,188H448.49531981279256A4,4 0 0 1 452.49531981279256,192V193A4,4 0 0 1 448.49531981279256,197H202Z"/>
+<text class="value small" x="458.49531981279256" y="196">×1.06</text>
+<path class="bar secondary" d="M202,199H446.64167528438475A4,4 0 0 1 450.64167528438475,203V204A4,4 0 0 1 446.64167528438475,208H202Z"/>
+<text class="value small" x="456.64167528438475" y="207">×1.05</text>
 </g>
 <g><title>Sparse record · against 1.0.0
-encode ×1.01: 9,641,328 → 9,725,480 ops/s
-decode ×0.99: 10,148,642 → 10,005,638 ops/s</title>
+encode ×1.03: 9,641,328 → 9,956,023 ops/s
+decode ×1.00: 10,148,642 → 10,158,807 ops/s</title>
 <text class="label" x="20" y="235">Sparse record</text>
 <text class="sublabel" x="20" y="250">against 1.0.0</text>
-<path class="bar primary" d="M202,228H437.06859718910096A4,4 0 0 1 441.06859718910096,232V233A4,4 0 0 1 437.06859718910096,237H202Z"/>
-<text class="value small" x="447.06859718910096" y="236">×1.01</text>
-<path class="bar secondary" d="M202,239H431.66044501323427A4,4 0 0 1 435.66044501323427,243V244A4,4 0 0 1 431.66044501323427,248H202Z"/>
-<text class="value small" x="441.66044501323427" y="247">×0.99</text>
+<path class="bar primary" d="M202,228H442.73573049272886A4,4 0 0 1 446.73573049272886,232V233A4,4 0 0 1 442.73573049272886,237H202Z"/>
+<text class="value small" x="452.73573049272886" y="236">×1.03</text>
+<path class="bar secondary" d="M202,239H435.23738200638076A4,4 0 0 1 439.23738200638076,243V244A4,4 0 0 1 435.23738200638076,248H202Z"/>
+<text class="value small" x="445.23738200638076" y="247">×1.00</text>
 </g>
 <g><title>Typed record · against 1.0.0
-encode ×1.22: 5,207,581 → 6,348,105 ops/s
-decode ×0.99: 6,508,182 → 6,417,886 ops/s</title>
+encode ×1.23: 5,207,581 → 6,415,701 ops/s
+decode ×1.01: 6,508,182 → 6,547,828 ops/s</title>
 <text class="label" x="20" y="275">Typed record</text>
 <text class="sublabel" x="20" y="290">against 1.0.0</text>
-<path class="bar primary" d="M202,268H486.9059017997032A4,4 0 0 1 490.9059017997032,272V273A4,4 0 0 1 486.9059017997032,277H202Z"/>
-<text class="value small" x="496.9059017997032" y="276">×1.22</text>
-<path class="bar secondary" d="M202,279H431.7118079979939A4,4 0 0 1 435.7118079979939,283V284A4,4 0 0 1 431.7118079979939,288H202Z"/>
-<text class="value small" x="441.7118079979939" y="287">×0.99</text>
+<path class="bar primary" d="M202,268H489.98223455381685A4,4 0 0 1 493.98223455381685,272V273A4,4 0 0 1 489.98223455381685,277H202Z"/>
+<text class="value small" x="499.98223455381685" y="276">×1.23</text>
+<path class="bar secondary" d="M202,279H436.44373682235687A4,4 0 0 1 440.44373682235687,283V284A4,4 0 0 1 436.44373682235687,288H202Z"/>
+<text class="value small" x="446.44373682235687" y="287">×1.01</text>
 </g>
 <g><title>Long strings · against 1.0.0
-encode ×1.07: 2,239,226 → 2,399,747 ops/s
-decode ×1.02: 2,232,199 → 2,284,996 ops/s</title>
+encode ×1.12: 2,239,226 → 2,510,355 ops/s
+decode ×1.03: 2,232,199 → 2,309,222 ops/s</title>
 <text class="label" x="20" y="315">Long strings</text>
 <text class="sublabel" x="20" y="330">against 1.0.0</text>
-<path class="bar primary" d="M202,308H451.9895655909676A4,4 0 0 1 455.9895655909676,312V313A4,4 0 0 1 451.9895655909676,317H202Z"/>
-<text class="value small" x="461.9895655909676" y="316">×1.07</text>
-<path class="bar secondary" d="M202,319H440.60563327911177A4,4 0 0 1 444.60563327911177,323V324A4,4 0 0 1 440.60563327911177,328H202Z"/>
-<text class="value small" x="450.60563327911177" y="327">×1.02</text>
+<path class="bar primary" d="M202,308H463.6963321254755A4,4 0 0 1 467.6963321254755,312V313A4,4 0 0 1 463.6963321254755,317H202Z"/>
+<text class="value small" x="473.6963321254755" y="316">×1.12</text>
+<path class="bar secondary" d="M202,319H443.1777883602672A4,4 0 0 1 447.1777883602672,323V324A4,4 0 0 1 443.1777883602672,328H202Z"/>
+<text class="value small" x="453.1777883602672" y="327">×1.03</text>
 </g>
 <g><title>100 wrpc packets · against 1.1.0
-encode ×1.06: 87,488 → 92,405 ops/s
-decode ×1.09: 63,806 → 69,399 ops/s</title>
+encode ×1.05: 87,488 → 92,107 ops/s
+decode ×1.08: 63,806 → 68,771 ops/s</title>
 <text class="label" x="20" y="355">100 wrpc packets</text>
 <text class="sublabel" x="20" y="370">against 1.1.0</text>
-<path class="bar primary" d="M202,348H448.31987243964886A4,4 0 0 1 452.31987243964886,352V353A4,4 0 0 1 448.31987243964886,357H202Z"/>
-<text class="value small" x="458.31987243964886" y="356">×1.06</text>
-<path class="bar secondary" d="M202,359H455.7745509826662A4,4 0 0 1 459.7745509826662,363V364A4,4 0 0 1 455.7745509826662,368H202Z"/>
-<text class="value small" x="465.7745509826662" y="367">×1.09</text>
+<path class="bar primary" d="M202,348H447.51260744330654A4,4 0 0 1 451.51260744330654,352V353A4,4 0 0 1 447.51260744330654,357H202Z"/>
+<text class="value small" x="457.51260744330654" y="356">×1.05</text>
+<path class="bar secondary" d="M202,359H453.4419176879917A4,4 0 0 1 457.4419176879917,363V364A4,4 0 0 1 453.4419176879917,368H202Z"/>
+<text class="value small" x="463.4419176879917" y="367">×1.08</text>
 </g>
 <g><title>32 doubles · against 1.0.0
-encode ×1.03: 547,137 → 564,616 ops/s
-decode ×1.04: 977,688 → 1,016,995 ops/s</title>
+encode ×1.05: 547,137 → 573,997 ops/s
+decode ×1.04: 977,688 → 1,017,075 ops/s</title>
 <text class="label" x="20" y="395">32 doubles</text>
 <text class="sublabel" x="20" y="410">against 1.0.0</text>
-<path class="bar primary" d="M202,388H442.57127191178813A4,4 0 0 1 446.57127191178813,392V393A4,4 0 0 1 442.57127191178813,397H202Z"/>
-<text class="value small" x="452.57127191178813" y="396">×1.03</text>
-<path class="bar secondary" d="M202,399H444.52835567174805A4,4 0 0 1 448.52835567174805,403V404A4,4 0 0 1 444.52835567174805,408H202Z"/>
-<text class="value small" x="454.52835567174805" y="407">×1.04</text>
+<path class="bar primary" d="M202,388H446.6347825133376A4,4 0 0 1 450.6347825133376,392V393A4,4 0 0 1 446.6347825133376,397H202Z"/>
+<text class="value small" x="456.6347825133376" y="396">×1.05</text>
+<path class="bar secondary" d="M202,399H444.5477483614405A4,4 0 0 1 448.5477483614405,403V404A4,4 0 0 1 444.5477483614405,408H202Z"/>
+<text class="value small" x="454.5477483614405" y="407">×1.04</text>
 </g>
 <text class="group" x="20" y="436">CLOSURES, NO EVAL</text>
 <g><title>One record · against 1.0.0
-encode ×0.98: 2,105,972 → 2,073,223 ops/s
-decode ×1.04: 1,355,292 → 1,405,638 ops/s</title>
+encode ×1.00: 2,105,972 → 2,114,551 ops/s
+decode ×1.03: 1,355,292 → 1,396,390 ops/s</title>
 <text class="label" x="20" y="463">One record</text>
 <text class="sublabel" x="20" y="478">against 1.0.0</text>
-<path class="bar primary" d="M202,456H431.3145222253668A4,4 0 0 1 435.3145222253668,460V461A4,4 0 0 1 431.3145222253668,465H202Z"/>
-<text class="value small" x="441.3145222253668" y="464">×0.98</text>
-<path class="bar secondary" d="M202,467H443.80400828751294A4,4 0 0 1 447.80400828751294,471V472A4,4 0 0 1 443.80400828751294,476H202Z"/>
-<text class="value small" x="453.80400828751294" y="475">×1.04</text>
+<path class="bar primary" d="M202,456H435.96545585601325A4,4 0 0 1 439.96545585601325,460V461A4,4 0 0 1 435.96545585601325,465H202Z"/>
+<text class="value small" x="445.96545585601325" y="464">×1.00</text>
+<path class="bar secondary" d="M202,467H442.1868099273072A4,4 0 0 1 446.1868099273072,471V472A4,4 0 0 1 442.1868099273072,476H202Z"/>
+<text class="value small" x="452.1868099273072" y="475">×1.03</text>
 </g>
 <g><title>1,000 records · against 1.0.0
-encode ×0.97: 1,966 → 1,902 ops/s
-decode ×1.01: 1,287 → 1,300 ops/s</title>
+encode ×0.98: 1,966 → 1,931 ops/s
+decode ×0.98: 1,287 → 1,262 ops/s</title>
 <text class="label" x="20" y="503">1,000 records</text>
 <text class="sublabel" x="20" y="518">against 1.0.0</text>
-<path class="bar primary" d="M202,496H427.28484231943037A4,4 0 0 1 431.28484231943037,500V501A4,4 0 0 1 427.28484231943037,505H202Z"/>
-<text class="value small" x="437.28484231943037" y="504">×0.97</text>
-<path class="bar secondary" d="M202,507H437.3939393939394A4,4 0 0 1 441.3939393939394,511V512A4,4 0 0 1 437.3939393939394,516H202Z"/>
-<text class="value small" x="447.3939393939394" y="515">×1.01</text>
+<path class="bar primary" d="M202,496H430.7807731434384A4,4 0 0 1 434.7807731434384,500V501A4,4 0 0 1 430.7807731434384,505H202Z"/>
+<text class="value small" x="440.7807731434384" y="504">×0.98</text>
+<path class="bar secondary" d="M202,507H430.39627039627044A4,4 0 0 1 434.39627039627044,511V512A4,4 0 0 1 430.39627039627044,516H202Z"/>
+<text class="value small" x="440.39627039627044" y="515">×0.98</text>
 </g>
 <g><title>Sparse record · against 1.0.0
-encode ×1.06: 4,188,953 → 4,423,629 ops/s
-decode ×1.56: 3,575,969 → 5,581,661 ops/s</title>
+encode ×1.04: 4,188,953 → 4,371,113 ops/s
+decode ×1.56: 3,575,969 → 5,568,491 ops/s</title>
 <text class="label" x="20" y="543">Sparse record</text>
 <text class="sublabel" x="20" y="558">against 1.0.0</text>
-<path class="bar primary" d="M202,536H448.2773540309476A4,4 0 0 1 452.2773540309476,540V541A4,4 0 0 1 448.2773540309476,545H202Z"/>
-<text class="value small" x="458.2773540309476" y="544">×1.06</text>
-<path class="bar secondary" d="M202,547H567.9287261718432A4,4 0 0 1 571.9287261718432,551V552A4,4 0 0 1 567.9287261718432,556H202Z"/>
-<text class="value small" x="577.9287261718432" y="555">×1.56</text>
+<path class="bar primary" d="M202,536H445.3061361633802A4,4 0 0 1 449.3061361633802,540V541A4,4 0 0 1 445.3061361633802,545H202Z"/>
+<text class="value small" x="455.3061361633802" y="544">×1.04</text>
+<path class="bar secondary" d="M202,547H567.0558746454458A4,4 0 0 1 571.0558746454458,551V552A4,4 0 0 1 567.0558746454458,556H202Z"/>
+<text class="value small" x="577.0558746454458" y="555">×1.56</text>
 </g>
 <g><title>Typed record · against 1.0.0
-encode ×1.16: 4,161,196 → 4,822,435 ops/s
-decode ×1.07: 3,937,827 → 4,222,150 ops/s</title>
+encode ×1.16: 4,161,196 → 4,823,965 ops/s
+decode ×1.07: 3,937,827 → 4,218,780 ops/s</title>
 <text class="label" x="20" y="583">Typed record</text>
 <text class="sublabel" x="20" y="598">against 1.0.0</text>
-<path class="bar primary" d="M202,576H472.66072134069145A4,4 0 0 1 476.66072134069145,580V581A4,4 0 0 1 472.66072134069145,585H202Z"/>
-<text class="value small" x="482.66072134069145" y="584">×1.16</text>
-<path class="bar secondary" d="M202,587H452.1121156414439A4,4 0 0 1 456.1121156414439,591V592A4,4 0 0 1 452.1121156414439,596H202Z"/>
-<text class="value small" x="462.1121156414439" y="595">×1.07</text>
+<path class="bar primary" d="M202,576H472.7478621530925A4,4 0 0 1 476.7478621530925,580V581A4,4 0 0 1 472.7478621530925,585H202Z"/>
+<text class="value small" x="482.7478621530925" y="584">×1.16</text>
+<path class="bar secondary" d="M202,587H451.9092905808203A4,4 0 0 1 455.9092905808203,591V592A4,4 0 0 1 451.9092905808203,596H202Z"/>
+<text class="value small" x="461.9092905808203" y="595">×1.07</text>
 </g>
 <g><title>Long strings · against 1.0.0
-encode ×1.02: 2,323,593 → 2,359,926 ops/s
-decode ×1.04: 2,078,039 → 2,167,762 ops/s</title>
+encode ×1.02: 2,323,593 → 2,381,383 ops/s
+decode ×1.04: 2,078,039 → 2,163,566 ops/s</title>
 <text class="label" x="20" y="623">Long strings</text>
 <text class="sublabel" x="20" y="638">against 1.0.0</text>
-<path class="bar primary" d="M202,616H438.70586458127565A4,4 0 0 1 442.70586458127565,620V621A4,4 0 0 1 438.70586458127565,625H202Z"/>
-<text class="value small" x="448.70586458127565" y="624">×1.02</text>
-<path class="bar secondary" d="M202,627H445.23289312664485A4,4 0 0 1 449.23289312664485,631V632A4,4 0 0 1 445.23289312664485,636H202Z"/>
-<text class="value small" x="455.23289312664485" y="635">×1.04</text>
+<path class="bar primary" d="M202,616H440.8944186869215A4,4 0 0 1 444.8944186869215,620V621A4,4 0 0 1 440.8944186869215,625H202Z"/>
+<text class="value small" x="450.8944186869215" y="624">×1.02</text>
+<path class="bar secondary" d="M202,627H444.75434002922947A4,4 0 0 1 448.75434002922947,631V632A4,4 0 0 1 444.75434002922947,636H202Z"/>
+<text class="value small" x="454.75434002922947" y="635">×1.04</text>
 </g>
 <g><title>100 wrpc packets · against 1.1.0
-encode ×1.02: 63,690 → 65,079 ops/s
-decode ×0.98: 35,937 → 35,181 ops/s</title>
+encode ×1.02: 63,690 → 65,071 ops/s
+decode ×0.99: 35,937 → 35,597 ops/s</title>
 <text class="label" x="20" y="663">100 wrpc packets</text>
 <text class="sublabel" x="20" y="678">against 1.1.0</text>
-<path class="bar primary" d="M202,656H440.16867640131886A4,4 0 0 1 444.16867640131886,660V661A4,4 0 0 1 440.16867640131886,665H202Z"/>
-<text class="value small" x="450.16867640131886" y="664">×1.02</text>
-<path class="bar secondary" d="M202,667H430.0142749812171A4,4 0 0 1 434.0142749812171,671V672A4,4 0 0 1 430.0142749812171,676H202Z"/>
-<text class="value small" x="440.0142749812171" y="675">×0.98</text>
+<path class="bar primary" d="M202,656H440.13890720678285A4,4 0 0 1 444.13890720678285,660V661A4,4 0 0 1 440.13890720678285,665H202Z"/>
+<text class="value small" x="450.13890720678285" y="664">×1.02</text>
+<path class="bar secondary" d="M202,667H432.7577427164204A4,4 0 0 1 436.7577427164204,671V672A4,4 0 0 1 432.7577427164204,676H202Z"/>
+<text class="value small" x="442.7577427164204" y="675">×0.99</text>
 </g>
 <g><title>32 doubles · against 1.0.0
-encode ×0.95: 505,558 → 482,120 ops/s
-decode ×1.10: 714,814 → 786,908 ops/s</title>
+encode ×0.98: 505,558 → 493,646 ops/s
+decode ×1.10: 714,814 → 788,264 ops/s</title>
 <text class="label" x="20" y="703">32 doubles</text>
 <text class="sublabel" x="20" y="718">against 1.0.0</text>
-<path class="bar primary" d="M202,696H424.0125247746055A4,4 0 0 1 428.0125247746055,700V701A4,4 0 0 1 424.0125247746055,705H202Z"/>
-<text class="value small" x="434.0125247746055" y="704">×0.95</text>
-<path class="bar secondary" d="M202,707H458.90311045950415A4,4 0 0 1 462.90311045950415,711V712A4,4 0 0 1 458.90311045950415,716H202Z"/>
-<text class="value small" x="468.90311045950415" y="715">×1.10</text>
+<path class="bar primary" d="M202,696H429.41578612147373A4,4 0 0 1 433.41578612147373,700V701A4,4 0 0 1 429.41578612147373,705H202Z"/>
+<text class="value small" x="439.41578612147373" y="704">×0.98</text>
+<path class="bar secondary" d="M202,707H459.35269874400893A4,4 0 0 1 463.35269874400893,711V712A4,4 0 0 1 459.35269874400893,716H202Z"/>
+<text class="value small" x="469.35269874400893" y="715">×1.10</text>
 </g>
 <text class="group" x="20" y="744">BINARY WIRE, GENERATED CODE</text>
 <g><title>One record · against 2.1.0
-encode ×1.01: 2,916,976 → 2,958,254 ops/s
-decode ×1.00: 3,095,626 → 3,090,461 ops/s</title>
+encode ×0.99: 2,916,976 → 2,878,650 ops/s
+decode ×0.99: 3,095,626 → 3,068,335 ops/s</title>
 <text class="label" x="20" y="771">One record</text>
 <text class="sublabel" x="20" y="786">against 2.1.0</text>
-<path class="bar primary" d="M202,764H438.35377665088777A4,4 0 0 1 442.35377665088777,768V769A4,4 0 0 1 438.35377665088777,773H202Z"/>
-<text class="value small" x="448.35377665088777" y="772">×1.01</text>
-<path class="bar secondary" d="M202,775H434.60456947964644A4,4 0 0 1 438.60456947964644,779V780A4,4 0 0 1 434.60456947964644,784H202Z"/>
-<text class="value small" x="444.60456947964644" y="783">×1.00</text>
+<path class="bar primary" d="M202,764H431.8860689974823A4,4 0 0 1 435.8860689974823,768V769A4,4 0 0 1 431.8860689974823,773H202Z"/>
+<text class="value small" x="441.8860689974823" y="772">×0.99</text>
+<path class="bar secondary" d="M202,775H432.91061097173883A4,4 0 0 1 436.91061097173883,779V780A4,4 0 0 1 432.91061097173883,784H202Z"/>
+<text class="value small" x="442.91061097173883" y="783">×0.99</text>
 </g>
 <g><title>1,000 records · against 2.1.0
-encode ×1.01: 4,116 → 4,153 ops/s
-decode ×0.94: 3,130 → 2,940 ops/s</title>
+encode ×1.02: 4,116 → 4,180 ops/s
+decode ×0.99: 3,130 → 3,108 ops/s</title>
 <text class="label" x="20" y="811">1,000 records</text>
 <text class="sublabel" x="20" y="826">against 2.1.0</text>
-<path class="bar primary" d="M202,804H437.1304664723032A4,4 0 0 1 441.1304664723032,808V809A4,4 0 0 1 437.1304664723032,813H202Z"/>
-<text class="value small" x="447.1304664723032" y="812">×1.01</text>
-<path class="bar secondary" d="M202,815H420.6134185303514A4,4 0 0 1 424.6134185303514,819V820A4,4 0 0 1 420.6134185303514,824H202Z"/>
-<text class="value small" x="430.6134185303514" y="823">×0.94</text>
+<path class="bar primary" d="M202,804H438.6851311953353A4,4 0 0 1 442.6851311953353,808V809A4,4 0 0 1 438.6851311953353,813H202Z"/>
+<text class="value small" x="448.6851311953353" y="812">×1.02</text>
+<path class="bar secondary" d="M202,815H433.33418530351435A4,4 0 0 1 437.33418530351435,819V820A4,4 0 0 1 433.33418530351435,824H202Z"/>
+<text class="value small" x="443.33418530351435" y="823">×0.99</text>
 </g>
 <g><title>Sparse record · against 2.1.0
-encode ×1.03: 16,142,128 → 16,666,628 ops/s
-decode ×1.02: 17,055,808 → 17,321,265 ops/s</title>
+encode ×1.00: 16,142,128 → 16,217,270 ops/s
+decode ×1.00: 17,055,808 → 17,119,433 ops/s</title>
 <text class="label" x="20" y="851">Sparse record</text>
 <text class="sublabel" x="20" y="866">against 2.1.0</text>
-<path class="bar primary" d="M202,844H442.70075048345547A4,4 0 0 1 446.70075048345547,848V849A4,4 0 0 1 442.70075048345547,853H202Z"/>
-<text class="value small" x="452.70075048345547" y="852">×1.03</text>
-<path class="bar secondary" d="M202,855H438.68867361780804A4,4 0 0 1 442.68867361780804,859V860A4,4 0 0 1 438.68867361780804,864H202Z"/>
-<text class="value small" x="448.68867361780804" y="863">×1.02</text>
+<path class="bar primary" d="M202,844H436.1032407870883A4,4 0 0 1 440.1032407870883,848V849A4,4 0 0 1 436.1032407870883,853H202Z"/>
+<text class="value small" x="446.1032407870883" y="852">×1.00</text>
+<path class="bar secondary" d="M202,855H435.88410499227007A4,4 0 0 1 439.88410499227007,859V860A4,4 0 0 1 435.88410499227007,864H202Z"/>
+<text class="value small" x="445.88410499227007" y="863">×1.00</text>
 </g>
 <g><title>Typed record · against 2.1.0
-encode ×1.01: 8,817,451 → 8,931,889 ops/s
-decode ×1.00: 11,827,955 → 11,804,004 ops/s</title>
+encode ×0.99: 8,817,451 → 8,698,873 ops/s
+decode ×1.01: 11,827,955 → 11,894,085 ops/s</title>
 <text class="label" x="20" y="891">Typed record</text>
 <text class="sublabel" x="20" y="906">against 2.1.0</text>
-<path class="bar primary" d="M202,884H438.07592364278514A4,4 0 0 1 442.07592364278514,888V889A4,4 0 0 1 438.07592364278514,893H202Z"/>
-<text class="value small" x="448.07592364278514" y="892">×1.01</text>
-<path class="bar secondary" d="M202,895H434.5200872001965A4,4 0 0 1 438.5200872001965,899V900A4,4 0 0 1 434.5200872001965,904H202Z"/>
-<text class="value small" x="444.5200872001965" y="903">×1.00</text>
+<path class="bar primary" d="M202,884H431.8127992999338A4,4 0 0 1 435.8127992999338,888V889A4,4 0 0 1 431.8127992999338,893H202Z"/>
+<text class="value small" x="441.8127992999338" y="892">×0.99</text>
+<path class="bar secondary" d="M202,895H436.3250650683064A4,4 0 0 1 440.3250650683064,899V900A4,4 0 0 1 436.3250650683064,904H202Z"/>
+<text class="value small" x="446.3250650683064" y="903">×1.01</text>
 </g>
 <g><title>Long strings · against 2.1.0
-encode ×1.03: 2,584,136 → 2,660,133 ops/s
-decode ×1.00: 3,062,445 → 3,076,211 ops/s</title>
+encode ×0.99: 2,584,136 → 2,554,478 ops/s
+decode ×0.99: 3,062,445 → 3,031,975 ops/s</title>
 <text class="label" x="20" y="931">Long strings</text>
 <text class="sublabel" x="20" y="946">against 2.1.0</text>
-<path class="bar primary" d="M202,924H441.96994624121953A4,4 0 0 1 445.96994624121953,928V929A4,4 0 0 1 441.96994624121953,933H202Z"/>
-<text class="value small" x="451.96994624121953" y="932">×1.03</text>
-<path class="bar secondary" d="M202,935H436.0653389693529A4,4 0 0 1 440.0653389693529,939V940A4,4 0 0 1 436.0653389693529,944H202Z"/>
-<text class="value small" x="446.0653389693529" y="943">×1.00</text>
+<path class="bar primary" d="M202,924H432.2799628192944A4,4 0 0 1 436.2799628192944,928V929A4,4 0 0 1 432.2799628192944,933H202Z"/>
+<text class="value small" x="442.2799628192944" y="932">×0.99</text>
+<path class="bar secondary" d="M202,935H432.6419527534372A4,4 0 0 1 436.6419527534372,939V940A4,4 0 0 1 432.6419527534372,944H202Z"/>
+<text class="value small" x="442.6419527534372" y="943">×0.99</text>
 </g>
 <g><title>100 wrpc packets · against 2.1.0
-encode ×0.99: 147,989 → 147,120 ops/s
-decode ×0.97: 92,761 → 90,046 ops/s</title>
+encode ×0.99: 147,989 → 146,012 ops/s
+decode ×1.02: 92,761 → 94,437 ops/s</title>
 <text class="label" x="20" y="971">100 wrpc packets</text>
 <text class="sublabel" x="20" y="986">against 2.1.0</text>
-<path class="bar primary" d="M202,964H433.6083222401665A4,4 0 0 1 437.6083222401665,968V969A4,4 0 0 1 433.6083222401665,973H202Z"/>
-<text class="value small" x="443.6083222401665" y="972">×0.99</text>
-<path class="bar secondary" d="M202,975H428.0633024654758A4,4 0 0 1 432.0633024654758,979V980A4,4 0 0 1 428.0633024654758,984H202Z"/>
-<text class="value small" x="438.0633024654758" y="983">×0.97</text>
+<path class="bar primary" d="M202,964H431.8338930596193A4,4 0 0 1 435.8338930596193,968V969A4,4 0 0 1 431.8338930596193,973H202Z"/>
+<text class="value small" x="441.8338930596193" y="972">×0.99</text>
+<path class="bar secondary" d="M202,975H439.2821013141298A4,4 0 0 1 443.2821013141298,979V980A4,4 0 0 1 439.2821013141298,984H202Z"/>
+<text class="value small" x="449.2821013141298" y="983">×1.02</text>
 </g>
 <g><title>32 doubles · against 2.1.0
-encode ×1.00: 3,413,125 → 3,408,799 ops/s
-decode ×1.00: 6,676,809 → 6,707,796 ops/s</title>
+encode ×0.99: 3,413,125 → 3,383,153 ops/s
+decode ×1.00: 6,676,809 → 6,675,008 ops/s</title>
 <text class="label" x="20" y="1011">32 doubles</text>
 <text class="sublabel" x="20" y="1026">against 2.1.0</text>
-<path class="bar primary" d="M202,1004H434.6996119392053A4,4 0 0 1 438.6996119392053,1008V1009A4,4 0 0 1 434.6996119392053,1013H202Z"/>
-<text class="value small" x="444.6996119392053" y="1012">×1.00</text>
-<path class="bar secondary" d="M202,1015H436.0999144950829A4,4 0 0 1 440.0999144950829,1019V1020A4,4 0 0 1 436.0999144950829,1024H202Z"/>
-<text class="value small" x="446.0999144950829" y="1023">×1.00</text>
+<path class="bar primary" d="M202,1004H432.9188093023256A4,4 0 0 1 436.9188093023256,1008V1009A4,4 0 0 1 432.9188093023256,1013H202Z"/>
+<text class="value small" x="442.9188093023256" y="1012">×0.99</text>
+<path class="bar secondary" d="M202,1015H434.9360717073081A4,4 0 0 1 438.9360717073081,1019V1020A4,4 0 0 1 434.9360717073081,1024H202Z"/>
+<text class="value small" x="444.9360717073081" y="1023">×1.00</text>
 </g>
 <text class="caption" x="20" y="1075">Apple M3 Max · 16 cores · Node v24.14.1 · median of 5 × 400 ms rounds, each release, backend and scenario in a fresh</text>
-<text class="caption" x="20" y="1091">process · 2026-11-28</text>
+<text class="caption" x="20" y="1091">process · 2026-12-17</text>
 </svg>

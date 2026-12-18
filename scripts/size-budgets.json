@@ -1,9 +1,9 @@
 {
   ".": 25,
   "./registry": 27,
-  "./resolve": 26,
+  "./resolve": 27,
   "./stream": 26,
   "./standalone": 34,
-  "./evolve": 28,
-  "./binary": 34
+  "./evolve": 29,
+  "./binary": 35
 }

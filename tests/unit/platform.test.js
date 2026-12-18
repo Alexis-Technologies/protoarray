@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { withoutNativeBase64 } = require('../support/base64.js');
+
 const ROOT = path.join(__dirname, '../..');
 const SRC = path.join(ROOT, 'src');
 
@@ -42,18 +44,17 @@ describe('Platform', () => {
   // A realm without atob fails on bytes, loudly, instead of reading them as invalid.
   it('should not hide a missing atob in the browser runtime', () => {
     const { atob } = globalThis;
-    const native = Uint8Array.fromBase64;
     try {
       delete globalThis.atob;
       // Without the platform's own base64 either: the atob branch is the one under test.
-      delete Uint8Array.fromBase64;
-      assert.throws(() => RUNTIME.browser.fromBase64('AQI='), {
-        name: 'ReferenceError',
-        message: /atob/,
+      withoutNativeBase64(() => {
+        assert.throws(() => RUNTIME.browser.fromBase64('AQI='), {
+          name: 'ReferenceError',
+          message: /atob/,
+        });
       });
     } finally {
       globalThis.atob = atob;
-      if (native !== undefined) Uint8Array.fromBase64 = native;
     }
   });
 
@@ -100,11 +101,12 @@ describe('Platform', () => {
         assert.equal(RUNTIME.browser.fromBase64(text), null, text);
       }
     };
+    // What the platform has (its own methods on Node.js 26), btoa and atob
+    // without them, and a stand-in for them, for a Node.js without any.
     check();
     const proto = Uint8Array.prototype;
-    const native = { toBase64: proto.toBase64, fromBase64: Uint8Array.fromBase64 };
-    try {
-      // A stand-in for the platform's own methods, where Node does not have them yet.
+    withoutNativeBase64(() => {
+      check();
       proto.toBase64 = function toBase64() {
         return Buffer.from(this.buffer, this.byteOffset, this.byteLength).toString('base64');
       };
@@ -115,12 +117,7 @@ describe('Platform', () => {
         return new Uint8Array(Buffer.from(clean, 'base64'));
       };
       check();
-    } finally {
-      if (native.toBase64 === undefined) delete proto.toBase64;
-      else proto.toBase64 = native.toBase64;
-      if (native.fromBase64 === undefined) delete Uint8Array.fromBase64;
-      else Uint8Array.fromBase64 = native.fromBase64;
-    }
+    });
   });
 
   // The strings of the binary wire: the same bytes from both twins, the same
@@ -148,6 +145,14 @@ describe('Platform', () => {
       const read = utf8.toString('utf8');
       assert.equal(RUNTIME.node.readUtf8(node, 5, 5 + utf8.length), read);
       assert.equal(RUNTIME.browser.readUtf8(browser, 5, 5 + utf8.length), read);
+      if (!/[\ud800-\udfff]/.test(text.replace(/[\ud800-\udbff][\udc00-\udfff]/g, ''))) {
+        const into = new Uint8Array(utf8.length + 8);
+        const twin = new Uint8Array(utf8.length + 8);
+        assert.equal(RUNTIME.node.writeUtf8(into, text, 4), utf8.length);
+        assert.equal(RUNTIME.browser.writeUtf8(twin, text, 4), utf8.length);
+        assert.deepEqual(twin, into);
+        assert.deepEqual(into.subarray(4, 4 + utf8.length), new Uint8Array(utf8));
+      }
       const m = RUNTIME.node.writeUtf16(node, text, 3);
       assert.equal(RUNTIME.browser.writeUtf16(browser, text, 3), m);
       assert.equal(m, text.length * 2);
@@ -180,30 +185,44 @@ describe('Platform', () => {
     assert.deepEqual(offenders, []);
   });
 
-  // Buffer's `utf8Slice`, `ucs2Write` and `ucs2Slice` are Node's own, not in its
-  // documentation: a runtime whose Buffer lacks one gets the browser twin's
-  // loops, decided when the twin loads.
+  // Buffer's `utf8Slice`, `utf8Write`, `ucs2Write` and `ucs2Slice` are Node's
+  // own, not in its documentation: a runtime whose Buffer lacks one gets the
+  // browser twin's, decided when the twin loads. `utf8Write`, which only
+  // `strings: 'utf8'` calls, is decided apart: what the default wire calls
+  // stays native without it.
   it('should fall back to the browser twin in the Node runtime where Buffer lacks a method', () => {
     const file = require.resolve('../../src/runtime/node.js');
     const browser = require('../../src/runtime/browser.js');
     const native = require(file);
-    assert.notEqual(native.readUtf8, browser.readUtf8);
-    const { ucs2Write } = Buffer.prototype;
-    delete require.cache[file];
-    Buffer.prototype.ucs2Write = undefined;
-    let loaded = null;
-    try {
-      loaded = require(file);
-    } finally {
-      Buffer.prototype.ucs2Write = ucs2Write;
+    const METHODS = ['readUtf8', 'writeUtf8', 'writeUtf16', 'readUtf16'];
+    for (const method of METHODS) assert.notEqual(native[method], browser[method]);
+    const loadWithout = (name) => {
+      const own = Buffer.prototype[name];
       delete require.cache[file];
-    }
-    assert.equal(loaded.readUtf8, browser.readUtf8);
-    assert.equal(loaded.writeUtf16, browser.writeUtf16);
-    assert.equal(loaded.readUtf16, browser.readUtf16);
+      Buffer.prototype[name] = undefined;
+      try {
+        return require(file);
+      } finally {
+        Buffer.prototype[name] = own;
+        delete require.cache[file];
+      }
+    };
+    // Not `utf8Slice`: Node.js 18 reads the module itself through it.
+    const fallen = {
+      ucs2Write: ['readUtf8', 'writeUtf16', 'readUtf16'],
+      ucs2Slice: ['readUtf8', 'writeUtf16', 'readUtf16'],
+      utf8Write: ['writeUtf8'],
+    };
     const bytes = Uint8Array.of(0, 1, 2, 250, 251);
-    assert.equal(loaded.toBase64(bytes), native.toBase64(bytes));
-    assert.deepEqual(loaded.fromBase64(native.toBase64(bytes)), bytes);
+    for (const name of Object.keys(fallen)) {
+      const loaded = loadWithout(name);
+      for (const method of METHODS) {
+        const isFallen = loaded[method] === browser[method];
+        assert.equal(isFallen, fallen[name].includes(method), `${method} without ${name}`);
+      }
+      assert.equal(loaded.toBase64(bytes), native.toBase64(bytes));
+      assert.deepEqual(loaded.fromBase64(native.toBase64(bytes)), bytes);
+    }
     // Loaded again with Buffer whole, the twin is Buffer's again.
     assert.notEqual(require(file).readUtf8, browser.readUtf8);
   });

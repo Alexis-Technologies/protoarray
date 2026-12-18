@@ -30,7 +30,7 @@ features:
     linkText: How it works
   - icon: ⚡
     title: Fast as a binary codec
-    details: "Native JSON.parse and JSON.stringify do the text, generated code the rest: ×1.5 encode and ×1.8 decode against JSON on a typical record, and the fastest encoder of the comparison on records, strings and tagged messages."
+    details: "Native JSON.parse and JSON.stringify do the text, generated code the rest: ×1.5 encode and ×1.7 decode against JSON on a typical record, and the fastest encoder of the comparison on records, strings and tagged messages."
     link: /guide/benchmarks
     linkText: Benchmarks
   - icon: 🗺️

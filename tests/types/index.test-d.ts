@@ -110,6 +110,7 @@ Schema.from(UserDefinition, {
   intern: ['tags[]'],
   delta: ['orders[].qty'],
   stringify: 'builder',
+  strings: 'utf8',
   fingerprint: (canonical) => canonical,
   maxDepth: 512,
   references: 'embed',
@@ -186,3 +187,5 @@ declare const codec: Codec;
 expectError(
   Schema.from({ format: 1, entities: {} }, { compiled: { canonical: '', codec, binary: {} } }),
 );
+
+expectError(Schema.from(UserDefinition, { strings: 'latin1' }));

@@ -200,6 +200,7 @@ by a reference keeps the options given for it in `entities`.
 | `delta` | `[]` | The paths of integer, number, date or decimals columns and lists that travel as differences. See [Types](/guide/types#delta) |
 | `intern` | `false` | `true` for every string, or the paths of strings: `[table, body]`. See [Types](/guide/types#interned-strings) |
 | `stringify` | `'auto'` | How `stringify` writes the text: `'auto'`, `'builder'` or `'native'`. See [Runtimes](/guide/runtimes#how-stringify-writes-the-text) |
+| `strings` | `'utf16'` | How the binary wire writes a string past 21 characters: `'utf16'`, or `'utf8'` for the shorter of the two forms; every reader reads both. See [Binary wire](/guide/binary#long-strings) |
 | `fingerprint` | `'fnv1a32'` | What `id` is of the schema's signature (below): `'fnv1a32'` (eight hex digits), `'fnv1a64'` (sixteen, for a registry of many schemas) or `(signature) => string`. See [Schema Evolution](/guide/evolution#a-wider-fingerprint) |
 | `maxDepth` | `Infinity` | The levels of a recursion one payload may nest: deeper is `ALX_ERR_DECODE_STRUCTURE` or `ALX_ERR_ENCODE_DEPTH`, at the same depth on either backend. By default nothing is counted and the call stack is the limit, which differs between backends; `512` is a depth both reach everywhere. See [Errors](/guide/errors#depth) |
 | `references` | `'kind'` | How every reference travels: `'kind'`, `'embed'` or `'id'`. See [References](#references) |

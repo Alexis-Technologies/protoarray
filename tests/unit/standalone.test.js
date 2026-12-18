@@ -81,7 +81,7 @@ const restricted = async () => {
     bundled = result.outputFiles[0].text;
   }
   const context = vm.createContext(
-    { btoa, atob, TextDecoder },
+    { btoa, atob, TextDecoder, TextEncoder },
     { codeGeneration: { strings: false, wasm: false } },
   );
   vm.runInContext(bundled, context);
@@ -141,6 +141,7 @@ const inlineOf = (schema, withBinary = false) => {
     };
     spec.binary = binaryCodegen.build(plan, context);
     spec.hasNumbers = readsNumbers(schema);
+    if (schema[SETTINGS].strings === 'utf8') spec.isUtf8 = true;
   }
   const copy = kernel().define(spec);
   if (withBinary) inlined.set(schema, copy);
@@ -524,10 +525,8 @@ describe('Standalone', () => {
     assert.equal(both.read, carried.read);
     // A module of a later ABI refuses to load; one of an earlier ABI still
     // loads, since the number moves only when something is added.
-    assert.match(standalone.toSource(A), /\nR\.check\(2\);\n/);
-    assert.equal(runtime.check(2), undefined);
-    assert.equal(runtime.check(1), undefined);
-    for (const abi of [3, 0, -1, 1.5, '2', undefined]) {
+    for (const abi of [1, 2, 3]) assert.equal(runtime.check(abi), undefined);
+    for (const abi of [4, 0, -1, 1.5, '2', undefined]) {
       assert.throws(
         () => runtime.check(abi),
         (error) => {
@@ -535,7 +534,7 @@ describe('Standalone', () => {
           assert.equal(error.code, 'ALX_ERR_COMPILED_MISMATCH');
           assert.equal(
             error.message,
-            `The module was generated for ABI ${abi} of protoarray, this version takes 1 to 2: ` +
+            `The module was generated for ABI ${abi} of protoarray, this version takes 1 to 3: ` +
               'generate it again',
           );
           return true;
@@ -543,6 +542,25 @@ describe('Standalone', () => {
         `${abi}`,
       );
     }
+  });
+
+  // The option `strings` came with ABI 3: only a module that carries it, in a
+  // schema it exports or one it reaches, asks for that, so a runtime of 3.0
+  // refuses it by the number and still takes every other module of this version.
+  it('should write the least ABI that has what the module uses', () => {
+    const entities = {
+      Address: { Struct: {}, city: 'string' },
+      User: { Struct: {}, name: 'string', home: 'Address' },
+    };
+    const abiOf = (options) => {
+      const source = standalone.toSource({ User: model(entities, options).User });
+      return /\nR\.check\((\d+)\);\n/.exec(source)[1];
+    };
+    assert.equal(abiOf({}), '2');
+    assert.equal(abiOf({ strings: 'utf16' }), '2');
+    assert.equal(abiOf({ maxDepth: 8, fingerprint: 'fnv1a64' }), '2');
+    assert.equal(abiOf({ strings: 'utf8' }), '3');
+    assert.equal(abiOf({ entities: { Address: { strings: 'utf8' } } }), '3');
   });
 
   // A module written by 2.0.0 (tests/fixtures/standalone-abi1.js, ABI 1) loads
@@ -998,6 +1016,24 @@ describe('Standalone', () => {
         agreeBinary(inlineOf(reference, true), reference, value, label);
       }
     }
+  });
+
+  it("should write a module's long strings as its schema does, UTF-8 under strings: 'utf8'", async () => {
+    const context = await restricted();
+    const api = context.protoarray.binary;
+    const value = { id: 'b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e', note: `${'é'.repeat(30)} 😀` };
+    const definition = { id: 'string', note: 'string' };
+    const utf8 = define(definition, { strings: 'utf8' });
+    const utf16 = define(definition);
+    for (const runtime of ['import', 'inline']) {
+      const copy = run(standalone.toSource(utf8, { runtime, binary: true }), context);
+      const own = runtime === 'import' ? api : undefined;
+      agreeBinary(copy, utf8, value, runtime, own);
+      const bytes = bytesOf(copy, own).toBinary(value);
+      assert.ok(bytes.length < binary.toBinary(utf16, value).length, runtime);
+      assert.deepEqual(binary.fromBinary(utf16, bytes), value, 'any reader reads it');
+    }
+    agreeBinary(inlineOf(utf8, true), utf8, value, 'in process');
   });
 
   it('should carry the binary wire of a module of several schemas', async () => {

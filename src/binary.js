@@ -135,10 +135,13 @@ const entryOf = (schema) => {
 // own; `isBusy` is restored, not cleared, so the outer call keeps its claim.
 const toBinary = (schema, value) => {
   const entry = entryOf(expect(schema));
+  // The schema the message is written for decides how its long strings go,
+  // those of the schemas it reaches included (they write into its writer).
+  const isUtf8 = schema[SETTINGS].strings === 'utf8';
   let writer = null;
-  if (entry.isBusy) writer = new Writer();
+  if (entry.isBusy) writer = new Writer(isUtf8);
   else {
-    if (entry.writer === null) entry.writer = new Writer();
+    if (entry.writer === null) entry.writer = new Writer(isUtf8);
     writer = entry.writer;
   }
   const was = entry.isBusy;

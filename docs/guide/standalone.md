@@ -64,8 +64,8 @@ fs.writeFileSync('schemas.compiled.js', toSource({ User, Address }, { format: 'e
 ```
 
 The options a schema was built with travel with it (`sparse`, `layout`, `delta`, `intern`,
-`references`, `types`, `validate`, `stringify`, `maxDepth`, and `fingerprint` when it names a
-built-in hash).
+`references`, `types`, `validate`, `stringify`, `strings`, `maxDepth`, and `fingerprint` when it
+names a built-in hash).
 
 `toSource(schema)` writes one schema as the default export, `toSource({ A, B })` named exports.
 The options are `runtime` and `format` as the command takes them, and `binary: true` for the
@@ -118,13 +118,13 @@ A schema with no binary form (`intern`, `delta`, a `flat` or `columns` layout, s
 written, `SchemaDefinitionError` `ALX_ERR_NO_BINARY_FORM` naming it, an entity it reaches by a
 reference included: write such schemas into a module of their own, without the flag. A module
 without the flag carries nothing of the binary wire: the inline module of a record of five fields
-is 6.7 KB min+gzip without it and 8.8 KB with it (5.9 KB in 2.0, 6.2 and 8.3 KB in 2.1: the
-string functions of the runtime and the depth guard of 2.1 and the errors and names of 3.0,
-which its kernels carry whole, are the difference). A recursive schema's
+is 6.8 KB min+gzip without it and 9.3 KB with it (5.9 KB in 2.0, 6.2 and 8.3 KB in 2.1: the
+string functions of the runtime and the depth guard of 2.1, the errors and names of 3.0 and the
+UTF-8 of 3.1, which its kernels carry whole, are the difference). A recursive schema's
 `maxDepth` counts on the module's binary codec as on its text one, slots included.
 
 Either way the module compiles no source text to load, and its schemas run at the speed of the codegen
-backend: on the benchmark's nested record, ×1.5 faster to `stringify` and ×1.8 faster to `parse`
+backend: on the benchmark's nested record, ×1.4 faster to `stringify` and ×1.8 faster to `parse`
 than `JSON` of the keyed object, where the closures backend a runtime without code generation
 would otherwise use is about as fast as `JSON` (×1.4 and ×2 slower than the module).
 
@@ -142,7 +142,9 @@ would otherwise use is about as fast as `JSON` (×1.4 and ×2 slower than the mo
 Regenerate the module whenever a definition changes, and when protoarray is upgraded to take
 what the new version writes: a module of an earlier minor still loads (the ABI it checks moves
 only when something is added; a module of 2.0 loads on 2.1), and one written for a later ABI is
-refused with `ALX_ERR_COMPILED_MISMATCH`, which names both numbers. Run `toSource` (or `protoarray
+refused with `ALX_ERR_COMPILED_MISMATCH`, which names both numbers. A module asks for the least ABI
+that has what it uses: one written by 3.1 loads on 3.0 and 2.1, unless a schema of it has
+`strings: 'utf8'`, which is ABI 3. Run `toSource` (or `protoarray
 compile`) from the package as installed, not from a bundle of it: the inline runtime writes the
 source of the package's functions, which a bundler may rewrite with helpers of its own
 (`keepNames`, an older `target`) the module would not have.

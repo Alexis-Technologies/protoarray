@@ -51,6 +51,13 @@ const kernel = () => {
     if (decoder === null) decoder = new TextDecoder('utf-8', { ignoreBOM: true });
     return decoder.decode(bytes.subarray(start, end));
   };
+  // A well-formed string's UTF-8 (the writer leaves a lone surrogate to
+  // UTF-16), into the room the writer measured for it.
+  let encoder = null;
+  const writeUtf8 = (bytes, text, start) => {
+    if (encoder === null) encoder = new TextEncoder();
+    return encoder.encodeInto(text, bytes.subarray(start)).written;
+  };
   const writeUtf16 = (bytes, text, start) => {
     let pos = start;
     for (let i = 0; i < text.length; i++) {
@@ -74,7 +81,7 @@ const kernel = () => {
     return text;
   };
 
-  return { toBase64, fromBase64, readUtf8, writeUtf16, readUtf16 };
+  return { toBase64, fromBase64, readUtf8, writeUtf8, writeUtf16, readUtf16 };
 };
 
 const runtime = kernel();
@@ -83,6 +90,7 @@ module.exports = {
   toBase64: runtime.toBase64,
   fromBase64: runtime.fromBase64,
   readUtf8: runtime.readUtf8,
+  writeUtf8: runtime.writeUtf8,
   writeUtf16: runtime.writeUtf16,
   readUtf16: runtime.readUtf16,
 };

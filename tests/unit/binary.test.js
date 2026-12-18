@@ -10,8 +10,9 @@ const closuresBackend = require('../../src/binary/closures.js');
 const { kernel } = require('../../src/binary/wire.js');
 const { BACKENDS, normalize } = require('../support/backends.js');
 const { VECTORS, Address } = require('../support/vectors.js');
-const { CASES } = require('../support/binary-cases.js');
+const { CASES, STRING_CASES } = require('../support/binary-cases.js');
 const GOLDEN = require('../fixtures/golden-binary.json');
+const GOLDEN_UTF8 = require('../fixtures/golden-binary-utf8.json');
 const { generate } = require('../support/generate.js');
 const { mutate } = require('../support/mutate.js');
 const { define, named, model } = require('../support/schema.js');
@@ -22,6 +23,9 @@ const RUNTIME = {
 };
 
 const SEEDS = 120;
+
+const LONE = String.fromCharCode(0xd800);
+const LOW = String.fromCharCode(0xdc00);
 
 const BINARY = Symbol.for('alexify.protoarray.binary');
 
@@ -1690,11 +1694,275 @@ describe('Binary', () => {
   });
 });
 
+// `strings: 'utf8'`: a string past 21 characters written as UTF-8 where that is
+// no longer than UTF-16, which every reader reads; the option is the writer's,
+// and the schema the message is written for decides for every string of it.
+const UTF8_CASES = CASES.concat(STRING_CASES);
+
+// Strings past 21 characters and the form the option gives each: UTF-8 unless
+// UTF-16 is shorter (three bytes a character) or the only one (a lone surrogate).
+const LONG_TEXTS = [
+  ['x'.repeat(22), 'utf8'],
+  ['b1f0c9d2-4c1a-4a56-9d7e-2f3a4b5c6d7e', 'utf8'],
+  ['x'.repeat(63), 'utf8'],
+  ['x'.repeat(64), 'utf8'],
+  [`ы${'x'.repeat(40)}`, 'utf8'],
+  [`x${'ы'.repeat(40)}`, 'utf8'],
+  ['ы'.repeat(40), 'utf8'],
+  ['déjà vu '.repeat(9), 'utf8'],
+  ['😀'.repeat(12), 'utf8'],
+  ['€'.repeat(30), 'utf16'],
+  ['漢字かな交じり文'.repeat(10), 'utf16'],
+  ['สวัสดีชาวโลก'.repeat(5), 'utf16'],
+  [`${'漢'.repeat(20)}${'x'.repeat(20)}`, 'utf8'],
+  [`${'漢'.repeat(21)}${'x'.repeat(20)}`, 'utf16'],
+  [`${'x'.repeat(30)}${LONE}`, 'utf16'],
+  [`${'x'.repeat(30)}${LOW}x`, 'utf16'],
+  [`${'x'.repeat(30)}${LONE}x`, 'utf16'],
+  ['Шановні студенти!'.repeat(60), 'utf8'],
+  ['a'.repeat(8191), 'utf8'],
+  ['a'.repeat(8192), 'utf8'],
+];
+
+// The long strings the random values lack, in place of the short ones that are
+// no value of an enum.
+const STRETCHED = new Map([
+  ['Олена', 'Олена '.repeat(10)],
+  ['with "quotes"', 'déjà vu '.repeat(9)],
+  ['new\nline', '漢字かな交'.repeat(8)],
+  [String.fromCharCode(0x2028), `${'x'.repeat(30)}${LONE}`],
+]);
+
+const stretch = (value) => {
+  if (typeof value === 'string') return STRETCHED.has(value) ? STRETCHED.get(value) : value;
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof Date || value instanceof Uint8Array) return value;
+  if (Array.isArray(value)) return value.map(stretch);
+  if (value instanceof Set) return new Set(Array.from(value, stretch));
+  if (value instanceof Map) {
+    return new Map(Array.from(value, (entry) => [stretch(entry[0]), stretch(entry[1])]));
+  }
+  return Object.fromEntries(Object.keys(value).map((key) => [key, stretch(value[key])]));
+};
+
+for (const [backend, options] of BACKENDS) {
+  describe(`Binary, strings: 'utf8' (${backend})`, () => {
+    const definition = { text: 'string', more: '?string' };
+    const utf8 = define(definition, { ...options, strings: 'utf8' });
+    const utf16 = define(definition, options);
+
+    it('should give the golden bytes for the cases of the option, read by every schema', () => {
+      for (const item of UTF8_CASES) {
+        const own = define(item.definition, { ...item.options, ...options, strings: 'utf8' });
+        const plain = define(item.definition, { ...item.options, ...options });
+        assert.equal(own.backend, backend);
+        const bytes = toBinary(own, item.value);
+        assert.equal(
+          Buffer.from(bytes).toString('base64'),
+          GOLDEN_UTF8.cases[item.name],
+          item.name,
+        );
+        const golden = Buffer.from(GOLDEN_UTF8.cases[item.name], 'base64');
+        for (const schema of [own, plain]) {
+          assert.deepEqual(
+            normalize(fromBinary(schema, golden)),
+            expected(plain, item.value),
+            item.name,
+          );
+        }
+        assert.ok(bytes.length <= toBinary(plain, item.value).length, item.name);
+      }
+    });
+
+    it('should write the shorter of the two forms, and UTF-16 for a lone surrogate', () => {
+      for (const [text, form] of LONG_TEXTS) {
+        const value = { text, more: text };
+        const name = JSON.stringify(text).slice(0, 30);
+        const bytes = toBinary(utf8, value);
+        assert.deepEqual(fromBinary(utf8, bytes), value, name);
+        assert.deepEqual(fromBinary(utf16, bytes), value, name);
+        assert.deepEqual(fromBinary(utf8, toBinary(utf16, value)), value, name);
+        const plain = toBinary(utf16, value);
+        if (form === 'utf16') assert.deepEqual(bytes, plain, name);
+        else {
+          const size = Buffer.byteLength(text, 'utf8');
+          // The length of a varint: the doubled size in groups of seven bits.
+          const prefix = Math.ceil((size * 2).toString(2).length / 7);
+          assert.equal(bytes.length, 1 + 2 * (prefix + size), name);
+          assert.ok(bytes.length <= plain.length, name);
+        }
+      }
+    });
+
+    it("should write a reached schema's strings as the root asks, and keep it on a list", () => {
+      const entities = {
+        Address: { Struct: {}, city: 'string' },
+        User: { Struct: {}, name: 'string', home: 'Address' },
+      };
+      const value = { name: 'n'.repeat(40), home: { city: 'c'.repeat(40) } };
+      const short = 1 + 41 + 1 + 41;
+      const long = 1 + 82 + 1 + 82;
+      const root = model(entities, { ...options, entities: { User: { strings: 'utf8' } } });
+      assert.equal(toBinary(root.User, value).length, short);
+      assert.equal(toBinary(root.User.list, [value, value]).length, 1 + 2 * short);
+      assert.equal(toBinary(root.Address, value.home).length, 1 + 82);
+      const reached = model(entities, { ...options, entities: { Address: { strings: 'utf8' } } });
+      assert.equal(toBinary(reached.User, value).length, long);
+      assert.equal(toBinary(reached.Address, value.home).length, 1 + 41);
+      for (const schema of [root.User, reached.User]) {
+        assert.deepEqual(fromBinary(schema, toBinary(root.User, value)), value);
+        assert.deepEqual(fromBinary(schema, toBinary(reached.User, value)), value);
+      }
+    });
+
+    it('should write for a resolved schema as its reader asks', () => {
+      const writer = define({ a: 'string', b: 'string' }, options);
+      const reader = define({ b: 'string', a: 'string' }, { ...options, strings: 'utf8' });
+      const value = { a: 'a'.repeat(30), b: 'b'.repeat(30) };
+      const bytes = toBinary(resolve(writer, reader), value);
+      assert.equal(bytes.length, 1 + 2 * 31);
+      assert.deepEqual(fromBinary(writer, bytes), value);
+    });
+
+    it('should keep the form in a call made while the schema is encoding', () => {
+      const schema = define({ j: 'json', s: 'string' }, { ...options, strings: 'utf8' });
+      const inner = { j: null, s: 'i'.repeat(30) };
+      const alone = toBinary(schema, inner);
+      let during = null;
+      const value = {
+        j: {
+          toJSON() {
+            during = toBinary(schema, inner);
+            return 'outer';
+          },
+        },
+        s: 's'.repeat(30),
+      };
+      const bytes = toBinary(schema, value);
+      assert.deepEqual(during, alone);
+      assert.equal(alone.length, 1 + 31);
+      assert.deepEqual(fromBinary(schema, bytes), { j: 'outer', s: value.s });
+    });
+
+    it('should leave the id, the canonical form and the text wire as they are', () => {
+      assert.equal(utf8.id, utf16.id);
+      assert.equal(utf8.toString(), utf16.toString());
+      assert.equal(
+        utf8.stringify({ text: 'x'.repeat(30) }),
+        utf16.stringify({ text: 'x'.repeat(30) }),
+      );
+    });
+  });
+}
+
+describe("Binary, strings: 'utf8'", () => {
+  it('should agree between the backends on random schemas, and with a schema without it', () => {
+    let shorter = 0;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const { definition, value: drawn } = generate(seed);
+      const value = stretch(drawn);
+      const plain = define(definition, { codegen: true });
+      const sides = BACKENDS.map(([, options]) =>
+        define(definition, { ...options, strings: 'utf8' }),
+      );
+      const bytes = toBinary(sides[0], value);
+      assert.deepEqual(toBinary(sides[1], value), bytes, `seed ${seed}`);
+      const want = expected(plain, value);
+      for (const schema of [...sides, plain]) {
+        assert.deepEqual(normalize(fromBinary(schema, bytes)), want, `seed ${seed}`);
+      }
+      const { length } = toBinary(plain, value);
+      assert.ok(bytes.length <= length, `seed ${seed}`);
+      if (bytes.length < length) shorter += 1;
+    }
+    assert.ok(shorter >= 10, `${shorter} of the messages hold a long string`);
+  });
+});
+
+describe('Binary, strings', () => {
+  it("should refuse a strings option that is neither 'utf16' nor 'utf8'", () => {
+    assert.throws(() => define({ a: 'string' }, { strings: 'latin1' }), {
+      code: 'ALX_ERR_INVALID_OPTIONS',
+      message: 'Invalid option "strings"',
+    });
+  });
+});
+
 // The writer and reader of each runtime twin write the same bytes and read
 // the same strings; the growth of the buffer and the varint edges are theirs
 // to get right.
 for (const platform of ['node', 'browser']) {
   describe(`Binary (${platform} runtime)`, () => {
+    // Node.js 18 has no String.prototype.isWellFormed (ES2024): a kernel made
+    // without it counts the string first, with the same bytes.
+    it("should write the same UTF-8 with and without the engine's own check", () => {
+      const reference = kernel(RUNTIME.node);
+      const own = Object.getOwnPropertyDescriptor(String.prototype, 'isWellFormed');
+      delete String.prototype.isWellFormed;
+      let counting = null;
+      try {
+        counting = kernel(RUNTIME[platform]);
+      } finally {
+        // Put back as it was: a descriptor, not an assignment, on a built-in.
+        // oxlint-disable-next-line no-extend-native
+        if (own !== undefined) Object.defineProperty(String.prototype, 'isWellFormed', own);
+      }
+      for (const { Writer, Reader } of [kernel(RUNTIME[platform]), counting]) {
+        const writer = new Writer(true);
+        const expectedWriter = new reference.Writer(true);
+        for (const [text] of LONG_TEXTS) {
+          writer.string(text);
+          expectedWriter.string(text);
+        }
+        const written = writer.finish();
+        assert.deepEqual(written, expectedWriter.finish());
+        const reader = new Reader().reset(written, false);
+        for (const [text] of LONG_TEXTS) assert.equal(reader.string(), text);
+        assert.equal(reader.pos, reader.end);
+      }
+    });
+
+    // The loop that reads short text takes malformed UTF-8 as the platform's
+    // decoder does, on U+FFFD: the same bytes are the same string at any
+    // length and place, and to whoever else decodes them.
+    it('should read malformed UTF-8 as the platform decodes it, at any length', () => {
+      const { Writer, Reader } = kernel(RUNTIME[platform]);
+      const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+      const writer = new Writer();
+      const reader = new Reader();
+      const read = (bytes) => {
+        writer.reset();
+        writer.uvar(bytes.length * 2);
+        for (const byte of bytes) writer.u8(byte);
+        return reader.reset(writer.finish(), false).string();
+      };
+      const check = (bytes) => {
+        const text = read(bytes);
+        if (text === decoder.decode(Uint8Array.from(bytes))) return;
+        assert.fail(`${Buffer.from(bytes).toString('hex')} read as ${JSON.stringify(text)}`);
+      };
+      const THIRD = [0x41, 0x7f, 0x80, 0x8f, 0x90, 0x9f, 0xa0, 0xbf, 0xc0, 0xff];
+      const FOURTH = [0x41, 0x80, 0xbf, 0xc2];
+      for (let first = 0x80; first < 0x100; first++) {
+        check([first]);
+        for (let second = 0x7f; second < 0x100; second++) {
+          check([first, second]);
+          for (const third of THIRD) {
+            check([first, second, third]);
+            for (const fourth of FOURTH) check([first, second, third, fourth]);
+          }
+        }
+      }
+      const tail = Array.from('tail'.repeat(20), (character) => character.charCodeAt(0));
+      for (const bytes of [[0xc0, 0xaf], [0xc3, 0x41], [0xed, 0xa0, 0x80], [0xff]]) {
+        for (const length of [0, 4, 20, 80]) {
+          check([...bytes, ...tail.slice(0, length)]);
+          check([0x61, ...bytes, ...tail.slice(0, length)]);
+          check([0xd1, 0x8b, ...bytes, ...tail.slice(0, length)]);
+        }
+      }
+    });
+
     it('should work as the wire kernel', () => {
       const { Writer, Reader } = kernel(RUNTIME[platform]);
       const reference = kernel(RUNTIME.node);
@@ -1785,7 +2053,7 @@ for (const platform of ['node', 'browser']) {
       assert.equal(new Reader().reset(Uint8Array.of(7, 65, 0, 66), false).string(), undefined);
       assert.equal(new Reader().reset(Uint8Array.of(5, 65, 0), false).string(), 'A');
       // A UTF-8 sequence the string's end cuts ends it on the replacement character, as the
-      // runtime's decoder does, without reading past the end.
+      // runtime's decoder does, with nothing of what follows it.
       assert.equal(new Reader().reset(Uint8Array.of(6, 65, 0xe2, 0x82), false).string(), 'A\ufffd');
       assert.equal(
         new Reader().reset(Uint8Array.of(8, 0xd1, 0x8b, 0xf0, 0x9f), false).string(),

@@ -46,64 +46,64 @@
 <text class="tick" x="676" y="349" text-anchor="middle">6,000</text>
 <line class="axis" x1="300" y1="93" x2="300" y2="333"/>
 <g><title>JSON · keyed objects
-encode 2,334 lists/s · 428 µs
-decode 1,622 lists/s · 617 µs</title>
+encode 2,180 lists/s · 459 µs
+decode 1,666 lists/s · 600 µs</title>
 <text class="label" x="20" y="110">JSON</text>
 <text class="sublabel" x="20" y="125">keyed objects</text>
-<path class="bar" d="M300,103H442.264A4,4 0 0 1 446.264,107V108A4,4 0 0 1 442.264,112H300Z"/>
-<text class="value small" x="452.264" y="111">2,334</text>
-<path class="bar" d="M300,114H397.6453333333333A4,4 0 0 1 401.6453333333333,118V119A4,4 0 0 1 397.6453333333333,123H300Z"/>
-<text class="value small" x="407.6453333333333" y="122">1,622</text>
+<path class="bar" d="M300,103H432.61333333333334A4,4 0 0 1 436.61333333333334,107V108A4,4 0 0 1 432.61333333333334,112H300Z"/>
+<text class="value small" x="442.61333333333334" y="111">2,180</text>
+<path class="bar" d="M300,114H400.4026666666667A4,4 0 0 1 404.4026666666667,118V119A4,4 0 0 1 400.4026666666667,123H300Z"/>
+<text class="value small" x="410.4026666666667" y="122">1,666</text>
 </g>
 <g><title>rows · an array of arrays, the default
-encode 2,983 lists/s · 335 µs
-decode 2,565 lists/s · 390 µs</title>
+encode 3,060 lists/s · 327 µs
+decode 2,575 lists/s · 388 µs</title>
 <text class="label primary" x="20" y="150">rows</text>
 <text class="sublabel" x="20" y="165">an array of arrays, the default</text>
-<path class="bar primary" d="M300,143H482.93466666666666A4,4 0 0 1 486.93466666666666,147V148A4,4 0 0 1 482.93466666666666,152H300Z"/>
-<text class="value small" x="492.93466666666666" y="151">2,983</text>
-<path class="bar secondary" d="M300,154H456.74A4,4 0 0 1 460.74,158V159A4,4 0 0 1 456.74,163H300Z"/>
-<text class="value small" x="466.74" y="162">2,565</text>
+<path class="bar primary" d="M300,143H487.76A4,4 0 0 1 491.76,147V148A4,4 0 0 1 487.76,152H300Z"/>
+<text class="value small" x="497.76" y="151">3,060</text>
+<path class="bar secondary" d="M300,154H457.3666666666667A4,4 0 0 1 461.3666666666667,158V159A4,4 0 0 1 457.3666666666667,163H300Z"/>
+<text class="value small" x="467.3666666666667" y="162">2,575</text>
 </g>
 <g><title>flat · one array, a fixed stride
-encode 2,858 lists/s · 350 µs
-decode 2,515 lists/s · 398 µs</title>
+encode 2,875 lists/s · 348 µs
+decode 2,652 lists/s · 377 µs</title>
 <text class="label primary" x="20" y="190">flat</text>
 <text class="sublabel" x="20" y="205">one array, a fixed stride</text>
-<path class="bar primary" d="M300,183H475.10133333333334A4,4 0 0 1 479.10133333333334,187V188A4,4 0 0 1 475.10133333333334,192H300Z"/>
-<text class="value small" x="485.10133333333334" y="191">2,858</text>
-<path class="bar secondary" d="M300,194H453.6066666666667A4,4 0 0 1 457.6066666666667,198V199A4,4 0 0 1 453.6066666666667,203H300Z"/>
-<text class="value small" x="463.6066666666667" y="202">2,515</text>
+<path class="bar primary" d="M300,183H476.1666666666667A4,4 0 0 1 480.1666666666667,187V188A4,4 0 0 1 476.1666666666667,192H300Z"/>
+<text class="value small" x="486.1666666666667" y="191">2,875</text>
+<path class="bar secondary" d="M300,194H462.192A4,4 0 0 1 466.192,198V199A4,4 0 0 1 462.192,203H300Z"/>
+<text class="value small" x="472.192" y="202">2,652</text>
 </g>
 <g><title>columns · an array per field
-encode 2,952 lists/s · 339 µs
-decode 2,783 lists/s · 359 µs</title>
+encode 2,989 lists/s · 335 µs
+decode 2,666 lists/s · 375 µs</title>
 <text class="label primary" x="20" y="230">columns</text>
 <text class="sublabel" x="20" y="245">an array per field</text>
-<path class="bar primary" d="M300,223H480.99199999999996A4,4 0 0 1 484.99199999999996,227V228A4,4 0 0 1 480.99199999999996,232H300Z"/>
-<text class="value small" x="490.99199999999996" y="231">2,952</text>
-<path class="bar secondary" d="M300,234H470.40133333333335A4,4 0 0 1 474.40133333333335,238V239A4,4 0 0 1 470.40133333333335,243H300Z"/>
-<text class="value small" x="480.40133333333335" y="242">2,783</text>
+<path class="bar primary" d="M300,223H483.31066666666663A4,4 0 0 1 487.31066666666663,227V228A4,4 0 0 1 483.31066666666663,232H300Z"/>
+<text class="value small" x="493.31066666666663" y="231">2,989</text>
+<path class="bar secondary" d="M300,234H463.06933333333336A4,4 0 0 1 467.06933333333336,238V239A4,4 0 0 1 463.06933333333336,243H300Z"/>
+<text class="value small" x="473.06933333333336" y="242">2,666</text>
 </g>
 <g><title>columns, delta + intern · ids as differences, cities and tags interned
-encode 3,138 lists/s · 319 µs
-decode 2,836 lists/s · 353 µs</title>
+encode 3,170 lists/s · 315 µs
+decode 2,751 lists/s · 364 µs</title>
 <text class="label primary" x="20" y="270">columns, delta + intern</text>
 <text class="sublabel" x="20" y="285">ids as differences, cities and tags interned</text>
-<path class="bar primary" d="M300,263H492.648A4,4 0 0 1 496.648,267V268A4,4 0 0 1 492.648,272H300Z"/>
-<text class="value small" x="502.648" y="271">3,138</text>
-<path class="bar secondary" d="M300,274H473.72266666666667A4,4 0 0 1 477.72266666666667,278V279A4,4 0 0 1 473.72266666666667,283H300Z"/>
-<text class="value small" x="483.72266666666667" y="282">2,836</text>
+<path class="bar primary" d="M300,263H494.6533333333333A4,4 0 0 1 498.6533333333333,267V268A4,4 0 0 1 494.6533333333333,272H300Z"/>
+<text class="value small" x="504.6533333333333" y="271">3,170</text>
+<path class="bar secondary" d="M300,274H468.396A4,4 0 0 1 472.396,278V279A4,4 0 0 1 468.396,283H300Z"/>
+<text class="value small" x="478.396" y="282">2,751</text>
 </g>
 <g><title>binary wire · the rows as bytes (./binary)
-encode 5,496 lists/s · 182 µs
-decode 3,371 lists/s · 297 µs</title>
+encode 5,218 lists/s · 192 µs
+decode 3,433 lists/s · 291 µs</title>
 <text class="label primary" x="20" y="310">binary wire</text>
 <text class="sublabel" x="20" y="325">the rows as bytes (./binary)</text>
-<path class="bar primary" d="M300,303H640.4159999999999A4,4 0 0 1 644.4159999999999,307V308A4,4 0 0 1 640.4159999999999,312H300Z"/>
-<text class="value small" x="650.4159999999999" y="311">5,496</text>
-<path class="bar secondary" d="M300,314H507.2493333333333A4,4 0 0 1 511.2493333333333,318V319A4,4 0 0 1 507.2493333333333,323H300Z"/>
-<text class="value small" x="517.2493333333333" y="322">3,371</text>
+<path class="bar primary" d="M300,303H622.9946666666667A4,4 0 0 1 626.9946666666667,307V308A4,4 0 0 1 622.9946666666667,312H300Z"/>
+<text class="value small" x="632.9946666666667" y="311">5,218</text>
+<path class="bar secondary" d="M300,314H511.1346666666667A4,4 0 0 1 515.1346666666667,318V319A4,4 0 0 1 511.1346666666667,323H300Z"/>
+<text class="value small" x="521.1346666666667" y="322">3,433</text>
 </g>
-<text class="caption" x="20" y="374">pnpm bench, bench/baseline.json · Node v24.14.1 · 2026-11-27</text>
+<text class="caption" x="20" y="374">pnpm bench, bench/baseline.json · Node v24.14.1 · 2026-12-17</text>
 </svg>

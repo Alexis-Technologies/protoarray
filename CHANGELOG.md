@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.1.0] - 2026-12-17
+## [3.1.0] - 2026-12-18
 
 3.1 halves the bytes of long ASCII strings on the binary wire: `strings: 'utf8'` writes a uuid, a
 URL or an English sentence as UTF-8 where the default writes UTF-16. The choice is the writer's
